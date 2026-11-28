@@ -72,6 +72,8 @@ mod tests_balance;
 #[cfg(test)]
 mod tests_bar;
 #[cfg(test)]
+mod tests_board_radio;
+#[cfg(test)]
 mod tests_build;
 #[cfg(test)]
 mod tests_build_ux;

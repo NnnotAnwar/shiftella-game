@@ -43,6 +43,8 @@ pub struct SigUi {
     pub back_to_book: bool,
     /// Real time the board was last chalked (a soft glow).
     pub chalked_at: Option<f32>,
+    /// The board's tile by the door for a grid version (`board_feet`).
+    pub board_at: Option<(u32, Option<(i32, i32)>)>,
 }
 
 impl GameScreen {
@@ -99,7 +101,8 @@ impl GameScreen {
                 } else {
                     "signature.reworked"
                 };
-                let title = loc.trf(key, &[("drink", name)]);
+                let name = shown_name(loc.i18n, loc.lang, name);
+                let title = loc.trf(key, &[("drink", &name)]);
                 let body = first.then(|| loc.tr_owned("signature.composed_body"));
                 self.push_ticker(Icon::Sparkle, title.clone());
                 self.toast(ToastKind::Success, Icon::Sparkle, title, body);
@@ -118,6 +121,20 @@ impl GameScreen {
 }
 
 // ───────────────────────── i18n: the player's name everywhere ─────────────────────────
+
+/// The drink's name as `lang` shows it. A picked name idea (`signature.suggest.<n>` in any
+/// language — chosen in UA, played on in RU; or the player-bot's Czech pick on a dev jump)
+/// follows the current language; a name the player typed stays exactly as typed.
+pub fn shown_name(i18n: &I18n, lang: Lang, name: &str) -> String {
+    let name = name.trim();
+    for n in 1..=signature::data().suggestions {
+        let key = format!("signature.suggest.{n}");
+        if Lang::ALL.iter().any(|l| i18n.get(*l, &key) == Some(name)) {
+            return i18n.tr(lang, &key).to_string();
+        }
+    }
+    name.to_string()
+}
 
 fn stamp_of(d: &sim::SignatureDrink) -> u64 {
     let s = format!(
@@ -152,6 +169,7 @@ pub fn sync_i18n(i18n: &mut I18n, world: &World, content: &Content) {
         .filter(|w| w.favourite.iter().any(|f| f == SIGNATURE_RECIPE))
         .collect();
     for lang in Lang::ALL {
+        let name = shown_name(i18n, lang, &d.name);
         let base_name = base
             .map(|b| i18n.tr(lang, &b.name_key()).to_string())
             .unwrap_or_default();
@@ -177,10 +195,10 @@ pub fn sync_i18n(i18n: &mut I18n, world: &World, content: &Content) {
             .iter()
             .map(|w| {
                 let k = signature::wish_line_key(&w.id);
-                (w.key(), i18n.trf(lang, &k, &[("drink", &d.name)]))
+                (w.key(), i18n.trf(lang, &k, &[("drink", &name)]))
             })
             .collect();
-        i18n.set_override(lang, "recipe.r_signature.name", Some(d.name.clone()));
+        i18n.set_override(lang, "recipe.r_signature.name", Some(name));
         i18n.set_override(lang, "recipe.r_signature.desc", Some(desc));
         i18n.set_override(lang, "recipe.r_signature.lore", Some(lore));
         for (k, v) in lines {
@@ -212,7 +230,11 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         bs.y.min(s.h - 20.0),
     );
     let label = match g.world.signature() {
-        Some(d) => format!("{} · «{}»", loc.tr("signature.book_button"), d.name),
+        Some(d) => format!(
+            "{} · «{}»",
+            loc.tr("signature.book_button"),
+            shown_name(loc.i18n, loc.lang, &d.name)
+        ),
         None => loc.tr_owned("signature.book_button"),
     };
     let tip = loc.tr_owned("signature.book_button_hint");
@@ -226,6 +248,7 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     ui.region(r);
     if ui.button("sig_book_btn", r, &b).clicked {
         g.open_signature(cx.content);
+        g.sig.name = shown_name(loc.i18n, loc.lang, &g.sig.name);
     }
     // a little amber dot until there is one
     if g.world.signature().is_none() {
@@ -661,11 +684,45 @@ pub fn hotkeys(g: &mut GameScreen, ui: &mut Ui) -> bool {
     true
 }
 
-// ───────────────────────── the chalkboard by the counter ─────────────────────────
+// ───────────────────────── the chalkboard by the door ─────────────────────────
 
-/// The house drink chalked on a little A-frame board at the left end of the counter. Drawn
-/// in the UI pass (under the HUD) at the board's place in the café, never smaller than
-/// readable; hover shows the tastes, a click opens the card.
+/// Where the board's feet stand (world px) and which way it leans off the door (−1 left,
+/// +1 right, 0 centred): on its tile by the door ([`World::signature_board_tile`], cached
+/// on the grid's version), its near edge on the tile's edge so the wide board never hangs
+/// over the doorway; else — nothing by the door is free — at the left end of the counter,
+/// as before 0.3.1.
+pub fn board_feet(g: &mut GameScreen, content: &Content) -> Option<(Vec2, f32)> {
+    let v = g.world.grid().version;
+    let tile = match g.sig.board_at {
+        Some((ver, t)) if ver == v => t,
+        _ => {
+            let t = g.world.signature_board_tile(content);
+            g.sig.board_at = Some((v, t));
+            t
+        }
+    };
+    match tile {
+        Some((x, y)) => {
+            let door = g
+                .world
+                .grid()
+                .door_tiles()
+                .into_iter()
+                .min_by_key(|d| sim::grid::chebyshev(*d, (x, y)));
+            let side = door.map_or(0.0, |d| (x - d.0).signum() as f32);
+            Some((
+                vec2((x as f32 + 0.5) * TILE, (y as f32 + 1.0) * TILE - 10.0),
+                side,
+            ))
+        }
+        None => super::scene_fx::counter_span(&g.world, content)
+            .map(|(x0, _, front)| (vec2(x0 - 1.8 * TILE, front + 6.0), 0.0)),
+    }
+}
+
+/// The house drink chalked on a little A-frame board just inside the door, like a
+/// sidewalk board. Drawn in the UI pass (under the HUD) at the board's place in the café,
+/// never smaller than readable; hover shows the tastes, a click opens the card.
 pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let content = cx.content;
     let loc = cx.loc;
@@ -675,14 +732,17 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if g.player.is_playing() || g.walk.is_open() || g.photo.is_open() || g.summary.is_some() {
         return;
     }
-    let Some((x0, _x1, front)) = super::scene_fx::counter_span(&g.world, content) else {
+    let Some((at, side)) = board_feet(g, content) else {
         return;
     };
-    let feet = super::hud::world_to_ui(g, ui, vec2(x0 - 1.8 * TILE, front + 6.0));
+    let name = shown_name(loc.i18n, loc.lang, &d.name);
     // logical px per world px; the board is ~1.6 tiles wide when zoomed in, never tiny
     let zl = g.cam.zoom / ui.scale();
     let k = (zl * 1.6).clamp(1.0, 2.0);
     let bw = 108.0 * k;
+    // (wider than its tile: it reaches away from the door, not over the doorway)
+    let lean = side * (bw / 2.0 - 0.5 * TILE * zl).max(0.0);
+    let feet = super::hud::world_to_ui(g, ui, at) + vec2(lean, 0.0);
     let bh = 62.0 * k;
     let legs = 12.0 * k;
     let r = Rect::new(feet.x - bw / 2.0, feet.y - legs - bh, bw, bh);
@@ -769,7 +829,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let mut size = 13.0 * k;
     let ns = loop {
         let st = TextStyle::new(size, Weight::SemiBold, chalk).line_height(1.05);
-        let lines = ui.fonts.wrap(&d.name, name_box.w - size * 0.2, &st).len();
+        let lines = ui.fonts.wrap(&name, name_box.w - size * 0.2, &st).len();
         if (lines as f32) * st.line_h() <= name_box.h + 1.0 || size <= 9.5 * k {
             break st;
         }
@@ -777,7 +837,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     };
     let lines = ui
         .fonts
-        .wrap(&d.name, name_box.w - ns.size * 0.2, &ns)
+        .wrap(&name, name_box.w - ns.size * 0.2, &ns)
         .len()
         .clamp(1, 2);
     let lh = lines as f32 * ns.line_h();
@@ -797,9 +857,9 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .is_some_and(|v| v == "own");
     if own_hand {
         ui.fonts
-            .draw_fit(&d.name.to_uppercase(), nb, &ns, Align::Center, 0.8);
+            .draw_fit(&name.to_uppercase(), nb, &ns, Align::Center, 0.8);
     } else {
-        crate::ui::handson::draw_handwritten_block(ui, &d.name, nb, &ns, Align::Center, 2);
+        crate::ui::handson::draw_handwritten_block(ui, &name, nb, &ns, Align::Center, 2);
     }
     let pr = Rect::new(inner.x, inner.bottom() - 12.0 * k, inner.w, 12.0 * k);
     ui.fonts.draw_in(
@@ -825,13 +885,14 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         let tags: Vec<String> = d.def.tags.iter().map(|t| loc.tr_owned(&t.key())).collect();
         let tip = format!(
             "«{}» · {} · {}",
-            d.name,
+            name,
             tags.join(", "),
             loc.tr("recipe.r_signature.desc")
         );
         ui.tooltip(&resp, &tip);
         if resp.clicked {
             g.open_signature(content);
+            g.sig.name = name;
             g.sig.back_to_book = false;
         }
     }
@@ -870,7 +931,7 @@ pub fn scene_setup(g: &mut GameScreen, content: &Rc<Content>, loc: &Locale, name
 
 /// Builds the package-I screenshot scenes (`SHIFTELLA_SCENE`): `signature_compose` (the day
 /// of night 7, the card half filled), `signature_board` (night 8, 00:30, the board by the
-/// counter), `photo_mode` (the viewfinder up), `photo_print` (a print developing) and
+/// door), `photo_mode` (the viewfinder up), `photo_print` (a print developing) and
 /// `journal_photos` (the day of night 9, extra photos on nights 3, 5 and 7; `SHIFTELLA_OPEN`
 /// enlarges a slot, `SHIFTELLA_SHOWN` picks its photo). `SHIFTELLA_SIG_NAME` names the drink.
 pub fn scene(
@@ -1002,18 +1063,20 @@ mod tests {
                 base: "cocoa".into(),
                 jars: vec!["milk".into(), "spice".into()],
                 style: MiniGameKind::MilkFroth,
-                name: "Голешовицкая ночь".into(),
+                name: "Ночь в Голешовицах".into(),
             },
         )
         .unwrap();
         sync_i18n(&mut i, &g.world, &c);
+        // (typed by the player, so the same in every language; a picked name idea follows
+        // the language: `a_picked_name_idea_follows_the_language_a_typed_name_stays`)
         for lang in Lang::ALL {
-            assert_eq!(i.tr(lang, "recipe.r_signature.name"), "Голешовицкая ночь");
+            assert_eq!(i.tr(lang, "recipe.r_signature.name"), "Ночь в Голешовицах");
             let line = i.tr(lang, "wish.house_special");
-            assert!(line.contains("Голешовицкая ночь"), "{lang:?}: {line}");
+            assert!(line.contains("Ночь в Голешовицах"), "{lang:?}: {line}");
             assert!(!line.contains('{'), "{lang:?}: {line}");
             let mirek = i.tr(lang, "wish.mirek.house_special");
-            assert!(mirek.contains("Голешовицкая ночь"), "{lang:?}: {mirek}");
+            assert!(mirek.contains("Ночь в Голешовицах"), "{lang:?}: {mirek}");
             let desc = i.tr(lang, "recipe.r_signature.desc");
             assert!(!desc.contains('{') && desc.len() > 5, "{lang:?}: {desc}");
         }
@@ -1025,6 +1088,109 @@ mod tests {
             i.tr(Lang::Cs, "wish.house_special"),
             "Tu specialitu z tabule, prosím."
         );
+    }
+
+    #[test]
+    fn the_board_stands_by_the_door_not_in_front_of_the_counter() {
+        let c = content();
+        let i = i18n();
+        let mut g = day6(&c, &i);
+        g.command(
+            &c,
+            sim::Command::ComposeSignature {
+                base: "cocoa".into(),
+                jars: vec!["milk".into(), "spice".into()],
+                style: MiniGameKind::MilkFroth,
+                name: "Lídin čaj".into(),
+            },
+        )
+        .unwrap();
+        let (feet, side) = board_feet(&mut g, &c).expect("a place");
+        assert_eq!(side, 1.0, "right of the door: it reaches away from it");
+        let tile = g.world.signature_board_tile(&c).expect("by the door");
+        let door = g.world.grid().door_tiles();
+        let near = door.iter().any(|d| {
+            let dc = vec2((d.0 as f32 + 0.5) * TILE, (d.1 as f32 + 0.5) * TILE);
+            dc.distance(feet) < 2.0 * TILE
+        });
+        assert!(near, "the board's feet {feet:?} stand by the door {door:?}");
+        // its feet on its own tile, not on the door's
+        let ft = (
+            (feet.x / TILE).floor() as i32,
+            (feet.y / TILE).floor() as i32,
+        );
+        assert_eq!(ft, tile);
+        // far from the counter's left end, where it stood mid-floor in 0.3.0
+        let (x0, _, front) = crate::screens::game::scene_fx::counter_span(&g.world, &c).unwrap();
+        assert!(feet.distance(vec2(x0 - 1.8 * TILE, front + 6.0)) > 4.0 * TILE);
+        // a cached spot follows the furniture: a plant there moves the board along
+        g.world.econ.money = 1_000_000;
+        g.command(
+            &c,
+            sim::Command::PlaceFurniture {
+                def: "plant_tall".into(),
+                x: tile.0,
+                y: tile.1,
+                rot: 0,
+            },
+        )
+        .unwrap();
+        let (moved, _) = board_feet(&mut g, &c).unwrap();
+        assert_ne!(moved, feet);
+    }
+
+    #[test]
+    fn a_picked_name_idea_follows_the_language_a_typed_name_stays() {
+        let c = content();
+        let mut i = i18n();
+        // picked in UA, played on in RU: the play-test's «Вокзальний кіт»
+        assert_eq!(shown_name(&i, Lang::Ru, "Вокзальний кіт"), "Вокзальный кот");
+        assert_eq!(shown_name(&i, Lang::En, "Вокзальний кіт"), "Station Cat");
+        assert_eq!(
+            shown_name(&i, Lang::Cs, " Вокзальний кіт "),
+            "Nádražní kočka"
+        );
+        // the player-bot's Czech pick on a dev jump
+        assert_eq!(
+            shown_name(&i, Lang::Ru, "Holešovická noc"),
+            "Голешовицкая ночь"
+        );
+        // typed by the player: as typed, whatever the language
+        assert_eq!(shown_name(&i, Lang::Ru, "Mamin čaj"), "Mamin čaj");
+        assert_eq!(
+            shown_name(&i, Lang::En, "Вокзальний кіт!"),
+            "Вокзальний кіт!"
+        );
+        // the whole game follows: the recipe name, the wish lines, the line under it
+        let mut g = day6(&c, &i);
+        g.command(
+            &c,
+            sim::Command::ComposeSignature {
+                base: "linden".into(),
+                jars: vec!["milk".into(), "honey".into()],
+                style: MiniGameKind::TeaSteep,
+                name: "Вокзальний кіт".into(),
+            },
+        )
+        .unwrap();
+        sync_i18n(&mut i, &g.world, &c);
+        assert_eq!(i.tr(Lang::Ru, "recipe.r_signature.name"), "Вокзальный кот");
+        assert_eq!(i.tr(Lang::Uk, "recipe.r_signature.name"), "Вокзальний кіт");
+        assert_eq!(i.tr(Lang::En, "recipe.r_signature.name"), "Station Cat");
+        assert!(
+            i.tr(Lang::Ru, "wish.house_special")
+                .contains("Вокзальный кот")
+        );
+        // "{base} — {jars}": the base's and the jars' names in that language
+        let desc = i.tr(Lang::Ru, "recipe.r_signature.desc");
+        assert!(desc.starts_with("Липовый чай — молоко, мёд"), "{desc}");
+        let desc = i.tr(Lang::En, "recipe.r_signature.desc");
+        assert!(desc.starts_with("Linden tea with milk, honey"), "{desc}");
+        // the card opened from the board offers it in the player's language
+        let loc = Locale::new(&i, Lang::Ru);
+        g.open_signature(&c);
+        g.sig.name = shown_name(loc.i18n, loc.lang, &g.sig.name);
+        assert_eq!(g.sig.name, "Вокзальный кот");
     }
 
     #[test]

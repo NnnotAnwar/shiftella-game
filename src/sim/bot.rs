@@ -1796,7 +1796,7 @@ fn spare(w: &World, content: &Content) -> i64 {
 /// The café's own drink (v0.2 package I): some players make one, a night or three after
 /// grandma's note, from what is on the shelf; others never bother. Decided by the seed (the
 /// bot's RNG stays untouched, so the rest of the night plays the same).
-fn signature_day(w: &mut World, content: &Content, seed: u64) {
+pub(crate) fn signature_day(w: &mut World, content: &Content, seed: u64) {
     if w.signature().is_some() || !w.signature_unlocked() {
         return;
     }
@@ -1819,25 +1819,46 @@ fn signature_day(w: &mut World, content: &Content, seed: u64) {
         .filter(|(_, ready)| *ready)
         .map(|(b, _)| (b.id.clone(), b.styles.clone()))
         .collect();
+    let data = super::signature::data();
     for (base, styles) in bases.iter().rev() {
-        for (i, a) in jars.iter().enumerate() {
-            for b in jars.iter().skip(i + 1) {
-                let pick = vec![a.clone(), b.clone()];
-                let style = styles[(h as usize / 9) % styles.len()];
-                if w.signature_preview(content, base, &pick, style).is_ok()
-                    && w.apply(
-                        content,
-                        Command::ComposeSignature {
-                            base: base.clone(),
-                            jars: pick,
-                            style,
-                            name: "Holešovická noc".into(),
-                        },
-                    )
-                    .is_ok()
-                {
-                    return;
-                }
+        // a cup that makes sense: no other base's jar in it (no espresso in the linden tea),
+        // the jars that share the base's tastes first (data order on a tie)
+        let tags = data.base(base).map(|b| b.tags.as_slice()).unwrap_or(&[]);
+        let fits = |j: &String| {
+            data.jar_tags(j)
+                .unwrap_or(&[])
+                .iter()
+                .filter(|t| tags.contains(t))
+                .count()
+        };
+        let mut pairs: Vec<(usize, Vec<String>)> = Vec::new();
+        let own: Vec<&String> = jars
+            .iter()
+            .filter(|j| !data.bases.iter().any(|b| &b.ingredient == *j))
+            .collect();
+        for (i, a) in own.iter().enumerate() {
+            for b in own.iter().skip(i + 1) {
+                pairs.push((fits(a) + fits(b), vec![(*a).clone(), (*b).clone()]));
+            }
+        }
+        // (stable: data order among equals)
+        pairs.sort_by_key(|p| std::cmp::Reverse(p.0));
+        let style = styles[(h as usize / 9) % styles.len()];
+        for (_, pick) in pairs {
+            // (a name idea, `signature.suggest.1`: the game shows it in the player's language)
+            if w.signature_preview(content, base, &pick, style).is_ok()
+                && w.apply(
+                    content,
+                    Command::ComposeSignature {
+                        base: base.clone(),
+                        jars: pick,
+                        style,
+                        name: "Holešovická noc".into(),
+                    },
+                )
+                .is_ok()
+            {
+                return;
             }
         }
     }

@@ -521,6 +521,106 @@ pub(crate) fn take_photo(
     Ok(())
 }
 
+// ---------------------------------------------------------------------------------------------
+// The chalkboard by the door
+// ---------------------------------------------------------------------------------------------
+
+/// Where the house-drink board stands: an A-frame just inside the main door, beside the
+/// doorway (never on it), against the wall when it can be, on free guests' floor reached
+/// from the door, off `avoid` (the register lines) and never on a tile the café's floor
+/// needs to stay in one piece. The board is no build piece (it holds nothing and blocks no
+/// one), so it has no saved place: an old save simply sees it here, wherever its furniture
+/// stands now. `None` when nothing by the door is free (the game keeps it by the counter).
+pub fn board_tile(g: &grid::Grid, avoid: &[(i32, i32)]) -> Option<(i32, i32)> {
+    use grid::TileKind;
+    let door = |t: (i32, i32)| g.tile(t.0, t.1).is_some_and(|i| i.kind == TileKind::Door);
+    // the main door: the first door tile and the door tiles touching it
+    let first = *g.door_tiles().first()?;
+    let mut doors = vec![first];
+    let mut i = 0;
+    while i < doors.len() {
+        let (x, y) = doors[i];
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let n = (x + dx, y + dy);
+            if door(n) && !doors.contains(&n) {
+                doors.push(n);
+            }
+        }
+        i += 1;
+    }
+    // the doorway: the floor right inside the door, where everyone steps in
+    let doorway: Vec<(i32, i32)> = doors
+        .iter()
+        .flat_map(|&(x, y)| [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)])
+        .filter(|t| g.is_indoor_floor(t.0, t.1))
+        .collect();
+    let start = *doorway.first()?;
+    let base = flood(g, start, None);
+    let wall = |t: (i32, i32)| {
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(dx, dy)| {
+            g.tile(t.0 + dx, t.1 + dy)
+                .is_some_and(|i| matches!(i.kind, TileKind::Wall | TileKind::Window))
+        })
+    };
+    let near = |t: (i32, i32)| {
+        doors
+            .iter()
+            .map(|d| grid::chebyshev(*d, t))
+            .min()
+            .unwrap_or(i32::MAX)
+    };
+    let free = |t: &(i32, i32)| {
+        let (x, y) = *t;
+        g.idx(x, y).is_some_and(|idx| {
+            g.is_indoor_floor(x, y)
+                && g.objects[idx].is_none()
+                && g.rugs[idx].is_none()
+                && !g.blocked[idx]
+                && g.guest_ok(x, y)
+                && g.reached(x, y)
+                && !g.is_seat(x, y)
+                && !doorway.contains(t)
+                && !avoid.contains(t)
+        }) && flood(g, start, Some(*t)) + 1 >= base
+    };
+    // nearest the door, against a wall, then nearest the first door tile (top-left on a tie)
+    doors
+        .iter()
+        .flat_map(|&(x, y)| {
+            (y - 2..=y + 2).flat_map(move |ty| (x - 2..=x + 2).map(move |tx| (tx, ty)))
+        })
+        .filter(free)
+        .min_by_key(|&t| (near(t), !wall(t), grid::manhattan(t, first), t.1, t.0))
+}
+
+/// Walkable tiles reached 4-way from `start`, with `without` taken out.
+fn flood(g: &grid::Grid, start: (i32, i32), without: Option<(i32, i32)>) -> usize {
+    let mut seen = vec![false; g.tiles.len()];
+    let Some(i) = g.idx(start.0, start.1) else {
+        return 0;
+    };
+    seen[i] = true;
+    let mut stack = vec![start];
+    let mut n = 1;
+    while let Some((x, y)) = stack.pop() {
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let t = (x + dx, y + dy);
+            if Some(t) == without {
+                continue;
+            }
+            if let Some(j) = g.idx(t.0, t.1)
+                && !seen[j]
+                && g.walkable(t.0, t.1)
+            {
+                seen[j] = true;
+                n += 1;
+                stack.push(t);
+            }
+        }
+    }
+    n
+}
+
 pub(crate) fn photos_left(w: &World) -> u32 {
     let taken = w.sig.photos.iter().filter(|p| p.night == w.night).count() as u32;
     data().photo.per_night.saturating_sub(taken)
@@ -597,5 +697,14 @@ impl World {
     /// Times a guest got the house drink they asked for by name.
     pub fn signature_asked_served(&self) -> u32 {
         self.sig.asked_served
+    }
+    /// The tile the house-drink board stands on (by the door, off the register lines): see
+    /// [`board_tile`].
+    pub fn signature_board_tile(&self, content: &Content) -> Option<(i32, i32)> {
+        let lines: Vec<(i32, i32)> = super::guests::registers(self, content)
+            .into_iter()
+            .flat_map(|(uid, _)| super::guests::queue_slots(self, content, uid))
+            .collect();
+        board_tile(&self.grid, &lines)
     }
 }
