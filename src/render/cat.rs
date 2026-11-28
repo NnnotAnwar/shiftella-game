@@ -23,6 +23,8 @@ pub enum CatPose {
     Sleep,
     /// Crouched over a little bowl (the bowl is drawn too).
     Eat,
+    /// Sitting, licking a raised front paw.
+    Groom,
 }
 
 /// Coat colours.
@@ -373,7 +375,8 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
     soft_shadow(sp.x, sp.y, shadow_rx * x.s, 4.0 * x.s, 0.45);
 
     let head_top: Vec2 = match pose {
-        CatPose::Sit => {
+        CatPose::Sit | CatPose::Groom => {
+            let groom = pose == CatPose::Groom;
             // tail curls around the paws, the tip swishes
             let swish = (t * 1.3).sin();
             tail(
@@ -409,11 +412,25 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
                 coat.cream,
                 shade(coat.cream, 0.9),
             );
-            // front legs + paws
+            // front legs + paws (grooming: the near paw up at the mouth)
             x.cap(vec2(2.6, -10.0), vec2(2.6, -1.2), 2.2, coat.base);
-            x.cap(vec2(7.0, -10.0), vec2(7.2, -1.2), 2.2, coat.light);
             x.ell(2.8, -1.0, 2.6, 1.5, coat.cream, shade(coat.cream, 0.9));
-            x.ell(7.6, -1.0, 2.6, 1.5, coat.cream, shade(coat.cream, 0.9));
+            let lick = (t * 5.0).sin();
+            if groom {
+                let paw = vec2(10.0, -18.5 + lick * 0.5);
+                x.cap(vec2(6.5, -11.0), paw, 2.2, coat.light);
+                x.ell(
+                    paw.x + 0.4,
+                    paw.y,
+                    2.4,
+                    1.7,
+                    coat.cream,
+                    shade(coat.cream, 0.9),
+                );
+            } else {
+                x.cap(vec2(7.0, -10.0), vec2(7.2, -1.2), 2.2, coat.light);
+                x.ell(7.6, -1.0, 2.6, 1.5, coat.cream, shade(coat.cream, 0.9));
+            }
             // rim light along the back
             let rim: Vec<Vec2> = (0..=7)
                 .map(|i| {
@@ -422,9 +439,16 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
                 })
                 .collect();
             x.stroke(&rim, 1.0, alpha(c::LAVENDER_RIM, 0.5));
-            let h = vec2(4.5, -26.0 * b + (t * 0.6).sin() * 0.3);
-            head(&x, h, coat, t, open, content, twitch);
-            h
+            if groom {
+                // head down to the paw, eyes shut, licking
+                let h = vec2(6.0, -23.0 * b + lick.max(0.0) * 0.7);
+                head(&x, h, coat, t, 0.0, true, twitch);
+                h
+            } else {
+                let h = vec2(4.5, -26.0 * b + (t * 0.6).sin() * 0.3);
+                head(&x, h, coat, t, open, content, twitch);
+                h
+            }
         }
         CatPose::Walk => {
             let gait = t * 6.0;

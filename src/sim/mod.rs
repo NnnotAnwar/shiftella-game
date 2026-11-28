@@ -15,6 +15,7 @@ pub mod bot;
 mod build_content;
 mod build_ux;
 mod build_wishes;
+mod cat;
 pub mod challenge;
 mod claims;
 mod commands;
@@ -79,6 +80,8 @@ mod tests_build;
 mod tests_build_ux;
 #[cfg(test)]
 mod tests_by_hand;
+#[cfg(test)]
+mod tests_cat_singer;
 #[cfg(test)]
 mod tests_chairs;
 #[cfg(test)]
@@ -147,6 +150,7 @@ pub use backroom::{BACK_COLS, BackRoomView};
 pub use build_content::{BackRoomState, BuildState, WishProgress};
 pub use build_ux::{InUseReason, PieceMove};
 pub use build_wishes::{BuildRequest, BuildRequestStatus, BuildWho, BuildWish};
+pub use cat::CatAct;
 pub use challenge::{ChallengeEnd, ChallengeReport, ChallengeView, Strength};
 pub use corners::CornerView;
 pub use crew::{Activity, Feeling, Feelings, IdleWhy, ShiftTonight, TaskFor, TodoParts};
@@ -738,6 +742,22 @@ impl World {
     /// The station cat (render pose by perch), if it is around.
     pub fn station_cat(&self, content: &Content) -> Option<CatView> {
         moments::cat_view(self, content)
+    }
+    /// Screenshots: the cat following Karolina sits on `t` now (a free floor tile; else it
+    /// stays where it is).
+    pub fn debug_place_cat(&mut self, t: (i32, i32)) -> bool {
+        let ok = cat::follows(self) && cat::floor_ok(self, t);
+        if ok {
+            self.sys.extras.follow = Some(cat::CatWalk::at(t));
+        }
+        ok
+    }
+    /// The cat walking after Karolina tonight: its position (world px), else `None`.
+    pub fn cat_walk_pos(&self) -> Option<(f32, f32)> {
+        cat::follows(self)
+            .then_some(self.sys.extras.follow.as_ref())
+            .flatten()
+            .map(|c| c.pos)
     }
     pub fn cat_level(&self) -> u32 {
         self.sys.extras.cat_level

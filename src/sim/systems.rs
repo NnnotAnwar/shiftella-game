@@ -210,6 +210,8 @@ pub struct ExtrasState {
     pub tip_goal_pending: Option<u32>,
     /// Tonight's specials board (recipes; match +0.1).
     pub specials: Vec<String>,
+    /// The cat walking after Karolina (friendship 8, at night; `sim::cat`).
+    pub follow: Option<super::cat::CatWalk>,
 }
 
 // ---------------------------------------------------------------------------------------------

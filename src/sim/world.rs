@@ -1638,6 +1638,7 @@ impl World {
         self.refresh_taken();
         if self.prep_left > 0 {
             self.prep_tick(content);
+            super::cat::tick(self, content);
             if self.auto_doors && self.waiting_for_doors() {
                 self.open_doors(content);
             }
@@ -1645,6 +1646,7 @@ impl World {
         }
         if self.tick >= NIGHT_TICKS {
             self.closing_tick(content);
+            super::cat::tick(self, content);
             if self.auto_doors && self.waiting_to_close() {
                 self.close_up_now(content);
             }
@@ -1662,6 +1664,8 @@ impl World {
         // a guest who got up to leave takes their story / moment with them (no answer races)
         super::stories::on_tick(self, content);
         super::moments::on_tick(self, content);
+        // the station cat walks after Karolina (friendship 8) once everyone has moved
+        super::cat::tick(self, content);
         for s in self.staff.iter_mut() {
             if let Some((_, until)) = s.emote
                 && self.tick >= until
@@ -2263,6 +2267,17 @@ impl World {
     /// Sets a story counter (screenshots: `arc.<regular>` is the arc stage).
     pub fn debug_set_counter(&mut self, name: &str, value: i32) {
         self.story.counters.insert(name.to_string(), value);
+    }
+    /// The station cat at friendship `level` (screenshots: `SHIFTELLA_CAT=<level>`): the
+    /// affection counter, the level and "it's in tonight".
+    pub fn debug_set_cat_level(&mut self, content: &Content, level: u32) {
+        let cat = &content.handson.extras.cat;
+        let level = level.min(cat.max as u32);
+        self.story
+            .counters
+            .insert(cat.counter.clone(), level as i32);
+        self.sys.extras.cat_level = cat.level_at(level as i32);
+        self.sys.extras.cat_here = true;
     }
     /// Sets a story var (screenshots: `kseniia_ex=silent` before her night-20 talk).
     pub fn debug_set_var(&mut self, name: &str, value: &str) {
