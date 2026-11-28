@@ -65,7 +65,10 @@
         // (fewer turned away; 1.5 → 3–4 of 8 runs make it, 1.52 → 6, 1.54 → all 8).
         // 0.2.6 (clean floors, no double serving) made 1.5 too easy (11/12 light endings):
         // 1.5 → 1.47 — 1.44 → 3/12, 1.46–1.48 → 5–6/12, 1.49 → 9/12 (sim_balance 30 story classic 12)
-        income_mul: 1.47,
+        // 0.3.1: fair timers, work claims and the rest of 0.3.0 made 1.47 too easy (31/36 light on
+        // 36 runs; 12-run samples swing 7–10/12): 1.47 → 1.43 — 1.41 → 8/36, 1.43 → 17/36,
+        // 1.45 → 27/36 (sim_balance 30 story classic 36). Judge Classic on 36 runs, not 12.
+        income_mul: 1.43,
         rent_growth_percent: 5.0,
         rent_growth_every: 10,
         rent_growth_max: 1.6,
