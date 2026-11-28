@@ -143,6 +143,7 @@ pub const OPENERS: &[Opener] = &[
     o(NIGHT, "Pause menu", "pause", &[]),
     o(NIGHT, "Order card", "order_card", &[]),
     o(NIGHT, "Jukebox records", "jukebox", &[]),
+    o(NIGHT, "Records on Lida's radio", "radio_records", &[]),
     o(
         NIGHT,
         "Full house · to go",

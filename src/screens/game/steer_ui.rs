@@ -240,6 +240,65 @@ pub fn prompt(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 }
 
 impl GameScreen {
+    /// By day: grandma's jukebox sold and Lida's radio bought where it stood (Mirek's wish
+    /// — the 0.3.0 play-test café). The radio's uid.
+    pub fn stage_radio_for_jukebox(&mut self, content: &Content) -> Option<u32> {
+        let juke = self
+            .world
+            .furniture()
+            .iter()
+            .find(|p| p.def == "jukebox")
+            .cloned()?;
+        self.world
+            .apply(content, Command::RemoveFurniture { uid: juke.uid })
+            .ok()?;
+        self.world
+            .apply(
+                content,
+                Command::PlaceFurniture {
+                    def: "radio".into(),
+                    x: juke.x,
+                    y: juke.y,
+                    rot: juke.rot,
+                },
+            )
+            .ok()?;
+        self.world
+            .furniture()
+            .iter()
+            .find(|p| p.def == "radio")
+            .map(|p| p.uid)
+    }
+
+    /// At night: Karolina beside the radio, facing it, and E pressed (the record picker
+    /// opens over the radio). True when it did.
+    pub fn stage_records_at_radio(&mut self, content: &Content) -> bool {
+        let _ = self.world.apply(content, Command::PlayerClearQueue);
+        let _ = self.world.apply(content, Command::PlayerCancel);
+        self.hands.order = None;
+        self.panel = None;
+        let Some(p) = self
+            .world
+            .furniture()
+            .iter()
+            .find(|p| p.def == "radio")
+            .cloned()
+        else {
+            return false;
+        };
+        for d in [(0i32, 1i32), (-1, 0), (1, 0), (0, -1)] {
+            let n = (p.x - d.0, p.y - d.1);
+            if self.world.can_step_to(n) {
+                let i = self.world.staff.iter().position(|s| s.owner).unwrap();
+                self.world.staff[i].pos = sim::grid::tile_center(n);
+                self.world.staff[i].path.clear();
+                self.world.staff[i].facing = sim::Facing::from_delta(d.0 as f32, d.1 as f32);
+                break;
+            }
+        }
+        interact(self, content, false) && self.hands.records_open
+    }
+
     /// Karolina beside the piece `uid`, facing it (tests).
     #[cfg(test)]
     fn stage_walk_to_piece(&mut self, content: &Content, uid: u32) {
@@ -421,6 +480,42 @@ mod tests {
         g.world.skip_prep(c);
         let _ = g.world.drain_events();
         g
+    }
+
+    #[test]
+    fn e_beside_lidas_radio_opens_the_records_when_the_jukebox_is_gone() {
+        let c = content();
+        let root = env!("CARGO_MANIFEST_DIR");
+        let i = crate::settings::load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+        let loc = crate::settings::Locale::new(&i, crate::i18n::Lang::Ru);
+        let mut g = GameScreen::new_story(&c, "cozy", true);
+        g.fast_forward(&c, &loc, 9, None, true);
+        g.world.econ.money = 1_000_000;
+        let radio = g
+            .stage_radio_for_jukebox(&c)
+            .expect("the radio for the jukebox");
+        assert_eq!(g.world.record_player(), Some(radio));
+        g.fast_forward(&c, &loc, 9, Some(60), true);
+        assert!(
+            g.stage_records_at_radio(&c),
+            "E beside the radio opens the picker"
+        );
+        // the picker's pick goes to the radio (no silent "no jukebox")
+        g.notices.clear();
+        g.command(
+            &c,
+            sim::Command::PlayRecord {
+                id: Some("rec_piano_trio".into()),
+                repeat: true,
+            },
+        )
+        .expect("queued at the radio");
+        let acts = hands::karolina_acts(&g.world);
+        assert!(
+            acts.iter()
+                .any(|a| matches!(a, sim::PlayerAct::PlayRecord { .. })),
+            "{acts:?}"
+        );
     }
 
     #[test]

@@ -835,19 +835,32 @@ fn records(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         records: list,
         repeat,
     };
+    // over the piece that plays them (the jukebox, else the radio), else any music piece
+    let player = g.world.record_player();
+    let jukebox = g
+        .world
+        .furniture()
+        .iter()
+        .find(|p| Some(p.uid) == player)
+        .or_else(|| {
+            g.world.furniture().iter().find(|p| {
+                content
+                    .furniture_def(&p.def)
+                    .is_some_and(|d| d.has_tag("music"))
+            })
+        });
+    let title = match jukebox.map(|p| p.def.as_str()) {
+        Some("radio") => loc.tr_owned("ui.jukebox.title_radio"),
+        _ => loc.tr_owned("ui.jukebox.title"),
+    };
     let labels = RecordLabels {
-        title: loc.tr_owned("ui.jukebox.title"),
+        title,
         repeat: loc.tr_owned("ui.jukebox.repeat"),
         play_once: loc.tr_owned("ui.jukebox.once"),
         now_playing: loc.tr_owned("ui.jukebox.now_playing_short"),
         close: loc.tr_owned("ui.common.close"),
         liked_by: loc.tr_owned("ui.jukebox.liked_by"),
     };
-    let jukebox = g.world.furniture().iter().find(|p| {
-        content
-            .furniture_def(&p.def)
-            .is_some_and(|d| d.has_tag("music"))
-    });
     let mut anchor = jukebox
         .map(|p| {
             world_to_ui(
@@ -903,6 +916,12 @@ fn records(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                     kind: crate::ui::ToastKind::Info,
                     icon: Icon::Vinyl,
                     key: "ui.jukebox.no_power".into(),
+                    args: Vec::new(),
+                }),
+                Err(e) if e.contains("NoJukebox") => g.notices.push(super::Notice::Key {
+                    kind: crate::ui::ToastKind::Info,
+                    icon: Icon::Vinyl,
+                    key: "ui.jukebox.no_player".into(),
                     args: Vec::new(),
                 }),
                 Err(e) if e.contains("QueueFull") => g.notices.push(super::Notice::Key {

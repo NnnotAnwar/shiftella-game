@@ -1,7 +1,10 @@
 //! 0.3.1 play-test fixes: the house-drink board stands by the door (grandma's café, other
-//! layouts, old saves) and the player-bot's house drink is a cup that makes sense.
+//! layouts, old saves), the player-bot's house drink is a cup that makes sense, and Lida's
+//! radio plays the café's records once the jukebox is sold (the picker, E beside it, the
+//! walk there).
 
 use super::grid::{self, TileKind};
+use super::steer;
 use super::*;
 use crate::content::Content;
 
@@ -213,4 +216,173 @@ fn the_bots_house_drink_is_a_cup_that_makes_sense() {
         assert_eq!(d.name, "Holešovická noc");
     }
     assert!(made >= 4, "the bot made a drink on {made} of 12 seeds");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lida's radio plays the records
+// ---------------------------------------------------------------------------------------------
+
+/// Night 9 of a story café where the jukebox was sold for Lida's radio (Mirek's wish).
+fn radio_night(c: &Content) -> (World, u32) {
+    let mut w = World::new_story(c, Difficulty::Cozy);
+    w.sys.tutorial_off = true;
+    w.night = 9;
+    w.begin_day(c);
+    bot::finish_cutscenes(&mut w, c);
+    w.econ.money = 1_000_000;
+    let juke = super::music::jukebox(&w).expect("grandma's jukebox");
+    w.apply(c, Command::RemoveFurniture { uid: juke })
+        .expect("sold");
+    assert!(super::music::jukebox(&w).is_none());
+    let spot = (1..w.grid.height - 3)
+        .flat_map(|y| (1..w.grid.width - 1).map(move |x| (x, y)))
+        .find(|&(x, y)| {
+            let mut probe = w.clone();
+            probe
+                .apply(
+                    c,
+                    Command::PlaceFurniture {
+                        def: "radio".into(),
+                        x,
+                        y,
+                        rot: 0,
+                    },
+                )
+                .is_ok()
+        })
+        .expect("room for the radio");
+    w.apply(
+        c,
+        Command::PlaceFurniture {
+            def: "radio".into(),
+            x: spot.0,
+            y: spot.1,
+            rot: 0,
+        },
+    )
+    .expect("the radio bought");
+    let radio = w
+        .furniture
+        .iter()
+        .find(|p| p.def == "radio")
+        .map(|p| p.uid)
+        .unwrap();
+    (w, radio)
+}
+
+#[test]
+fn with_only_the_radio_the_records_still_play() {
+    let c = content();
+    let (mut w, radio) = radio_night(&c);
+    assert_eq!(
+        w.record_player(),
+        Some(radio),
+        "the radio plays the records"
+    );
+    // by day: tonight's opening record
+    w.apply(
+        &c,
+        Command::PlayRecord {
+            id: Some("rec_prague_swing".into()),
+            repeat: true,
+        },
+    )
+    .expect("the radio takes a record");
+    w.start_night(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.skip_prep(&c);
+    assert_eq!(
+        w.music_track(&c).map(|t| t.0),
+        Some("jukebox_prague_swing".into())
+    );
+    assert!(w.furniture_by_uid(radio).unwrap().on, "the radio is on");
+    // at night Karolina walks to the radio and puts another on
+    w.drain_events();
+    w.apply(
+        &c,
+        Command::PlayRecord {
+            id: Some("rec_piano_trio".into()),
+            repeat: false,
+        },
+    )
+    .expect("queued at the radio");
+    let mut changed = false;
+    for _ in 0..900 {
+        w.tick(&c);
+        bot::finish_cutscenes(&mut w, &c);
+        if w.drain_events().iter().any(|e| {
+            matches!(e, SimEvent::RecordChanged { record: Some(r), .. } if r == "rec_piano_trio")
+        }) {
+            changed = true;
+            break;
+        }
+    }
+    assert!(changed, "the record changed at the radio");
+    let k = w.karolina().unwrap().tile();
+    let p = w.furniture_by_uid(radio).unwrap();
+    assert!(
+        grid::chebyshev(k, (p.x, p.y)) <= 1,
+        "she stands by the radio: {k:?} vs {:?}",
+        (p.x, p.y)
+    );
+}
+
+#[test]
+fn e_beside_the_radio_offers_the_records() {
+    let c = content();
+    let (mut w, radio) = radio_night(&c);
+    w.start_night(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.skip_prep(&c);
+    w.mods.push(Modifier {
+        kind: ModKind::GuestRate,
+        mul: 0.0,
+        until: None,
+        event: None,
+    });
+    let p = w.furniture_by_uid(radio).unwrap().clone();
+    let i = w.staff.iter().position(|s| s.owner).unwrap();
+    let (spot, dir) = [(0i8, 1i8), (0, -1), (1, 0), (-1, 0)]
+        .into_iter()
+        .map(|d| ((p.x - d.0 as i32, p.y - d.1 as i32), d))
+        .find(|(t, _)| steer::passable(&w, i, *t))
+        .expect("room beside the radio");
+    w.staff[i].pos = grid::tile_center(spot);
+    w.staff[i].path.clear();
+    w.staff[i].facing = Facing::from_delta(dir.0 as f32, dir.1 as f32);
+    let n = w
+        .nearby_all(&c)
+        .into_iter()
+        .find(|n| matches!(n.kind, NearKind::Records { .. }))
+        .expect("E offers the records");
+    assert_eq!(n.kind, NearKind::Records { jukebox: radio });
+    assert_eq!(n.label, "walk.do.records");
+    // and the record picked there plays (no "no jukebox" refusal)
+    w.apply(
+        &c,
+        Command::PlayRecord {
+            id: None,
+            repeat: true,
+        },
+    )
+    .expect("the house playlist from the radio");
+}
+
+#[test]
+fn with_no_record_player_at_all_the_refusal_says_so() {
+    let c = content();
+    let (mut w, radio) = radio_night(&c);
+    w.apply(&c, Command::RemoveFurniture { uid: radio })
+        .expect("sold too");
+    assert_eq!(w.record_player(), None);
+    assert_eq!(
+        w.apply(
+            &c,
+            Command::PlayRecord {
+                id: None,
+                repeat: true,
+            },
+        ),
+        Err(CommandError::NoJukebox)
+    );
 }

@@ -658,6 +658,17 @@ impl SceneBuilder<'_> {
                 g.stage_walk(&content, &to);
                 self.game(g)
             }
+            // 0.3.1: the jukebox sold for Lida's radio, E beside the radio opens the records
+            "radio_records" => {
+                let loc = Locale::new(&self.i18n, lang);
+                let n = night.unwrap_or(9);
+                let mut g = GameScreen::new_story(&content, "cozy", true);
+                g.fast_forward(&content, &loc, n, None, n > 1);
+                let _ = g.stage_radio_for_jukebox(&content);
+                g.fast_forward(&content, &loc, n, Some(minute.unwrap_or(60)), n > 1);
+                g.stage_records_at_radio(&content);
+                self.game(g)
+            }
             "hands_ux" => {
                 let loc = Locale::new(&self.i18n, lang);
                 let which = env("SHIFTELLA_HUX").unwrap_or_else(|| "queue".into());

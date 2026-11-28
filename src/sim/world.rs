@@ -1137,7 +1137,9 @@ impl World {
     /// A version 1 café gets grandma's jukebox where the default layout has it (Day only:
     /// nobody walks through that tile).
     fn place_jukebox(&mut self, content: &Content) {
-        if std::mem::take(&mut self.hands.place_jukebox) && super::music::jukebox(self).is_none() {
+        if std::mem::take(&mut self.hands.place_jukebox)
+            && !self.furniture.iter().any(|p| p.def == "jukebox")
+        {
             let (x, y) = JUKEBOX_TILE;
             super::commands::place_free(self, content, "jukebox", x, y, 1);
         }

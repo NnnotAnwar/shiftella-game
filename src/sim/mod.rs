@@ -158,6 +158,7 @@ pub use guests::{FORGIVEN_KEY, LAST_CALL};
 pub use hands::*;
 pub use life::{HelperDoing, HelperWork, IdleLife, Pastime};
 pub use moments::CatView;
+pub use music::RECORD_PLAYERS;
 pub use names::{Extra, Garment, Persona, StrangerLook, stranger_look};
 pub use orders::PLAIN_CREDIT;
 pub use player::{MOP_AMOUNT, NOT_IN_YET, WASH_PER_SECOND};
@@ -575,6 +576,11 @@ impl World {
     }
     pub fn music(&self) -> &MusicState {
         &self.hands.music
+    }
+    /// The piece Karolina puts the records on: grandma's jukebox, else the radio
+    /// ([`RECORD_PLAYERS`]).
+    pub fn record_player(&self) -> Option<u32> {
+        music::jukebox(self)
     }
     /// The track the café plays now and its volume (`None` = silence: a blackout).
     pub fn music_track(&self, content: &Content) -> Option<(String, f32)> {

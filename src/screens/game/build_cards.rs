@@ -209,7 +209,9 @@ fn tooltip(
     if d.light_radius > 0.0 && d.has_tag("light") {
         lines.push(loc.trf("bux.tip.light", &[("n", &n(d.light_radius))]));
     }
-    if d.has_tag("music") {
+    if sim::RECORD_PLAYERS.contains(&d.id.as_str()) {
+        lines.push(loc.tr_owned("bux.tip.records"));
+    } else if d.has_tag("music") {
         lines.push(loc.tr_owned("bux.tip.music"));
     }
     if let Some(s) = station(d) {

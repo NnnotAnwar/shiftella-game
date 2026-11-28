@@ -464,6 +464,18 @@ en No power — the jukebox is silent. The rain isn't.
 uk Немає світла — автомат мовчить. А дощ ні.
 ru Нет света — автомат молчит. А дождь нет.
 
+ui.jukebox.title_radio
+cs Lidino rádio · desky
+en Lida's radio · records
+uk Лідине радіо · платівки
+ru Лидино радио · пластинки
+
+ui.jukebox.no_player
+cs Desky není na čem pustit — hraje je jukebox nebo Lidino rádio.
+en Nothing to play the records on — the jukebox or Lida's radio plays them.
+uk Платівки нема на чому поставити — їх грає автомат або Лідине радіо.
+ru Пластинки не на чем поставить — их играет автомат или Лидино радио.
+
 record.house.title
 cs Domácí playlist
 en House playlist

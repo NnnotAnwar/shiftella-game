@@ -7,11 +7,16 @@ use super::world::*;
 use crate::content::Content;
 use crate::content::handson::{HallMood, MoodEffect, Unlock};
 
-/// Uid of grandma's jukebox, if it stands in the café.
+/// The pieces that play the café's records, the one Karolina goes to first: grandma's
+/// jukebox, else the old radio (a radiogram: Mirek's wish plays the records too, so selling
+/// the jukebox for it never leaves the records silent).
+pub const RECORD_PLAYERS: [&str; 2] = ["jukebox", "radio"];
+
+/// Uid of the café's record player ([`RECORD_PLAYERS`]), if one stands in the café.
 pub(crate) fn jukebox(w: &World) -> Option<u32> {
-    w.furniture
+    RECORD_PLAYERS
         .iter()
-        .find(|p| p.def == "jukebox")
+        .find_map(|def| w.furniture.iter().find(|p| p.def == *def))
         .map(|p| p.uid)
 }
 
