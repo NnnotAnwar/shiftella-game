@@ -11,12 +11,12 @@ use macroquad::prelude::*;
 use super::world_view::{self as wv, sim};
 use crate::content::Content;
 use crate::map::TILE;
-use crate::render::cat::{CatPose, draw_cat};
+use crate::render::cat::{CatLook, CatPose, draw_cat_ex};
 use crate::render::{
     DecorTheme, FurnitureState, GarlandSpan, GarlandStyle, Garlands, Light, MomentMarker,
     MomentMarkerKind, Season, SeasonLook, ThemeStyle, furniture_lights,
 };
-use sim::{AgentRef, AgentView, World};
+use sim::{AgentView, World};
 
 /// Everything seasonal / decorative the frame needs, read once from the sim.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -206,59 +206,59 @@ pub fn fairy_lights(width_tiles: i32) -> Garlands {
 
 // ───────────────────────── the station cat ─────────────────────────
 
-/// Where the cat is and how it sits, in world px (feet), if it is around tonight.
-pub fn cat_at(
-    world: &World,
-    content: &Content,
-    people: &[AgentView],
-    t: f32,
-) -> Option<(Vec2, CatPose, f32)> {
+/// The cat as drawn: feet (world px), pose, facing left, affection 0..1.
+pub type CatDraw = (Vec2, CatPose, bool, f32);
+
+/// The feet of the cat standing on a sim position (a tile's centre at rest): a little below
+/// the centre, as people's feet.
+pub fn cat_feet(pos: (f32, f32)) -> Vec2 {
+    vec2(pos.0, pos.1 + 0.25 * TILE)
+}
+
+/// Where the cat is and what it does, if it is around tonight. `feet` = its feet
+/// interpolated between sim ticks while it walks after Karolina (`WorldScene::refresh`).
+/// It walks with its own steps (`sim::cat`): never glued to her, never on her tile.
+pub fn cat_at(world: &World, content: &Content, feet: Option<Vec2>, t: f32) -> Option<CatDraw> {
     let cat = world.station_cat(content)?;
     let waiting = world
         .active_moments()
         .iter()
         .any(|m| m.id == "m_station_cat" || m.id == "m_cat_name");
     let affection = (cat.level as f32 / 10.0).clamp(0.0, 1.0);
-    let tile_c = |t: (i32, i32)| vec2(t.0 as f32 + 0.5, t.1 as f32 + 0.75) * TILE;
-    let (feet, pose) = match cat.perch {
+    let at = cat_feet(cat.pos);
+    let (feet, pose, left) = match cat.perch {
         "follows" if !waiting => {
-            // a few steps behind Karolina, sitting when she stands still
-            let k = world.karolina().map(|k| k.id);
-            let v = people
-                .iter()
-                .find(|v| Some(v.agent) == k.map(AgentRef::Staff));
-            match v {
-                Some(v) => {
-                    let side = if v.facing == sim::Facing::Left {
-                        34.0
-                    } else {
-                        -34.0
-                    };
-                    let walking = v.pose == sim::Pose::Walk;
-                    (
-                        vec2(v.feet.0 + side, v.feet.1 + 6.0),
-                        if walking { CatPose::Walk } else { CatPose::Sit },
-                    )
-                }
-                None => (tile_c(cat.tile), CatPose::Sit),
-            }
+            let pose = match cat.act {
+                sim::CatAct::Walk => CatPose::Walk,
+                sim::CatAct::Groom => CatPose::Groom,
+                sim::CatAct::Sleep => CatPose::Sleep,
+                sim::CatAct::Sit => CatPose::Sit,
+            };
+            (feet.unwrap_or(at), pose, cat.left)
         }
-        "radiator" if !waiting => (tile_c(cat.tile), CatPose::Sleep),
+        "follows" => (feet.unwrap_or(at), CatPose::Sit, cat.left),
+        "radiator" if !waiting => (at, CatPose::Sleep, false),
         "window_seat" if !waiting => (
-            tile_c(cat.tile),
+            at,
             if (t * 0.05).sin() > 0.0 {
                 CatPose::Sleep
             } else {
                 CatPose::Sit
             },
+            false,
         ),
-        _ => (tile_c(cat.tile), CatPose::Sit),
+        _ => (at, CatPose::Sit, false),
     };
-    Some((feet, pose, affection))
+    Some((feet, pose, left, affection))
 }
 
-pub fn draw_the_cat(feet: Vec2, pose: CatPose, t: f32, affection: f32) {
-    draw_cat(feet, pose, t, affection);
+pub fn draw_the_cat(c: CatDraw, t: f32) {
+    let (feet, pose, left, affection) = c;
+    let look = CatLook {
+        flip: left,
+        ..CatLook::default()
+    };
+    draw_cat_ex(feet, &look, pose, t, affection);
 }
 
 // ───────────────────────── moment markers ─────────────────────────

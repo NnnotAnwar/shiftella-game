@@ -389,6 +389,13 @@ impl GameScreen {
             self.world.staff[i].pos = sim::grid::tile_center(start);
             self.world.staff[i].path.clear();
         }
+        // the station cat (friendship 8) was walking after her: a few tiles behind
+        for back in [3, 2] {
+            let t = (start.0 - d.0 as i32 * back, start.1 - d.1 as i32 * back);
+            if self.world.debug_place_cat(t) {
+                break;
+            }
+        }
         let secs = std::env::var("SHIFTELLA_WALK_T")
             .ok()
             .and_then(|s| s.parse::<f32>().ok())

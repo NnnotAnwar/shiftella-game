@@ -86,6 +86,7 @@ pub fn expand(id: &str, steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         // closing time: the lamps go out one by one before the last fade / the last train
         "ending_light" => after_text(steps, "scene.ending_light.17", 2.6, 0.6),
         "ending_last_train" => after_text(steps, "scene.ending_last_train.15", 3.6, 0.9),
+        "lori_platform" => lori_platform(steps, top),
         _ => steps.iter().cloned().map(Op::Step).collect(),
     }
 }
@@ -99,6 +100,39 @@ fn after_text(steps: &[CutsceneStep], key: &str, seconds: f32, pause: f32) -> Ve
             out.push(Op::Stage(Stage::LightsOut { seconds }));
             out.push(Op::Stage(Stage::Pause(pause)));
         }
+    }
+    out
+}
+
+/// Where Lori sings on the platform, under the shelter (world px, feet).
+pub const SINGER_ON_PLATFORM: Vec2 = vec2(14.5 * TILE, -5.0 * TILE);
+/// Where she walks off along the platform towards the café's door before coming in.
+const SINGER_OFF: (i32, i32) = (9, -3);
+
+/// Lori's first night (night 11, 22:40): she is on the platform singing when the camera gets
+/// there, walks off along it towards the café, the door bell rings, and she comes in through
+/// the door (0.3.0: the platform was empty and she was already inside the café).
+fn lori_platform(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
+    let lori = || "lori".to_string();
+    let mut out = Vec::new();
+    if top {
+        out.push(Op::Stage(Stage::Appear {
+            actor: lori(),
+            at: SINGER_ON_PLATFORM,
+            suitcase: false,
+        }));
+    }
+    for step in steps {
+        if top && matches!(step, CutsceneStep::ActorEnter { actor, .. } if actor == "lori") {
+            out.push(Op::Step(CutsceneStep::ActorExit {
+                actor: lori(),
+                to_tile: crate::content::Place::Tile(SINGER_OFF.0, SINGER_OFF.1),
+            }));
+            out.push(Op::Step(CutsceneStep::Sfx {
+                id: "sfx_door_bell".into(),
+            }));
+        }
+        out.push(Op::Step(step.clone()));
     }
     out
 }

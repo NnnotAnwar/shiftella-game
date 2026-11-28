@@ -55,6 +55,11 @@ pub struct WorldScene {
     size: (i32, i32),
     /// Per agent: (feet at the previous tick, feet at the last tick, that tick).
     tracks: HashMap<(u8, u32), (Vec2, Vec2, u64)>,
+    /// The station cat walking after Karolina, the same way (feet at the previous step, at
+    /// the last step, that step).
+    cat_track: Option<(Vec2, Vec2, u64)>,
+    /// Its feet this frame (interpolated), while it follows her.
+    cat_feet: Option<Vec2>,
     /// Sim steps run so far (counted by the screen). People's feet are interpolated between
     /// the last two *steps*, not night ticks: the night tick stands still during the
     /// preparation half hour while everyone walks.
@@ -115,6 +120,8 @@ impl WorldScene {
             people: Vec::new(),
             size: (30, 18),
             tracks: HashMap::new(),
+            cat_track: None,
+            cat_feet: None,
             sim_steps: 0,
             served: HashMap::new(),
             shine: Vec::new(),
@@ -340,6 +347,24 @@ impl WorldScene {
                 let p = e.0.lerp(e.1, a);
                 v.feet = (p.x, p.y);
             }
+        }
+        // the cat after Karolina: its own steps, smoothed like everyone's
+        self.cat_feet = world.cat_walk_pos().map(|p| {
+            let cur = fx::cat_feet(p);
+            let e = self.cat_track.get_or_insert((cur, cur, tick));
+            if e.2 != tick {
+                e.0 = e.1;
+                e.1 = cur;
+                e.2 = tick;
+            }
+            if e.0.distance(e.1) < 2.0 * TILE {
+                e.0.lerp(e.1, a)
+            } else {
+                cur
+            }
+        });
+        if self.cat_feet.is_none() {
+            self.cat_track = None;
         }
         let alive: Vec<(u8, u32)> = self.people.iter().map(|v| akey(v.agent)).collect();
         self.tracks.retain(|k, _| alive.contains(k));
@@ -809,9 +834,9 @@ impl WorldScene {
         }
         // the station cat
         if cs.is_none()
-            && let Some((feet, pose, aff)) = fx::cat_at(world, content, people, t)
+            && let Some(cat) = fx::cat_at(world, content, self.cat_feet, t)
         {
-            q.push_custom(feet.y, move || fx::draw_the_cat(feet, pose, t, aff));
+            q.push_custom(cat.0.y, move || fx::draw_the_cat(cat, t));
         }
         // blackout candles: lit table by table once Karolina lights them
         let candles: Vec<(Vec2, f32)> = if world.candles_lit() {

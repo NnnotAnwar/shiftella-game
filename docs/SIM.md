@@ -531,7 +531,13 @@ Queries `active_moments()`, `walk_jobs()`.
 * **Cat**: counter `cat_affection` (clamped 0–10) → `CatLevel { level }` + toast `cat.level.<n>`,
   perks (latte `cat` at 3, inside at 4, window seat +2 satisfaction near it, crew mood +2 a night
   at 8, the naming moment `m_cat_name` at 10 → var `cat_name`). `station_cat(&c) -> CatView { tile,
-  perch: doormat|radiator|window_seat|follows, level, name }`.
+  perch: doormat|radiator|window_seat|follows, level, name, pos, act, left }`. Asleep inside
+  (4–7, `sim::cat::sleep_spot`): the cat bed, else plain floor under a window (beside the window
+  seat from 6), else a rug — never a seat's tile, never with a piece right in front of it. At 8
+  it follows Karolina at night with its own position, path and walk (`extras.follow`, ticked
+  after the people): it rests 2–3 tiles from her, sits and grooms, hops aside from her next
+  steps, never stands on her tile. A story scene's `ActorEnter` is the regular's arrival: their
+  visit waits for an `At` scene of tonight that walks them in later (`story::scene_arrival`).
 * **Napkins**: Karolina-made serve with match ≥ 0.8, quality ≥ 0.7 → `thanks_chance` → the party
   leaves `TipCoin.napkin` (personal ones for regulars first); collected with the coin →
   `ThankYouNote { id }`; rewards at 10/20/40. `napkins()`.

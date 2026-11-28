@@ -506,6 +506,61 @@ fn check_notes(w: &mut World, content: &Content) {
 // Regulars
 // ---------------------------------------------------------------------------------------------
 
+/// A scene that shows `regular` outside first and then walks them in: a camera on a street
+/// spot (the platform, the window from outside) before their top-level `ActorEnter`. Lori's
+/// platform scene is one; Mrs Vera's first scene (she may already sit inside and comes over)
+/// is not.
+pub(crate) fn arrives_from_outside(
+    content: &Content,
+    steps: &[CutsceneStep],
+    regular: &str,
+) -> bool {
+    let mut outside = false;
+    for s in steps {
+        match s {
+            CutsceneStep::Camera {
+                focus: crate::content::Focus::Spot(name),
+                ..
+            } => {
+                outside = content.cutscenes.spots.get(name).is_some_and(|t| t.1 < 0);
+            }
+            CutsceneStep::Camera { .. } => outside = false,
+            CutsceneStep::ActorEnter { actor, .. } if actor == regular => return outside,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// The minute (since 22:00) of tonight's story scene that brings `regular` in from outside
+/// ([`arrives_from_outside`]) — an `At` scene not played yet, its conditions holding now.
+/// The regular's visit waits for it.
+pub(crate) fn scene_arrival(w: &mut World, content: &Content, regular: &str) -> Option<u32> {
+    if w.mode != Mode::Story {
+        return None;
+    }
+    let mut first: Option<u32> = None;
+    for c in &content.cutscenes.cutscenes {
+        let CutsceneTrigger::At { night, time } = &c.trigger else {
+            continue;
+        };
+        let at = time.minutes_since_open();
+        if *night != w.night
+            || at < 0
+            || first.is_some_and(|f| f <= at as u32)
+            || w.story.played.contains(&c.id)
+            || !arrives_from_outside(content, &c.steps, regular)
+        {
+            continue;
+        }
+        let mut ctx = EffectCtx::default();
+        if logic::all(w, content, &c.conditions, &mut ctx) {
+            first = Some(at as u32);
+        }
+    }
+    first
+}
+
 fn regular_visits(w: &mut World, content: &Content) {
     let m = w.minute();
     for r in &content.regulars {
@@ -519,6 +574,15 @@ fn regular_visits(w: &mut World, content: &Content) {
             let from = v.from.minutes_since_open();
             if from < 0 || (from as u32) > m {
                 continue;
+            }
+            // tonight's scene walks them in later in this visit (Lori singing on the platform
+            // at 22:40, her visit from 22:30): they come with it, not sit inside before it
+            // (0.3.0: the platform scene began with her already at the window table)
+            if let Some(at) = scene_arrival(w, content, &r.id)
+                && at > m
+                && at as i32 <= v.to.minutes_since_open()
+            {
+                break;
             }
             // mark first (a failed roll still uses the visit)
             if let Some(s) = w.story.regulars.get_mut(&r.id) {

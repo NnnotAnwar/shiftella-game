@@ -981,6 +981,8 @@ impl CutscenePlayer {
 
     fn spawn(&mut self, id: &str, at: Vec2) -> &mut Actor {
         self.actors.retain(|a| a.id != id);
+        // back on stage: no longer one who left (the scene's end hands them over, not out)
+        self.exited.remove(id);
         let mut a = Actor::new(id, self.cast.look(id), at);
         a.hand_light = self.hand_light.contains(id);
         self.actors.push(a);
@@ -1027,7 +1029,13 @@ impl CutscenePlayer {
 
     fn walk(&mut self, id: &str, to: Vec2, exit: bool, enter: bool) {
         let exists = self.actor_mut(id).is_some();
-        if !exists && let Some(at) = self.live.get(id).copied() {
+        // left the stage earlier in this scene (the singer walking off the platform): comes
+        // back in through the door, not from where the live café has them
+        let came_back = self.exited.contains(id);
+        if !exists
+            && !came_back
+            && let Some(at) = self.live.get(id).copied()
+        {
             // already in the café: start from where they sit / stand, fully visible
             self.spawn(id, at).alpha = 1.0;
         } else if !exists || enter && !exists {
@@ -1131,7 +1139,17 @@ impl CutscenePlayer {
                 self.go(&actor, to, false);
             }
             CutsceneStep::ActorExit { actor, to_tile } => {
-                let to = self.place_px(&to_tile);
+                let mut to = self.place_px(&to_tile);
+                // from inside the café to the street or the platform: out through the door,
+                // never straight through a wall (0.3.0: Lori "went back to the platform" across
+                // the hall and the back wall)
+                let from = self
+                    .actor_mut(&actor)
+                    .map(|a| a.pos)
+                    .or_else(|| self.live.get(&actor).copied());
+                if to.y < 0.0 && from.is_some_and(|p| p.y >= 0.0) {
+                    to = self.door_px();
+                }
                 if self.actor_mut(&actor).is_some() || self.live.contains_key(&actor) {
                     self.walk(&actor, to, true, false);
                     self.exited.insert(actor);
@@ -2204,6 +2222,88 @@ mod tests {
                 }
                 guard += 1;
             }
+        }
+    }
+
+    /// Nobody of any real scene ever walks through a wall or a window (0.3.0: Lori sent away
+    /// and the last-train stranger walked from inside the café straight up to the platform
+    /// across the back wall), in either branch of a choice.
+    #[test]
+    fn no_scene_walks_anybody_through_a_wall() {
+        let (mut p, i18n, content) = setup();
+        let loc = Locale::new(&i18n, Lang::En);
+        // both branches of every `If` and both options of every choice
+        for (pick, holds) in [(0usize, true), (1, false)] {
+            p.set_condition_check(move |_| holds);
+            for def in &content.cutscenes.cutscenes {
+                p.start(def);
+                let mut guard = 0;
+                while p.is_playing() && guard < 40_000 {
+                    p.fast_forward_with(&loc, 1.0 / 30.0, &[pick; 8]);
+                    let map = &p.scene.map;
+                    for a in p.actors.iter().filter(|a| !a.gone && a.alpha > 0.05) {
+                        let t = (
+                            (a.pos.x / TILE).floor() as i32,
+                            (a.pos.y / TILE).floor() as i32,
+                        );
+                        let kind = (t.0 >= 0 && t.1 >= 0)
+                            .then(|| map.get(t.0 as usize, t.1 as usize))
+                            .flatten();
+                        assert!(
+                            !matches!(kind, Some(Tile::Wall | Tile::Window)),
+                            "{} (option {pick}): {} inside the wall at {t:?}",
+                            def.id,
+                            a.id
+                        );
+                    }
+                    guard += 1;
+                }
+            }
+        }
+    }
+
+    /// The singer of night 11 (0.3.0: the platform was empty and Lori already inside): she
+    /// sings on the platform when the camera gets there, walks off along it, and comes in
+    /// through the door — never from inside the café, even when the café has her already.
+    #[test]
+    fn lori_sings_on_the_platform_then_comes_in_through_the_door() {
+        let (mut p, i18n, content) = setup();
+        let loc = Locale::new(&i18n, Lang::En);
+        let def = content.cutscene("lori_platform").expect("lori_platform");
+        let door = p.door_px();
+        for live in [None, Some(tile_feet(3, 2))] {
+            match live {
+                Some(at) => p.set_live_cast([("lori".to_string(), at)]),
+                None => p.set_live_cast(Vec::<(String, Vec2)>::new()),
+            }
+            p.start(def);
+            p.fast_forward(&loc, 0.05);
+            let lori = p.actors.iter().find(|a| a.id == "lori").expect("on stage");
+            assert!(
+                lori.pos.y < 0.0,
+                "on the platform first, not at {:?}",
+                lori.pos
+            );
+            let mut first_inside: Option<Vec2> = None;
+            let mut guard = 0;
+            while p.is_playing()
+                && guard < 20_000
+                && !matches!(p.active, Some(Active::Choice { .. }))
+            {
+                p.fast_forward_with(&loc, 1.0 / 30.0, &[0]);
+                if let Some(a) = p.actors.iter().find(|a| a.id == "lori" && !a.gone)
+                    && a.pos.y >= 0.0
+                    && first_inside.is_none()
+                {
+                    first_inside = Some(a.pos);
+                }
+                guard += 1;
+            }
+            let at = first_inside.expect("she comes in");
+            assert!(
+                at.distance(door) < 0.5 * TILE,
+                "she comes in through the door, not from {at:?} (live {live:?})"
+            );
         }
     }
 

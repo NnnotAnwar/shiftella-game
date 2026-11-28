@@ -52,6 +52,8 @@
 //! * `SHIFTELLA_LANG=cs|en|uk|ru`, `SHIFTELLA_NIGHT=n`, `SHIFTELLA_TIME=HH:MM`,
 //!   `SHIFTELLA_T=<seconds>` (cutscene fast-forward), `SHIFTELLA_SETTINGS`, `SHIFTELLA_SAVES`.
 //! * `SHIFTELLA_COUNTER=arc.vera=0,…` on `day`: story counters set first.
+//! * `SHIFTELLA_CAT=<level>` on the story scenes (`night`, `walk`, `cat`, …): the station
+//!   cat's friendship level first (4 radiator, 6 window seat, 8 follows Karolina).
 //! * `SHIFTELLA_VAR=kseniia_ex=silent,…` on `talk`: story vars set first (the talk's variant).
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
@@ -469,6 +471,10 @@ impl SceneBuilder<'_> {
             let loc = Locale::new(i18n, lang);
             let mut g = GameScreen::new_story(&content, "cozy", true);
             g.fast_forward(&content, &loc, night, minute, night > 1);
+            // `SHIFTELLA_CAT=<level>`: the station cat's friendship (8 = follows her)
+            if let Some(l) = env("SHIFTELLA_CAT").and_then(|l| l.parse::<u32>().ok()) {
+                g.world.debug_set_cat_level(&content, l);
+            }
             g
         };
         let lang = self.settings.lang();

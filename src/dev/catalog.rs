@@ -163,6 +163,18 @@ pub const OPENERS: &[Opener] = &[
     o(NIGHT, "Station cat (night 12)", "cat", &[]),
     o(
         NIGHT,
+        "Station cat follows Karolina (level 8)",
+        "walk",
+        &[("SHIFTELLA_CAT", "8"), ("SHIFTELLA_NIGHT", "12")],
+    ),
+    o(
+        NIGHT,
+        "Station cat asleep inside (level 4)",
+        "night",
+        &[("SHIFTELLA_CAT", "4"), ("SHIFTELLA_NIGHT", "12")],
+    ),
+    o(
+        NIGHT,
         "Auto-pause · storm event",
         "auto_pause",
         &[("SHIFTELLA_EVENT", "storm")],

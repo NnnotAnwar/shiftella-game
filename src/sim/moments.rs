@@ -852,9 +852,16 @@ pub struct CatView {
     pub level: u32,
     /// `cat.name.<id>` once named.
     pub name: Option<String>,
+    /// Its feet (world px): the tile's centre on a perch, its own spot when it follows.
+    pub pos: (f32, f32),
+    /// What it does: asleep on its spot, sitting, walking after Karolina, grooming.
+    pub act: super::cat::CatAct,
+    /// Faces left.
+    pub left: bool,
 }
 
 pub(crate) fn cat_view(w: &World, content: &Content) -> Option<CatView> {
+    use super::cat::{self, CatAct};
     let ex = &w.sys.extras;
     if !(ex.cat_here || ex.cat_level >= 2) {
         return None;
@@ -866,28 +873,41 @@ pub(crate) fn cat_view(w: &World, content: &Content) -> Option<CatView> {
         .get("cat_name")
         .filter(|v| v.as_str() != "none")
         .map(|v| format!("cat.name.{v}"));
-    let (tile, perch) = if level >= 8 && w.phase == Phase::Night {
-        let k = super::player::karolina_idx(w)?;
-        (w.staff[k].tile(), "follows")
-    } else if level >= 6 {
-        let t = tagged(w, content, "window_spot")
-            .and_then(|u| w.furniture_by_uid(u).map(|p| (p.x, p.y)))
-            .or_else(|| window_tile(w))?;
-        (t, "window_seat")
-    } else if level >= 4 {
-        (
-            window_tile(w).unwrap_or_else(|| w.grid.entrance()),
-            "radiator",
-        )
-    } else {
-        (w.grid.entrance(), "doormat")
-    };
-    Some(CatView {
+    let view = |tile: (i32, i32), perch: &'static str, act: CatAct| CatView {
         tile,
         perch,
         level,
-        name,
-    })
+        name: name.clone(),
+        pos: grid::tile_center(tile),
+        act,
+        left: false,
+    };
+    if cat::follows(w) {
+        // its own spot and walk (sim::cat); before its first step, at the doormat
+        let v = match &ex.follow {
+            Some(c) => CatView {
+                pos: c.pos,
+                act: c.act,
+                left: c.left,
+                ..view(c.tile(), "follows", c.act)
+            },
+            None => view(w.grid.entrance(), "follows", CatAct::Sit),
+        };
+        return Some(v);
+    }
+    // asleep inside on a spot that reads well (the cat bed, under a window, beside the
+    // window seat) — never on a chair's tile or behind a table (sim::cat::sleep_spot)
+    if level >= 4
+        && let Some(t) = cat::sleep_spot(w, content, level >= 6)
+    {
+        let perch = if level >= 6 {
+            "window_seat"
+        } else {
+            "radiator"
+        };
+        return Some(view(t, perch, CatAct::Sleep));
+    }
+    Some(view(w.grid.entrance(), "doormat", CatAct::Sit))
 }
 
 /// The affection counter moved: new levels → `CatLevel`, toast, perks, a polaroid.
