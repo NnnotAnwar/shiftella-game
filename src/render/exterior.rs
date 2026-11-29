@@ -21,13 +21,11 @@ use macroquad::prelude::*;
 
 use super::colors as c;
 use super::draw::*;
-use super::furniture::{FurnitureState, draw_furniture};
 use super::look::{Facing, PersonLook, PersonPose, Pose, TopStyle};
 use super::outside::{
-    NONSTOP_CYAN, NONSTOP_WHITE, Weather as Rain, draw_ad_screen, draw_holo_sign,
-    draw_nonstop_sign, world_text,
+    NONSTOP_CYAN, NONSTOP_WHITE, Weather as Rain, draw_ad_screen, world_text,
 };
-use super::person::{draw_person, sit_anchor};
+use super::person::draw_person;
 use super::season::Snowfall;
 
 /// The strip's height in its own units (a person is ~83 tall).
@@ -35,11 +33,13 @@ pub const VIEW_H: f32 = 430.0;
 /// The pavement in front of the café (feet outside).
 pub const GROUND_Y: f32 = 364.0;
 /// The café's floor behind the windows (feet inside; the sill hides them).
-const FLOOR_Y: f32 = 338.0;
+const FLOOR_Y: f32 = 330.0;
 /// The roof line of the café's house.
 const ROOF_Y: f32 = 44.0;
 /// The cornice between the flats upstairs and the café.
-const CORNICE_Y: f32 = 182.0;
+const CORNICE_Y: f32 = 132.0;
+/// The fascia band over the shop windows, where the café's sign is mounted (top, bottom).
+const FASCIA: (f32, f32) = (150.0, 194.0);
 /// The shop windows' glass.
 const WIN_TOP: f32 = 200.0;
 const WIN_BOTTOM: f32 = 320.0;
@@ -48,12 +48,12 @@ const HOUSE_X0: f32 = -170.0;
 const HOUSE_X1: f32 = 880.0;
 /// The three shop windows (x0, x1): grandma's (the lamp), the middle one, the bar's.
 const WINDOWS: [(f32, f32); 3] = [(20.0, 230.0), (290.0, 490.0), (630.0, 840.0)];
-/// The door (x0, x1).
-const DOOR: (f32, f32) = (-120.0, -50.0);
 /// The sign's post on the pavement, between the middle and the bar window.
 pub const SIGN_X: f32 = 560.0;
+/// The sign's panel on the fascia (half width).
+const SIGN_HALF_W: f32 = 104.0;
 /// Grandma's lamp in her window (its centre x).
-pub const LAMP_X: f32 = 180.0;
+pub const LAMP_X: f32 = 202.0;
 /// The installers' van, left of the door.
 const VAN_X: f32 = -470.0;
 
@@ -373,18 +373,19 @@ fn draw_house(f: &ExteriorFrame, sk: &Sky) {
     // the flats upstairs: dark windows, one lit (somebody up late)
     for i in 0..7 {
         let wx = HOUSE_X0 + 50.0 + i as f32 * 148.0;
-        let lit_up = i == 4 && sk.day < 0.5;
+        // (all dark: nothing competes with grandma's lamp downstairs)
+        let lit_up = false;
         let glass = if lit_up {
             mix(c::AMBER, c::AMBER_DEEP, 0.5)
         } else {
             mix(sk.mid, sk.top, 0.55)
         };
-        draw_rectangle(wx - 4.0, 74.0, 52.0, 82.0, lit(c::WOOD_PLUM, sk, 1.0));
-        rect_v(wx, 78.0, 44.0, 74.0, glass, shade(glass, 0.8));
-        draw_line(wx + 22.0, 78.0, wx + 22.0, 152.0, 2.0, lit(c::WOOD_PLUM, sk, 1.0));
-        draw_rectangle(wx - 8.0, 156.0, 60.0, 5.0, lit(c::WALL_TRIM, sk, 0.8));
+        draw_rectangle(wx - 4.0, 54.0, 52.0, 68.0, lit(c::WOOD_PLUM, sk, 1.0));
+        rect_v(wx, 58.0, 44.0, 60.0, glass, shade(glass, 0.8));
+        draw_line(wx + 22.0, 58.0, wx + 22.0, 118.0, 2.0, lit(c::WOOD_PLUM, sk, 1.0));
+        draw_rectangle(wx - 8.0, 122.0, 60.0, 5.0, lit(c::WALL_TRIM, sk, 0.8));
         if lit_up {
-            glow(wx + 22.0, 115.0, 40.0, alpha(c::AMBER, 0.25));
+            glow(wx + 22.0, 88.0, 40.0, alpha(c::AMBER, 0.25));
         }
     }
     // the cornice over the café
@@ -395,6 +396,23 @@ fn draw_house(f: &ExteriorFrame, sk: &Sky) {
         12.0,
         lit(c::WALL_CAP_EDGE, sk, 1.2),
         lit(c::WALL_CAP, sk, 1.0),
+    );
+    // the fascia band over the shop front: the sign is mounted here, above the glass
+    let (ft, fb) = FASCIA;
+    rect_v(
+        HOUSE_X0 + 14.0,
+        ft,
+        HOUSE_X1 - HOUSE_X0 - 28.0,
+        fb - ft,
+        lit(c::WAINSCOT_TOP, sk, 1.1),
+        lit(c::WAINSCOT_BOTTOM, sk, 1.0),
+    );
+    draw_rectangle(
+        HOUSE_X0 + 14.0,
+        ft,
+        HOUSE_X1 - HOUSE_X0 - 28.0,
+        2.0,
+        lit(c::WALL_TRIM, sk, 0.9),
     );
     // the plinth along the pavement
     rect_v(
@@ -411,7 +429,7 @@ fn draw_house(f: &ExteriorFrame, sk: &Sky) {
 /// How the café looks inside, behind its windows.
 fn interior_light(f: &ExteriorFrame) -> (Color, Color) {
     match f.facade {
-        Facade::Nocturne => (Color::from_hex(0xd9a070), Color::from_hex(0x8a5a48)),
+        Facade::Nocturne => (Color::from_hex(0xa87c62), Color::from_hex(0x5e4036)),
         Facade::Changing | Facade::Closed => {
             let k = f.light.clamp(0.0, 1.0);
             (
@@ -440,18 +458,19 @@ fn draw_interiors(f: &ExteriorFrame, _sk: &Sky) {
         );
         match f.facade {
             Facade::Nocturne => {
-                // pendant lamps
-                for k in 0..2 {
-                    let lx = x0 + w * (0.3 + 0.4 * k as f32);
-                    draw_line(lx, WIN_TOP, lx, 222.0, 1.2, Color::from_hex(0x2a2433));
-                    glow(lx, 228.0, 46.0, alpha(c::AMBER, 0.35));
+                // one soft pendant over the other two tables; none in grandma's window,
+                // where her lamp is the light
+                if i > 0 {
+                    let lx = x0 + w * 0.5;
+                    draw_line(lx, WIN_TOP, lx, 218.0, 1.2, Color::from_hex(0x2a2433));
+                    glow(lx, 224.0, 40.0, alpha(c::AMBER, 0.16));
                     ellipse_v(
                         lx,
-                        226.0,
-                        11.0,
-                        6.0,
-                        Color::from_hex(0xffe2b0),
-                        Color::from_hex(0xf99c4e),
+                        222.0,
+                        9.0,
+                        5.0,
+                        Color::from_hex(0xe8c49a),
+                        Color::from_hex(0xc0804a),
                     );
                 }
                 // grandma's photo in the middle window
@@ -499,157 +518,176 @@ fn draw_interiors(f: &ExteriorFrame, _sk: &Sky) {
         Facade::Nocturne => draw_cafe_at_work(f),
         Facade::Closed => {
             // grandma's lamp in her window, off, waiting for nobody
-            draw_lamp(LAMP_X, FLOOR_Y, false, f.t);
+            draw_window_lamp(LAMP_X, false);
         }
         Facade::Changing | Facade::Nonstop => {}
     }
 }
 
-fn st(active: bool, facing: Facing, t: f32) -> FurnitureState {
-    FurnitureState {
-        active,
-        t,
-        facing,
-        ..Default::default()
-    }
-}
 
-/// Grandma's floor lamp standing at `x` (its foot on `floor`), lit or not.
-fn draw_lamp(x: f32, floor: f32, on: bool, t: f32) {
+
+
+
+
+/// Grandma's lamp standing in her window, side-on and large: a brass foot, a tall pole, a
+/// wide shade — lit, the brightest thing in the shot.
+fn draw_window_lamp(x: f32, on: bool) {
+    let foot = FLOOR_Y;
+    let shade_b = FLOOR_Y - 88.0;
+    let shade_t = FLOOR_Y - 114.0;
     if on {
-        glow(x, floor - 92.0, 70.0, alpha(c::AMBER, 0.45));
-    }
-    draw_furniture(
-        "floor_lamp",
-        vec2(x - 32.0, floor - 36.0),
-        (1, 1),
-        &st(on, Facing::Down, t),
-    );
-}
-
-/// A round table with a chair beside it; the chair's tile origin so a sitter can use it.
-fn table_with_chair(table_x: f32, chair_x: f32, facing: Facing, t: f32) -> Vec2 {
-    let ty = FLOOR_Y - 70.0;
-    let chair = vec2(chair_x - 32.0, ty);
-    draw_furniture("chair", chair, (1, 1), &st(false, facing, t));
-    draw_side_table(table_x);
-    chair
-}
-
-/// A round café table seen side-on: the top's ellipse on a pedestal.
-fn draw_side_table(x: f32) {
-    let top = FLOOR_Y - 46.0;
-    draw_rectangle(x - 3.0, top, 6.0, FLOOR_Y - top - 4.0, c::WOOD_DARK);
-    ellipse_v(x, FLOOR_Y - 4.0, 16.0, 4.0, c::WOOD_DARK, shade(c::WOOD_DARK, 0.8));
-    ellipse_v(x, top + 3.0, 30.0, 6.0, c::WOOD_LIGHT, c::WOOD);
-    draw_rectangle(x - 30.0, top + 3.0, 60.0, 4.0, c::WOOD_DARK);
-}
-
-fn sitter(look: &PersonLook, chair: Vec2, facing: Facing, t: f32) {
-    let pose = PersonPose {
-        feet: sit_anchor(chair, facing),
-        facing,
-        pose: Pose::Sit,
-        t,
-    };
-    draw_person(look, &pose);
-}
-
-/// The café at work, the next evening: a guest at grandma's window table and Karolina
-/// taking the order, the lamp beside them; the regulars at the middle window and the bar.
-fn draw_cafe_at_work(f: &ExteriorFrame) {
-    let t = f.t;
-    // grandma's window: the guest by the window, Karolina standing at the table, the lamp
-    let chair = vec2(40.0 - 32.0, FLOOR_Y - 70.0);
-    draw_furniture("chair", chair, (1, 1), &st(false, Facing::Right, t));
-    let guest = PersonLook::random(7333, false);
-    sitter(&guest, chair, Facing::Right, t);
-    draw_side_table(92.0);
-    draw_cup(vec2(88.0, FLOOR_Y - 44.0), t);
-    let karolina = PersonLook::preset("player");
-    let kpose = PersonPose {
-        feet: vec2(136.0, FLOOR_Y + 2.0),
-        facing: Facing::Left,
-        pose: Pose::Idle,
-        t,
-    };
-    draw_person(&karolina, &kpose);
-    // her order pad
-    let pad = vec2(124.0, FLOOR_Y - 46.0);
-    draw_rectangle(pad.x - 5.0, pad.y - 7.0, 10.0, 13.0, c::CREAM);
-    draw_line(pad.x - 3.0, pad.y - 3.0, pad.x + 3.0, pad.y - 3.0, 1.0, c::INK);
-    draw_line(pad.x - 3.0, pad.y, pad.x + 2.0, pad.y, 1.0, c::INK);
-    draw_lamp(LAMP_X, FLOOR_Y, true, t);
-    // the middle window: two regulars at one table
-    if f.guests >= 2 {
-        let (x0, x1) = WINDOWS[1];
-        let mid = (x0 + x1) / 2.0 + 20.0;
-        let left = table_with_chair(mid, mid - 46.0, Facing::Right, t);
-        sitter(&PersonLook::preset("vera"), left, Facing::Right, t);
-        let right = vec2(mid + 46.0 - 32.0, FLOOR_Y - 70.0);
-        draw_furniture("chair", right, (1, 1), &st(false, Facing::Left, t));
-        sitter(&PersonLook::preset("mirek"), right, Facing::Left, t);
-        draw_cup(vec2(mid - 10.0, FLOOR_Y - 44.0), t + 1.3);
-        draw_cup(vec2(mid + 12.0, FLOOR_Y - 44.0), t + 2.1);
-    }
-    // the bar window: the counter, the coffee machine, a guest on a stool
-    let (bx0, bx1) = WINDOWS[2];
-    let counter_y = FLOOR_Y - 34.0;
-    rect_v(
-        bx0 + 70.0,
-        counter_y,
-        bx1 - bx0 - 70.0,
-        48.0,
-        c::WOOD,
-        c::WOOD_DARK,
-    );
-    draw_rectangle(bx0 + 66.0, counter_y - 5.0, bx1 - bx0 - 62.0, 6.0, c::WOOD_LIGHT);
-    // the machine with its warm little lights
-    let mx = bx1 - 70.0;
-    rrect_v(
-        mx - 18.0,
-        counter_y - 44.0,
-        36.0,
-        40.0,
-        4.0,
-        c::STEEL_LIGHT,
-        c::STEEL,
-    );
-    draw_circle(mx - 6.0, counter_y - 32.0, 2.0, c::AMBER);
-    draw_circle(mx + 6.0, counter_y - 32.0, 2.0, c::EMERALD);
-    let steam = (t * 1.5).sin() * 2.0;
-    draw_line(
-        mx,
-        counter_y - 48.0,
-        mx + steam,
-        counter_y - 60.0,
-        1.5,
-        alpha(WHITE, 0.4),
-    );
-    if f.guests >= 3 {
-        let stool = vec2(bx0 + 48.0 - 32.0, FLOOR_Y - 70.0);
-        draw_furniture("stool", stool, (1, 1), &st(false, Facing::Right, t));
-        sitter(&PersonLook::preset("filip"), stool, Facing::Right, t);
-    }
-    if f.guests >= 4 {
-        let look = PersonLook::preset("hana");
-        draw_person(
-            &look,
-            &PersonPose {
-                feet: vec2(bx0 + 130.0, FLOOR_Y + 4.0),
-                facing: Facing::Right,
-                pose: Pose::Idle,
-                t,
-            },
+        // the light it throws: a halo round the shade, a cone down to the floor
+        glow(x, shade_b - 6.0, 110.0, alpha(c::AMBER, 0.5));
+        glow(x, shade_b - 8.0, 46.0, alpha(Color::from_hex(0xfff1d6), 0.7));
+        quad(
+            [
+                vec2(x - 20.0, shade_b),
+                vec2(x + 20.0, shade_b),
+                vec2(x + 62.0, foot),
+                vec2(x - 62.0, foot),
+            ],
+            [
+                alpha(c::AMBER, 0.32),
+                alpha(c::AMBER, 0.32),
+                alpha(c::AMBER, 0.0),
+                alpha(c::AMBER, 0.0),
+            ],
         );
     }
-    if f.guests >= 5 {
-        // somebody at the middle window's end, reading
-        let (x0, _) = WINDOWS[1];
-        let chair = vec2(x0 + 30.0 - 32.0, FLOOR_Y - 70.0);
-        draw_furniture("chair", chair, (1, 1), &st(false, Facing::Right, t));
-        sitter(&PersonLook::random(4242, false), chair, Facing::Right, t);
+    ellipse_v(x, foot - 2.0, 15.0, 4.0, Color::from_hex(0xd9a85c), Color::from_hex(0x8a6234));
+    draw_line(x, foot - 3.0, x, shade_b, 3.0, Color::from_hex(0xb8894a));
+    let (lt, lb) = if on {
+        (Color::from_hex(0xfff6e0), Color::from_hex(0xffc46b))
+    } else {
+        (Color::from_hex(0xd8c6b0), Color::from_hex(0x9a8670))
+    };
+    quad(
+        [
+            vec2(x - 13.0, shade_t),
+            vec2(x + 13.0, shade_t),
+            vec2(x + 24.0, shade_b),
+            vec2(x - 24.0, shade_b),
+        ],
+        [lt, lt, lb, lb],
+    );
+    draw_line(x - 24.0, shade_b, x + 24.0, shade_b, 1.5, shade(lb, 0.8));
+}
+
+/// A café chair seen side-on (its back away from the table, the way the sitter faces).
+fn draw_side_chair(x: f32, facing: Facing) {
+    let s = if facing == Facing::Left { -1.0 } else { 1.0 };
+    let wood = c::WOOD_DARK;
+    let seat_y = FLOOR_Y - 20.0;
+    draw_rectangle(x - 12.0, seat_y, 24.0, 4.0, c::WOOD);
+    draw_line(x - 10.0, seat_y + 4.0, x - 10.0, FLOOR_Y, 2.0, wood);
+    draw_line(x + 10.0, seat_y + 4.0, x + 10.0, FLOOR_Y, 2.0, wood);
+    let bx = x - s * 12.0;
+    draw_line(bx, seat_y + 2.0, bx, seat_y - 32.0, 3.0, wood);
+    draw_line(bx, seat_y - 30.0, bx, seat_y - 18.0, 5.0, c::FABRIC_PLUM);
+}
+
+/// Somebody seated at a table, side-on: the chair, the sitter, feet on the floor.
+fn seated(look: &PersonLook, x: f32, facing: Facing, t: f32) {
+    draw_side_chair(x, facing);
+    draw_person(
+        look,
+        &PersonPose {
+            feet: vec2(x, FLOOR_Y),
+            facing,
+            pose: Pose::Sit,
+            t,
+        },
+    );
+}
+
+/// A round café table seen side-on, its top at the sitters' elbows, `w` wide.
+fn draw_side_table(x: f32, w: f32) {
+    let top = FLOOR_Y - 36.0;
+    draw_rectangle(x - 3.0, top, 6.0, FLOOR_Y - top, c::WOOD_DARK);
+    ellipse_v(x, FLOOR_Y - 2.0, 14.0, 3.0, c::WOOD_DARK, shade(c::WOOD_DARK, 0.8));
+    ellipse_v(x, top + 2.0, w / 2.0, 5.0, c::WOOD_LIGHT, c::WOOD);
+    draw_rectangle(x - w / 2.0, top + 2.0, w, 4.0, c::WOOD_DARK);
+}
+
+/// A cup standing on a side table at `x`.
+fn cup_on_table(x: f32, t: f32) {
+    draw_cup(vec2(x, FLOOR_Y - 35.0), t);
+}
+
+/// A table for two in a window bay: chairs either side, whoever sits there facing each
+/// other, the table in front of their knees, cups on it. (Bays have one mullion, at their
+/// middle: the faces are clear of it.)
+fn table_for_two(
+    x: f32,
+    left: Option<PersonLook>,
+    right: Option<PersonLook>,
+    t: f32,
+    laptop: bool,
+) {
+    match left {
+        Some(l) => seated(&l, x - 40.0, Facing::Right, t),
+        None => draw_side_chair(x - 40.0, Facing::Right),
     }
+    match right {
+        Some(l) => seated(&l, x + 40.0, Facing::Left, t),
+        None => draw_side_chair(x + 40.0, Facing::Left),
+    }
+    draw_side_table(x, 72.0);
+    if left.is_some() {
+        if laptop {
+            // a laptop open towards the sitter on the left
+            draw_rectangle(x - 26.0, FLOOR_Y - 38.0, 22.0, 3.0, c::GRAPHITE);
+            draw_line(x - 6.0, FLOOR_Y - 37.0, x - 2.0, FLOOR_Y - 54.0, 3.0, c::GRAPHITE);
+            draw_line(x - 5.0, FLOOR_Y - 38.0, x - 1.5, FLOOR_Y - 52.0, 1.2, alpha(c::INDIGO_SOFT, 0.8));
+        } else {
+            cup_on_table(x - 18.0, t);
+        }
+    }
+    if right.is_some() {
+        cup_on_table(x + 18.0, t + 1.7);
+    }
+}
+
+/// The café at work, the next evening: in grandma's window a guest at the window table and
+/// Karolina taking the order, grandma's lamp lit beside them; the regulars at the other
+/// tables (a quiet café: empty chairs).
+fn draw_cafe_at_work(f: &ExteriorFrame) {
+    let t = f.t;
+    // grandma's window: the guest seated facing Karolina across the window table
+    let guest = PersonLook::random(7333, false);
+    seated(&guest, 52.0, Facing::Right, t);
+    draw_side_table(94.0, 64.0);
+    cup_on_table(84.0, t);
+    // Karolina — the game's own Karolina, apron and ponytail — standing at the table,
+    // turned to the guest, the pad up, writing
+    let karolina = PersonLook::preset("player");
+    draw_person(
+        &karolina,
+        &PersonPose {
+            feet: vec2(150.0, FLOOR_Y + 1.0),
+            facing: Facing::Left,
+            pose: Pose::Order,
+            t,
+        },
+    );
+    draw_window_lamp(LAMP_X, true);
+    // the middle window and the bar window: a table for two in each
+    let (x0, x1) = WINDOWS[1];
+    table_for_two(
+        (x0 + x1) / 2.0,
+        (f.guests >= 2).then(|| PersonLook::preset("vera")),
+        (f.guests >= 2).then(|| PersonLook::preset("mirek")),
+        t,
+        false,
+    );
+    let (x0, x1) = WINDOWS[2];
+    table_for_two(
+        (x0 + x1) / 2.0,
+        (f.guests >= 3).then(|| PersonLook::preset("filip")),
+        (f.guests >= 4).then(|| PersonLook::preset("hana")),
+        t,
+        true,
+    );
 }
 
 /// A cup on a table, steaming.
@@ -682,11 +720,9 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
             lit(c::WALL_TRIM, sk, 1.0),
             frame_dark,
         );
-        // the panes: a run of four, like the café's window tiles
-        for k in 1..4 {
-            let mx = x0 + w * k as f32 / 4.0;
-            draw_line(mx, WIN_TOP, mx, WIN_BOTTOM, 2.5, frame);
-        }
+        // two panes, one mullion in the middle (clear of the faces inside)
+        let mx = x0 + w / 2.0;
+        draw_line(mx, WIN_TOP, mx, WIN_BOTTOM, 2.5, frame);
         // the promo screen fills grandma's window after the sale
         if i == 0 && f.facade == Facade::Nonstop {
             draw_ad_screen(
@@ -716,114 +752,82 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
             _ => None,
         };
         if let Some(col) = spill {
-            rect_v(
-                *x0,
-                GROUND_Y - 4.0,
-                w,
-                26.0,
-                alpha(col, 0.22),
-                alpha(col, 0.0),
-            );
+            let a = if i == 0 && f.facade == Facade::Nocturne {
+                0.0
+            } else {
+                0.14
+            };
+            rect_v(*x0, GROUND_Y - 4.0, w, 26.0, alpha(col, a), alpha(col, 0.0));
         }
         if i == 0 && f.facade == Facade::Nocturne {
-            // grandma's lamp: the window glows
-            glow(LAMP_X, 240.0, 110.0, alpha(c::AMBER, 0.22));
+            // grandma's lamp: a halo on the glass and a warm pool out on the pavement and
+            // across towards the platform — the light of the shot
+            glow(LAMP_X, FLOOR_Y - 96.0, 70.0, alpha(Color::from_hex(0xffe2b0), 0.35));
+            glow(LAMP_X - 20.0, GROUND_Y + 10.0, 150.0, alpha(c::AMBER, 0.35));
+            quad(
+                [
+                    vec2(*x0, GROUND_Y - 2.0),
+                    vec2(*x1, GROUND_Y - 2.0),
+                    vec2(*x1 + 60.0, GROUND_Y + 70.0),
+                    vec2(*x0 - 60.0, GROUND_Y + 70.0),
+                ],
+                [
+                    alpha(c::AMBER, 0.4),
+                    alpha(c::AMBER, 0.4),
+                    alpha(c::AMBER, 0.0),
+                    alpha(c::AMBER, 0.0),
+                ],
+            );
         }
     }
-    // the door
-    let (d0, d1) = DOOR;
-    let dt = 222.0;
-    draw_rectangle(d0 - 7.0, dt - 7.0, d1 - d0 + 14.0, GROUND_Y - dt + 7.0, frame);
-    let open = f.facade == Facade::Changing && (f.t % 22.0) > 6.0 && (f.t % 22.0) < 12.0;
-    let door_col = lit(c::WOOD_DARK, sk, 1.0);
-    rect_v(
-        d0,
-        dt,
-        d1 - d0,
-        GROUND_Y - dt,
-        if open { Color::from_hex(0x2a2238) } else { door_col },
-        if open {
-            Color::from_hex(0x1a1426)
-        } else {
-            shade(door_col, 0.8)
-        },
-    );
-    let pane = match f.facade {
-        Facade::Nocturne => Color::from_hex(0xd9a070),
-        Facade::Nonstop => Color::from_hex(0xdff4ff),
-        _ => Color::from_hex(0x2a1f3a),
-    };
-    draw_rectangle(d0 + 10.0, dt + 12.0, d1 - d0 - 20.0, 46.0, pane);
-    draw_circle(d1 - 10.0, dt + 76.0, 2.5, Color::from_hex(0xe8b04b));
-    // the lamp over the door
-    let on = matches!(f.facade, Facade::Nocturne);
-    if on {
-        glow((d0 + d1) / 2.0, dt - 20.0, 40.0, alpha(c::AMBER, 0.55));
-    }
-    draw_circle(
-        (d0 + d1) / 2.0,
-        dt - 20.0,
-        4.0,
-        if on {
-            Color::from_hex(0xfff1d6)
-        } else {
-            Color::from_hex(0x6a5a7a)
-        },
-    );
+    // (no door on this side: the café's entrance is on the street behind; the left end of
+    // the house is wall)
     if f.facade == Facade::Closed {
-        // a note on the door: to let
-        let n = Rect::new(d0 + 12.0, dt + 66.0, d1 - d0 - 24.0, 22.0);
+        // a note taped inside grandma's window: to let
+        let (x0, _) = WINDOWS[0];
+        let n = Rect::new(x0 + 14.0, WIN_TOP + 64.0, 50.0, 22.0);
         draw_rectangle(n.x, n.y, n.w, n.h, Color::from_hex(0xf3ecdc));
         world_text(
             "K PRONÁJMU",
             vec2(n.center().x, n.y + 14.0),
-            6.5,
+            7.0,
             c::INK,
             true,
         );
     }
 }
 
-/// The sign on its post out front.
+/// The sign, mounted on the fascia band above the shop windows (never over the glass or
+/// anybody behind it).
 fn draw_sign(f: &ExteriorFrame, sk: &Sky) {
-    let pos = vec2(SIGN_X, GROUND_Y + 2.0);
+    let (ft, fb) = FASCIA;
+    let panel = Rect::new(
+        SIGN_X - SIGN_HALF_W,
+        ft + 5.0,
+        2.0 * SIGN_HALF_W,
+        fb - ft - 10.0,
+    );
     match f.facade {
-        Facade::Nocturne => draw_holo_sign(pos, "Café Nocturne", f.t),
-        Facade::Nonstop => draw_nonstop_sign(pos, f.t),
-        Facade::Closed => {
-            // the projector off: the post and a dark plate
-            draw_rectangle(pos.x - 2.0, pos.y - 70.0, 4.0, 70.0, Color::from_hex(0x2a2540));
-            let (w, h) = (183.0, 34.0);
-            rrect(
-                pos.x - w / 2.0,
-                pos.y - 70.0 - h,
-                w,
-                h,
-                8.0,
-                lit(Color::from_hex(0x2a2048), sk, 1.0),
-            );
-            world_text(
-                "Café Nocturne",
-                vec2(pos.x + 10.0, pos.y - 70.0 - h / 2.0 + 6.0),
-                16.0,
-                alpha(c::INDIGO_SOFT, 0.35),
-                true,
-            );
-        }
+        Facade::Nocturne => nocturne_panel(panel, f.t, true, sk),
+        Facade::Closed => nocturne_panel(panel, f.t, false, sk),
+        Facade::Nonstop => nonstop_panel(panel, f.t),
         Facade::Changing => {
-            // the franchise's mast is up, its panel lit; an installer on a ladder bolts it on
-            draw_nonstop_sign(pos, f.t);
-            let lx = pos.x + 70.0;
+            // the franchise's panel bolted on; an installer up a ladder in the gap between the
+            // windows, below it, finishing the job
+            nonstop_panel(panel, f.t);
+            let lx = SIGN_X + 4.0;
             let rail = Color::from_hex(0xc9d2de);
-            draw_line(lx, GROUND_Y, lx - 22.0, GROUND_Y - 120.0, 2.5, rail);
-            draw_line(lx + 16.0, GROUND_Y, lx - 6.0, GROUND_Y - 120.0, 2.5, rail);
-            for r in 1..7 {
-                let k = r as f32 / 7.0;
+            let top = fb + 2.0;
+            let h = GROUND_Y - top;
+            draw_line(lx - 16.0, GROUND_Y, lx - 8.0, top, 2.5, rail);
+            draw_line(lx + 16.0, GROUND_Y, lx + 8.0, top, 2.5, rail);
+            for r in 1..8 {
+                let k = r as f32 / 8.0;
                 draw_line(
-                    lx - 22.0 * k,
-                    GROUND_Y - 120.0 * k,
-                    lx + 16.0 - 22.0 * k,
-                    GROUND_Y - 120.0 * k,
+                    lx - 16.0 + 8.0 * k,
+                    GROUND_Y - h * k,
+                    lx + 16.0 - 8.0 * k,
+                    GROUND_Y - h * k,
                     2.0,
                     rail,
                 );
@@ -833,13 +837,119 @@ fn draw_sign(f: &ExteriorFrame, sk: &Sky) {
             draw_person(
                 &installer,
                 &PersonPose {
-                    feet: vec2(lx - 8.0, GROUND_Y - 62.0 - bob),
+                    feet: vec2(lx, top + 88.0 - bob),
                     facing: Facing::Up,
                     pose: Pose::Work,
                     t: f.t,
                 },
             );
         }
+    }
+}
+
+/// Café Nocturne's own violet sign on the fascia: lit (a soft holographic glow, the cup) or
+/// switched off for good.
+fn nocturne_panel(r: Rect, t: f32, on: bool, sk: &Sky) {
+    let fl = if on {
+        super::furniture::holo_flicker(t, 11)
+    } else {
+        0.0
+    };
+    if on {
+        glow(r.center().x, r.center().y, r.w * 0.7, alpha(c::INDIGO_GLOW, 0.3 * fl));
+        rrect_v(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            8.0,
+            alpha(Color::from_hex(0x3b3ea8), 0.8 * fl),
+            alpha(Color::from_hex(0x5b3aa8), 0.75 * fl),
+        );
+        draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.5, alpha(c::INDIGO_SOFT, 0.95 * fl));
+    } else {
+        rrect(r.x, r.y, r.w, r.h, 8.0, lit(Color::from_hex(0x2a2048), sk, 1.0));
+    }
+    // the cup
+    let ic = vec2(r.x + 22.0, r.center().y + 4.0);
+    let cup = if on {
+        alpha(c::AMBER, 0.95 * fl)
+    } else {
+        alpha(c::INDIGO_SOFT, 0.3)
+    };
+    rrect(ic.x - 7.0, ic.y - 9.0, 14.0, 10.0, 3.0, cup);
+    draw_circle_lines(ic.x + 8.0, ic.y - 4.0, 3.0, 1.4, cup);
+    world_text(
+        "Café Nocturne",
+        vec2(r.center().x + 12.0, r.center().y + 6.5),
+        18.0,
+        if on {
+            alpha(Color::from_hex(0xeef0ff), fl)
+        } else {
+            alpha(c::INDIGO_SOFT, 0.35)
+        },
+        true,
+    );
+}
+
+/// NONSTOP 24's LED panel on the fascia: a white frame, black glass, the cyan "24", a ticker.
+fn nonstop_panel(r: Rect, t: f32) {
+    glow(r.center().x, r.center().y, r.w * 0.75, alpha(NONSTOP_CYAN, 0.28));
+    draw_rectangle(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, alpha(NONSTOP_WHITE, 0.95));
+    draw_rectangle(r.x, r.y, r.w, r.h, Color::from_hex(0x05080d));
+    draw_rectangle(r.x + 5.0, r.y + 4.0, 34.0, r.h - 8.0, NONSTOP_CYAN);
+    world_text(
+        "24",
+        vec2(r.x + 22.0, r.center().y + 7.0),
+        18.0,
+        Color::from_hex(0x05080d),
+        true,
+    );
+    world_text(
+        "NONSTOP",
+        vec2(r.x + 44.0 + (r.w - 48.0) / 2.0, r.center().y + 6.0),
+        22.0,
+        NONSTOP_WHITE,
+        true,
+    );
+    let ty = r.bottom() - 5.0;
+    draw_line(r.x + 44.0, ty, r.right() - 8.0, ty, 1.0, alpha(NONSTOP_CYAN, 0.35));
+    let run = (t * 0.6).fract();
+    let dx = r.x + 44.0 + run * (r.w - 66.0);
+    draw_line(dx, ty, dx + 14.0, ty, 2.0, NONSTOP_CYAN);
+}
+
+/// Grandma's floor lamp carried at an angle (top-down scenes and the outside shots): its foot
+/// at `foot`, the pole along `dir` (unit), `len` long, the shade at the far end, lit or not,
+/// and two hands (`skin`) holding the pole.
+pub fn draw_held_lamp(foot: Vec2, dir: Vec2, len: f32, lit: bool, skin: Color) {
+    let d = dir.normalize_or_zero();
+    let n = vec2(-d.y, d.x);
+    let top = foot + d * len;
+    let shade0 = foot + d * (len - 26.0);
+    if lit {
+        glow(shade0.x, shade0.y, 40.0, alpha(c::AMBER, 0.4));
+    }
+    // the foot: a brass disc seen edge-on
+    let f0 = foot - n * 10.0;
+    let f1 = foot + n * 10.0;
+    draw_line(f0.x, f0.y, f1.x, f1.y, 5.0, Color::from_hex(0x8a6234));
+    draw_line(f0.x, f0.y - 1.0, f1.x, f1.y - 1.0, 2.0, Color::from_hex(0xd9a85c));
+    // the pole
+    draw_line(foot.x, foot.y, shade0.x, shade0.y, 2.4, Color::from_hex(0xb8894a));
+    // the shade: wide at the pole's end, narrow at the top
+    let (lt, lb) = if lit {
+        (Color::from_hex(0xffe2b0), Color::from_hex(0xffb35c))
+    } else {
+        (Color::from_hex(0xd8c6b0), Color::from_hex(0x9a8670))
+    };
+    let pts = [shade0 + n * 14.0, top + n * 8.0, top - n * 8.0, shade0 - n * 14.0];
+    quad(pts, [lt, lt, lb, lb]);
+    // the hands on the pole
+    for k in [0.32, 0.52] {
+        let h = foot + d * (len * k);
+        draw_circle(h.x, h.y, 3.8, skin);
+        draw_circle(h.x - 0.8, h.y - 0.8, 1.4, alpha(WHITE, 0.25));
     }
 }
 
@@ -936,7 +1046,8 @@ fn draw_outside_people(f: &ExteriorFrame, sk: &Sky) {
         t,
     };
     draw_person(&look, &pose);
-    let plate = Rect::new(x - 84.0, GROUND_Y - 50.0, 120.0, 28.0);
+    // the old plate held at his side, ahead of him, his head and body in the clear
+    let plate = Rect::new(x - 122.0, GROUND_Y - 60.0, 104.0, 24.0);
     rrect_v(
         plate.x,
         plate.y,
@@ -949,26 +1060,35 @@ fn draw_outside_people(f: &ExteriorFrame, sk: &Sky) {
     draw_rectangle_lines(plate.x, plate.y, plate.w, plate.h, 1.2, alpha(c::INDIGO_SOFT, 0.6));
     world_text(
         "Café Nocturne",
-        vec2(plate.center().x, plate.y + 18.0),
-        11.0,
+        vec2(plate.center().x, plate.y + 16.0),
+        10.0,
         alpha(Color::from_hex(0xeef0ff), 0.75),
         true,
     );
-    // Šindelář out of the door with grandma's lamp, to the van
-    let (d0, d1) = DOOR;
-    let door = (d0 + d1) / 2.0;
-    let k = ((t - 9.0) / 12.0).clamp(0.0, 1.0);
-    let sx = door - k * (door - (VAN_X + 150.0));
-    let walking = k > 0.0 && k < 1.0;
+    // his hand on its end
+    draw_circle(plate.right() + 1.0, plate.center().y, 3.6, look.skin);
+    // Šindelář along the pavement with grandma's lamp, to the van (he came round from the
+    // street-side door); the camera's glide keeps pace with him
+    let sx = (700.0 - 55.0 * t).max(VAN_X + 150.0);
+    let walking = sx > VAN_X + 150.0;
     let pose = PersonPose {
         feet: vec2(sx, GROUND_Y + 4.0),
         facing: Facing::Left,
         pose: if walking { Pose::Walk } else { Pose::Idle },
         t,
     };
-    draw_person(&sindelar_look(), &pose);
-    // the lamp in his arms, upright, its foot off the ground
-    draw_lamp(sx - 24.0, GROUND_Y - 8.0, false, t);
+    let sl = sindelar_look();
+    draw_person(&sl, &pose);
+    // the lamp carried carefully across his body: its foot by his hip, the shade forward and
+    // up, off the ground, moving with him
+    let bob = if walking { (t * 9.0).sin().abs() * 1.5 } else { 0.0 };
+    draw_held_lamp(
+        vec2(sx + 16.0, GROUND_Y - 32.0 - bob),
+        vec2(-0.74, -0.67),
+        104.0,
+        true,
+        sl.skin,
+    );
 }
 
 /// The installers' white van, NONSTOP 24 · MONTÁŽ.
@@ -1272,6 +1392,6 @@ mod tests {
         let (x0, x1) = WINDOWS[0];
         assert!(LAMP_X > x0 && LAMP_X < x1);
         assert!(SIGN_X > WINDOWS[1].1 && SIGN_X < WINDOWS[2].0);
-        assert!(DOOR.1 < WINDOWS[0].0, "the door is the café's left end");
+        const { assert!(VAN_X < HOUSE_X0, "the van waits past the house end") };
     }
 }

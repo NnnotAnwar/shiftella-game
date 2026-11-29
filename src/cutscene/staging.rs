@@ -158,8 +158,8 @@ pub mod view {
     pub const SIGN: f32 = 600.0;
     /// The middle of the café (the platform shot).
     pub const MIDDLE: f32 = 380.0;
-    /// The door and the van (Šindelář with the lamp).
-    pub const DOOR: f32 = -40.0;
+    /// The house's end and the van (Šindelář carrying the lamp to it).
+    pub const CORNER: f32 = -60.0;
     /// Down the line, into the fog.
     pub const AWAY: f32 = -1100.0;
 }
@@ -399,11 +399,11 @@ fn ending_last_train(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         out.push(Op::Stage(Stage::WindowLamp { on: true }));
     }
     let pan = |to: f32, seconds: f32| Op::Stage(Stage::ExteriorPan { to, seconds });
-    // the line after `.17` (which of the three the café is now: an `If`) sees the door
+    // the line after `.17` (which of the three the café is now: an `If`) sees the van
     let mut after_17 = false;
     for op in board_train(steps) {
         if std::mem::take(&mut after_17) {
-            out.push(pan(view::DOOR, 9.0));
+            out.push(pan(view::CORNER, 9.0));
         }
         match &op {
             // the train has left: from its window, the café slides past
@@ -466,13 +466,18 @@ fn franchise_moves_in(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
             }
         }
         out.push(Op::Step(step.clone()));
+        // the camera stays with him and the lamp until he is out of the door
+        if matches!(step, CutsceneStep::ActorExit { actor, .. } if actor == "sindelar") {
+            out.push(Op::Stage(Stage::Pause(3.2)));
+        }
         if is_text(step, "scene.franchise_moves_in.04") {
             out.push(Op::Stage(Stage::TakeLamp {
                 actor: "sindelar".into(),
             }));
             out.push(Op::Stage(Stage::Pause(0.5)));
-            // the camera goes with him and the lamp to the door
-            out.push(camera(Focus::Actor("sindelar".into()), 1.7));
+            // the camera goes with him and the lamp to the door (close: the hall, not the
+            // street and its sign at the frame's edge)
+            out.push(camera(Focus::Actor("sindelar".into()), 2.2));
         }
         // the sign switches while the narration says so
         if is_text(step, "scene.franchise_moves_in.05") {

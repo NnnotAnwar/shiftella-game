@@ -914,6 +914,9 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
     let walk_sw = if moving { ph.sin() } else { 0.0 };
     let work = pose.pose == Pose::Work;
     let carry = pose.pose == Pose::Carry;
+    // taking an order (profile only): pad up at the chest, the pen writing on it
+    let order = pose.pose == Pose::Order && side;
+    let pen = (t * 5.0).sin() * 1.6;
     let wk = (t * 6.0 + l.phase * 5.0).sin();
     let wk2 = (t * 6.0 + l.phase * 5.0).cos();
 
@@ -945,7 +948,9 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
 
     if side {
         let a = vec2(-0.5, sh_y - 2.5);
-        let h = if carry || work {
+        let h = if order {
+            vec2(12.0 + pen, sh_y - 9.0 + pen.abs() * 0.4)
+        } else if carry || work {
             vec2(9.0, hip_y + 10.0)
         } else if sitting {
             vec2(7.0, hip_y + 5.0)
@@ -1349,7 +1354,9 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         }
     } else if side {
         let a = vec2(1.0, sh_y - 2.5);
-        let h = if carry {
+        let h = if order {
+            vec2(11.0, sh_y - 13.0)
+        } else if carry {
             vec2(12.0, tray_y - 1.0)
         } else if work {
             vec2(11.0 + wk * 2.0, hip_y + 9.0 + wk2 * 1.5)
@@ -1358,6 +1365,28 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         } else {
             vec2(walk_sw * 7.0, hip_y + 1.0)
         };
+        if order {
+            // the pad, tilted up towards her, held in the near hand
+            let pc = r.p(14.5, sh_y - 9.0);
+            let (pw, ph) = (9.0 * r.k, 12.0 * r.k);
+            rrect(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, ph, 1.2 * r.k, c::CREAM);
+            draw_rectangle(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, 2.4 * r.k, c::INDIGO_600);
+            for k in 0..3 {
+                let y = pc.y - ph / 2.0 + (4.5 + k as f32 * 2.4) * r.k;
+                draw_line(
+                    pc.x - pw / 2.0 + 1.5 * r.k,
+                    y,
+                    pc.x + pw / 2.0 - (1.5 + k as f32) * r.k,
+                    y,
+                    0.8,
+                    c::INK,
+                );
+            }
+            // the pen in the far hand, writing
+            let tip = r.p(13.0 + pen, sh_y - 9.5);
+            let end = r.p(10.0 + pen, sh_y - 4.0);
+            draw_line(tip.x, tip.y, end.x, end.y, 1.6 * r.k, Color::from_hex(0x2c2a3e));
+        }
         arm(a, h, 1.0);
     }
 

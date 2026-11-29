@@ -827,22 +827,24 @@ impl WorldScene {
                     q.push_custom(feet.y + 0.5, move || draw_suitcase(feet + vec2(side, 0.0)));
                 }
                 if a.carry_lamp {
-                    // grandma's lamp in his arms, upright and lit, its foot off the floor
+                    // grandma's lamp carried at an angle across his body, lit, off the floor,
+                    // in his hands — it travels with him
                     let feet = pose.feet;
-                    let (side, front) = match pose.facing {
-                        Facing::Left => (-20.0, 4.0),
-                        Facing::Right => (20.0, 4.0),
-                        Facing::Up => (10.0, -8.0),
-                        Facing::Down => (10.0, 8.0),
+                    let (foot, dir, key) = match pose.facing {
+                        Facing::Left => (vec2(14.0, -28.0), vec2(-0.62, -0.78), 0.6),
+                        Facing::Right => (vec2(-14.0, -28.0), vec2(0.62, -0.78), 0.6),
+                        Facing::Down => (vec2(-12.0, -24.0), vec2(0.5, -0.86), 0.6),
+                        Facing::Up => (vec2(12.0, -26.0), vec2(-0.5, -0.86), -0.6),
                     };
-                    let origin = feet + vec2(side - 0.5 * TILE, front - 0.5 * TILE - 16.0);
-                    let st = FurnitureState {
-                        active: true,
-                        t,
-                        ..Default::default()
+                    let bob = if pose.pose == Pose::Walk {
+                        (t * 9.0).sin().abs() * 1.5
+                    } else {
+                        0.0
                     };
-                    q.push_custom(feet.y + front + 0.6, move || {
-                        draw_furniture("floor_lamp", origin, (1, 1), &st)
+                    let skin = a.look.skin;
+                    let at = feet + foot - vec2(0.0, bob);
+                    q.push_custom(feet.y + key, move || {
+                        crate::render::exterior::draw_held_lamp(at, dir, 100.0, true, skin)
                     });
                 }
                 q.push_person(&a.look, *pose);

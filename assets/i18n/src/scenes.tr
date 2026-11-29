@@ -2110,10 +2110,10 @@ uk Бабусина лампа ще світить у вікні. Ще годи�
 ru Бабушкина лампа ещё горит в окне. Ещё целый час она — бабушкина.
 
 scene.ending_last_train.27
-cs Montéři už stojí na žebříku. Café Nocturne jde dolů, NONSTOP 24 nahoru. Pan Šindelář vynáší ze dveří babiččinu lampu — opatrně, jako by se mohla probudit.
-en The installers are already up a ladder. Café Nocturne comes down, NONSTOP 24 goes up. Mr Šindelář carries Grandma's lamp out of the door — carefully, as if it might wake.
-uk Монтажники вже на драбині. Café Nocturne знімають, NONSTOP 24 вішають. Пан Шинделарж виносить із дверей бабусину лампу — обережно, ніби вона може прокинутися.
-ru Монтажники уже на лестнице. Café Nocturne снимают, NONSTOP 24 вешают. Пан Шинделарж выносит из дверей бабушкину лампу — осторожно, будто она может проснуться.
+cs Montéři už stojí na žebříku. Café Nocturne jde dolů, NONSTOP 24 nahoru. Pan Šindelář nese babiččinu lampu k jejich dodávce — opatrně, jako by se mohla probudit.
+en The installers are already up a ladder. Café Nocturne comes down, NONSTOP 24 goes up. Mr Šindelář carries Grandma's lamp to their van — carefully, as if it might wake.
+uk Монтажники вже на драбині. Café Nocturne знімають, NONSTOP 24 вішають. Пан Шинделарж несе бабусину лампу до їхнього фургона — обережно, ніби вона може прокинутися.
+ru Монтажники уже на лестнице. Café Nocturne снимают, NONSTOP 24 вешают. Пан Шинделарж несёт бабушкину лампу к их фургону — осторожно, будто она может проснуться.
 
 scene.ending_last_train.28
 cs Bílá písmena, jasná obrazovka, žádná lampa. Z vlaku vypadá jako každá ze čtyřiceti dvou.
@@ -2122,10 +2122,10 @@ uk Білі літери, яскравий екран, жодної лампи. 
 ru Белые буквы, яркий экран, никакой лампы. Из поезда оно выглядит как любой из сорока двух.
 
 scene.ending_last_train.29
-cs Nápis zhasnutý, okna tmavá. Na dveřích už visí cedulka: K PRONÁJMU.
-en The sign is off, the windows are dark. A note is already on the door: K PRONÁJMU — to let.
-uk Вивіска згасла, вікна темні. На дверях уже висить папірець: K PRONÁJMU — здається.
-ru Вывеска погашена, окна темны. На двери уже висит записка: K PRONÁJMU — сдаётся.
+cs Nápis zhasnutý, okna tmavá. Za sklem babiččina okna už visí cedulka: K PRONÁJMU.
+en The sign is off, the windows are dark. A note is already taped inside Grandma's window: K PRONÁJMU — to let.
+uk Вивіска згасла, вікна темні. У бабусиному вікні вже приклеєно папірець: K PRONÁJMU — здається.
+ru Вывеска погашена, окна темны. В бабушкином окне уже приклеена записка: K PRONÁJMU — сдаётся.
 
 scene.ending_last_train.30
 cs Pak se zmenší nádraží, pak město, pak mlha.

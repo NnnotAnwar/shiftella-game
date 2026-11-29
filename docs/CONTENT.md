@@ -258,7 +258,8 @@ platform across the tracks, a train gliding out of the way, the café at work (K
 table, grandma's lamp lit; a full or a quiet café as the ending's variant); «Last Train» from `ending_last_train.17`
 on — through the 06:12's window the café slides past: signed on the last morning the installers swap the sign and
 Šindelář carries the lamp to the van (`.27`), sold earlier NONSTOP 24 with no lamp (`.28`), closed and dark with a
-note on the door (`.29`), then the fog (`.30`).
+"to let" note in grandma's window (`.29`), then the fog (`.30`). Both shots show the café's platform side: the
+three window bays, the sign on the fascia band above them, no door (the entrance is on the street side).
 Actors/speakers: regular ids, staff archetype ids, cast ids (`player`, `grandma`, `bot`, `announcer`, `sindelar`, `landlord`, `jana`, `installer`, `installer_2`), or guest archetype ids (extras).
 Skipping (`skippable: true`) jumps to the end but still applies every `Apply` step and runs `ShowNote`; a skipped `Choice` is not answered
 (scenes whose choices matter are `skippable: false`). If an actor a scene enters is already in the café (a regular on their

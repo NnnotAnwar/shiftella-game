@@ -41,6 +41,9 @@ pub enum Pose {
     Sit,
     Carry,
     Work,
+    /// Standing, taking an order: the notepad held up at the chest in one hand, the pen
+    /// moving in the other (drawn in profile; seen from the front it reads as `Idle`).
+    Order,
 }
 
 /// Where and how a person stands this frame.
