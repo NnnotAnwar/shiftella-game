@@ -2547,6 +2547,8 @@ impl World {
 
     /// Render state of every furniture piece.
     pub fn furniture_views(&self, content: &Content) -> Vec<FurnitureView> {
+        // grandma's lamp keeps burning through a power cut (its battery, `sim::lamp`)
+        let battery = super::lamp::uid(self);
         self.furniture
             .iter()
             .map(|p| {
@@ -2554,7 +2556,7 @@ impl World {
                 let powered = def.is_none_or(|d| !d.tags.iter().any(|t| t.starts_with("station:")))
                     || self.blackout_until.is_none();
                 let active = if def.is_some_and(|d| d.has_tag("light") || d.has_tag("music")) {
-                    p.on && (self.blackout_until.is_none() || super::lamp::on_battery(self, p.uid))
+                    p.on && (self.blackout_until.is_none() || battery == Some(p.uid))
                 } else if def.is_some_and(|d| d.has_tag("table")) {
                     p.on
                 } else {

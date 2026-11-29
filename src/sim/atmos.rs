@@ -258,6 +258,7 @@ pub(crate) fn compute(w: &World, content: &Content) -> Coziness {
     let wt = |c| def.weight(c);
     let night = w.phase == Phase::Night;
     let blackout = w.blackout_until.is_some();
+    let battery = super::lamp::uid(w);
     let all_seats: Vec<super::guests::SeatInfo> = super::guests::seats(w, content)
         .into_iter()
         .filter(|s| in_hall(w, s.tile))
@@ -276,8 +277,7 @@ pub(crate) fn compute(w: &World, content: &Content) -> Coziness {
                 return None;
             }
             // in a power cut every lamp goes dark but grandma's (its battery)
-            let lit = (p.on || !night)
-                && !(blackout && (d.needs_power || !super::lamp::on_battery(w, p.uid)));
+            let lit = (p.on || !night) && !(blackout && (d.needs_power || battery != Some(p.uid)));
             lit.then(|| {
                 let fp = grid::footprint(d, p.x, p.y, p.rot);
                 let n = fp.len().max(1) as f32;
