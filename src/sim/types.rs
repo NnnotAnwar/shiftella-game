@@ -1307,6 +1307,8 @@ pub enum CommandError {
     NoJukebox,
     /// The power is out.
     NoPower,
+    /// Grandma Lida's lamp in the window: it can't be sold, moved or turned (story).
+    Fixed,
 }
 
 impl std::fmt::Display for CommandError {

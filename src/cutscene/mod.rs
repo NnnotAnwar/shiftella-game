@@ -25,7 +25,8 @@ pub mod staging;
 
 pub use cast::Cast;
 pub use player::{
-    AudioRequest, ChoiceMade, CutsceneOutcome, CutscenePlayer, CutsceneStatus, StageSeat, StepInput,
+    AudioRequest, ChoiceMade, CutsceneOutcome, CutscenePlayer, CutsceneStatus, Exterior, StageSeat,
+    StepInput,
 };
 pub use scene::CafeScene;
 

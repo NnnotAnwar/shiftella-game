@@ -19,6 +19,7 @@ pub mod coach;
 mod crew_ui;
 mod day;
 mod duties;
+pub mod exterior_shot;
 mod extras_ui;
 mod guest_label;
 pub mod hands;
@@ -1686,9 +1687,12 @@ impl GameScreen {
         // 2. world
         let p_world = profile::span(profile::Sec::World);
         if self.player.is_playing() {
-            // story scenes play on the live café (its furniture, lamps, weather, people)
-            self.scene
-                .draw_cutscene(&self.world, content, self.time, &self.player);
+            // the endings' epilogues cut to the café seen from outside; every other story
+            // scene plays on the live café (its furniture, lamps, weather, people)
+            if !exterior_shot::draw(self, content, ui) {
+                self.scene
+                    .draw_cutscene(&self.world, content, self.time, &self.player);
+            }
         } else {
             let wants_mouse = ui.wants_mouse();
             // the mini-game owns WASD / arrows / the wheel while it is open

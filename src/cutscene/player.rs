@@ -20,7 +20,7 @@ use super::cards::{self, PhoneLabels};
 use super::cast::{Cast, expression};
 use super::locked::{self, LockReason};
 use super::scene::{CafeScene, OVERVIEW_CENTER};
-use super::staging::{self, Op, Stage, TRAIN_STOP};
+use super::staging::{self, ExteriorKind, Op, Stage, TRAIN_STOP};
 
 /// A sound the integration should play (the player never touches `audio`).
 #[derive(Debug, Clone, PartialEq)]
@@ -220,6 +220,61 @@ pub struct CutscenePlayer {
     spots_live: HashMap<String, (i32, i32)>,
     /// Who said the line just before (a narration clears it): Karolina's line answers them.
     last_other_speaker: Option<String>,
+    /// The café seen from outside instead of the café (the endings' epilogues).
+    exterior: Option<Exterior>,
+}
+
+/// The outside shot on screen (`Stage::Exterior`): which one, how long it has been on, where
+/// its view looks (strip units of `render::exterior`) and the train through its foreground.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Exterior {
+    pub kind: ExteriorKind,
+    /// Seconds since the cut.
+    pub t: f32,
+    /// The view's centre along the street (strip units).
+    pub look_at: f32,
+    /// A glide of the view: (from, to, seconds, elapsed).
+    pan: Option<(f32, f32, f32, f32)>,
+    /// Seconds since a train began to glide through the foreground (`None` = no train).
+    pub train: Option<f32>,
+}
+
+impl Exterior {
+    fn new(kind: ExteriorKind) -> Exterior {
+        Exterior {
+            kind,
+            t: 0.0,
+            look_at: match kind {
+                ExteriorKind::TrainWindow => staging::view::STATION,
+                ExteriorKind::Platform => staging::view::MIDDLE,
+            },
+            pan: None,
+            train: None,
+        }
+    }
+
+    fn update(&mut self, dt: f32) {
+        self.t += dt;
+        if let Some(tr) = &mut self.train {
+            *tr += dt;
+        }
+        match &mut self.pan {
+            Some((from, to, dur, t)) => {
+                *t += dt;
+                let k = (*t / dur.max(0.1)).min(1.0);
+                let e = k * k * (3.0 - 2.0 * k);
+                self.look_at = *from + (*to - *from) * e;
+                if k >= 1.0 {
+                    self.pan = None;
+                }
+            }
+            // the platform shot breathes a little; the train keeps rolling
+            None => match self.kind {
+                ExteriorKind::Platform => self.look_at += 2.5 * dt,
+                ExteriorKind::TrainWindow => self.look_at -= 6.0 * dt,
+            },
+        }
+    }
 }
 
 /// A seat of the café an actor may sit on.
@@ -304,6 +359,7 @@ impl CutscenePlayer {
             exited: HashSet::new(),
             spots_live: HashMap::new(),
             last_other_speaker: None,
+            exterior: None,
         }
     }
 
@@ -544,6 +600,7 @@ impl CutscenePlayer {
         self.scene.set_window_lamp(lamp);
         self.scene.reset_outside();
         self.last_other_speaker = None;
+        self.exterior = None;
         // a scene that starts in the dark café must not flash lit for a frame
         while let Some(Op::Stage(Stage::CafeDark)) = self.queue.front() {
             self.queue.pop_front();
@@ -610,6 +667,10 @@ impl CutscenePlayer {
     /// The macroquad camera for drawing the world of this cutscene.
     pub fn world_camera(&self) -> Camera2D {
         self.scene.camera(self.cam.center, self.cam.zoom)
+    }
+    /// The café seen from outside, if a scene cut to it (the endings' epilogues).
+    pub fn exterior(&self) -> Option<&Exterior> {
+        self.exterior.as_ref().filter(|_| self.playing)
     }
     /// Seconds since the player was created (world animation time).
     pub fn time(&self) -> f32 {
@@ -771,6 +832,9 @@ impl CutscenePlayer {
             a.update(dt);
         }
         self.actors.retain(|a| !a.gone);
+        if let Some(e) = &mut self.exterior {
+            e.update(dt);
+        }
         let ease = |x: f32| x * x * (3.0 - 2.0 * x);
         // train
         if let Some(tr) = &mut self.train {
@@ -1557,6 +1621,25 @@ impl CutscenePlayer {
                 self.active = Some(Active::Walk(actor));
             }
             Stage::WindowLampGone => self.scene.window_lamp_gone = true,
+            Stage::TakeLamp { actor } => {
+                self.scene.window_lamp_gone = true;
+                let lamp = self.scene.window_lamp() + vec2(0.5, 0.5) * TILE;
+                if let Some(a) = self.actor_mut(&actor) {
+                    a.carry_lamp = true;
+                    a.face(lamp);
+                }
+            }
+            Stage::Exterior { kind } => self.exterior = kind.map(Exterior::new),
+            Stage::ExteriorPan { to, seconds } => {
+                if let Some(e) = &mut self.exterior {
+                    e.pan = Some((e.look_at, to, seconds, 0.0));
+                }
+            }
+            Stage::ExteriorTrain => {
+                if let Some(e) = &mut self.exterior {
+                    e.train = Some(0.0);
+                }
+            }
             Stage::TrainGone => {
                 if self.train.is_some() {
                     self.active = Some(Active::TrainGone);

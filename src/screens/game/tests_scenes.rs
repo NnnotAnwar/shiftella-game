@@ -194,13 +194,15 @@ fn ending_cafes(c: &Rc<Content>, loc: &Locale) -> Vec<(&'static str, GameScreen)
 /// every actor at every 0.25 s: on walkable floor (or the street / platform), sitting only on
 /// a seat, never on furniture, never jumping, and leaving the café only through its door.
 /// Returns the number of actor samples checked.
-fn play_checked(
+/// Also returns the outside shots the scene cut to on the way (the epilogues).
+fn play_checked_shots(
     g: &mut GameScreen,
     c: &Rc<Content>,
     loc: &Locale,
     id: &str,
     picks: &[usize],
-) -> usize {
+) -> (usize, Vec<crate::cutscene::staging::ExteriorKind>) {
+    let mut shots = Vec::new();
     let t = crate::map::TILE;
     g.stage_cutscene_at(c, loc, id, 0.0);
     let grid = g.world.grid().clone();
@@ -224,6 +226,11 @@ fn play_checked(
             assert!(b >= a - 0.01, "{}: the train jumped back", ctx("train"));
         }
         train = tr;
+        if let Some(e) = g.player.exterior()
+            && !shots.contains(&e.kind)
+        {
+            shots.push(e.kind);
+        }
         let mut now: std::collections::HashMap<String, (Vec2, bool)> = Default::default();
         for a in g.player.actors.iter().filter(|a| !a.gone && a.alpha > 0.05) {
             let feet = a.pose(0.0).feet;
@@ -281,7 +288,7 @@ fn play_checked(
         prev = now;
     }
     assert!(!g.player.is_playing(), "{} finishes", ctx("end"));
-    checked
+    (checked, shots)
 }
 
 /// 0.3.1 (the owner: "characters stand somewhere unclear"): both endings in every variant, the
@@ -373,7 +380,15 @@ fn the_endings_keep_everybody_on_the_floor_and_leave_by_the_door() {
         ),
         ("act4_storm", &[], false, &[]),
         ("answer", &[("letter", "delivered_by_mirek")], false, &[]),
+        // 0.3.3: the night after the signature (Šindelář carries the lamp out of the door, the
+        // installers on the pavement), the first power cut, the storm after the sale
+        ("franchise_moves_in", &[("offer", "accepted")], false, &[]),
+        ("lamp_battery", &[], false, &[]),
+        ("act4_storm", &[("offer", "accepted")], false, &[]),
+        ("sindelar_storm", &[("offer", "accepted")], false, &[]),
+        ("sindelar_storm", &[("offer", "pending")], false, &[]),
     ];
+    use crate::cutscene::staging::ExteriorKind;
     let mut checked = 0;
     for (name, cafe) in ending_cafes(&c, &loc) {
         for (id, vars, good, picks) in cases {
@@ -388,16 +403,43 @@ fn the_endings_keep_everybody_on_the_floor_and_leave_by_the_door() {
                 }
                 g.world.debug_set_reputation(70.0);
             }
-            let n = play_checked(&mut g, &c, &loc, id, picks);
-            assert!(n > 0, "{name}: {id} put somebody on stage");
+            // a sale: tonight's for the scene that comes for the lamp, an earlier one else
+            if g.world.signed_franchise() {
+                if *id == "franchise_moves_in" {
+                    g.world.debug_signed_tonight();
+                } else {
+                    g.world.debug_franchise_moved_in(&c);
+                }
+            }
+            let (n, shots) = play_checked_shots(&mut g, &c, &loc, id, picks);
+            // (the first power cut is the lamp and a line: nobody walks on)
+            assert!(
+                n > 0 || *id == "lamp_battery",
+                "{name}: {id} put somebody on stage"
+            );
             checked += n;
+            // the epilogues are seen from outside
+            let want: &[ExteriorKind] = match *id {
+                "ending_light" => &[ExteriorKind::Platform],
+                "ending_last_train" => &[ExteriorKind::TrainWindow],
+                _ => &[],
+            };
+            assert_eq!(shots, want, "{name}: {id} {vars:?}");
         }
-        // the last morning's signature: the sign rewrites itself in the ending
+        // the last morning's signature: nothing changes before her train, the café slides
+        // past the train window with the installers at it
         let mut g = GameScreen::new_story(&c, "cozy", true);
         g.world = cafe.world.clone();
         g.world.debug_set_var("offer", "accepted");
         g.world.debug_set_flag("signed_last_morning");
-        checked += play_checked(&mut g, &c, &loc, "ending_last_train", &[]);
+        g.world.debug_signed_tonight();
+        let (n, shots) = play_checked_shots(&mut g, &c, &loc, "ending_last_train", &[]);
+        checked += n;
+        assert_eq!(shots, [ExteriorKind::TrainWindow]);
+        assert_eq!(
+            super::exterior_shot::facade(&g.world, ExteriorKind::TrainWindow),
+            crate::render::exterior::Facade::Changing
+        );
     }
     assert!(checked > 2000, "actors were checked ({checked})");
 }
@@ -468,6 +510,11 @@ fn the_facade_follows_the_offer_across_save_and_load() {
     g.world.debug_set_var("offer", "pending");
     assert!(!g.world.sold_to_franchise());
     g.world.debug_set_var("offer", "accepted");
+    assert!(
+        !g.world.sold_to_franchise(),
+        "signed tonight: the café still its own until the next night"
+    );
+    g.world.debug_franchise_moved_in(&c);
     assert!(g.world.sold_to_franchise());
     let text = g.world.save_to_string().expect("saves");
     let back = World::load_from_str(&text).expect("loads");

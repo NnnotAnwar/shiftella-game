@@ -25,6 +25,8 @@ pub enum InUseReason {
     Seated,
     /// A helper or Karolina is working at it (station, register, sink) or clearing it.
     Busy,
+    /// Grandma Lida's lamp in the window: it stays where she put it (story).
+    Fixed,
 }
 
 /// Moves every piece of `moves` at once: all are lifted, then put down at their new spots, so
@@ -222,7 +224,9 @@ impl World {
     /// Why `uid` can't be moved / removed right now (`None` = free to move).
     pub fn in_use_reason(&self, uid: u32) -> Option<InUseReason> {
         let p = self.furniture_by_uid(uid)?;
-        if p.seat_by.iter().any(|s| s.is_some()) {
+        if super::lamp::is_lida(self, uid) {
+            Some(InUseReason::Fixed)
+        } else if p.seat_by.iter().any(|s| s.is_some()) {
             Some(InUseReason::Seated)
         } else if p.user.is_some() || p.claim.is_some() || super::commands::serving_queue(self, uid)
         {

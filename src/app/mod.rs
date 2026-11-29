@@ -61,6 +61,9 @@
 //!   `<key>+<s>`: then `s` seconds more of the scene playing itself),
 //!   `SHIFTELLA_PICKS=0,1` answers its choices; `SHIFTELLA_REARRANGE=1` moves grandma's lamp to
 //!   the middle window and sells the window and corner tables in the day first.
+//!   `offer=accepted` is a sale made on an earlier night (the franchise has moved in) unless
+//!   `SHIFTELLA_FLAGS` has `signed_last_morning` or `SHIFTELLA_SIGNED=tonight` (the night of the
+//!   signature: the café still its own, Šindelář comes for the lamp the next night).
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
 //! * `SHIFTELLA_COMBO=story_card,crew,photo,…` — opens several layers at once over the scene
@@ -264,7 +267,11 @@ fn env(name: &str) -> Option<String> {
 /// `SHIFTELLA_VAR=letter=delivered,…`, `SHIFTELLA_FLAGS=arc.vera.good,…` and
 /// `SHIFTELLA_REP=<n>` on the story scenes: the story state a scene's variant needs, set
 /// before it starts (the endings, the last 3:33).
-fn story_vars_from_env(g: &mut GameScreen) {
+///
+/// `offer=accepted` is a sale made on an earlier night (the franchise has moved in: the
+/// NONSTOP 24 sign, no lamp) unless `SHIFTELLA_FLAGS` has `signed_last_morning` or
+/// `SHIFTELLA_SIGNED=tonight` says she signed tonight (night 22: the café still its own).
+fn story_vars_from_env(g: &mut GameScreen, content: &Content) {
     for kv in env("SHIFTELLA_VAR").unwrap_or_default().split(',') {
         if let Some((k, v)) = kv.split_once('=') {
             g.world.debug_set_var(k.trim(), v.trim());
@@ -278,6 +285,15 @@ fn story_vars_from_env(g: &mut GameScreen) {
     if let Some(r) = env("SHIFTELLA_REP").and_then(|r| r.parse().ok()) {
         g.world.debug_set_reputation(r);
     }
+    let tonight = env("SHIFTELLA_SIGNED").as_deref() == Some("tonight");
+    if g.world.signed_franchise() {
+        if tonight {
+            g.world.debug_signed_tonight();
+        } else if !g.world.flag("signed_last_morning") {
+            g.world.debug_franchise_moved_in(content);
+        }
+    }
+    g.world.rebuild_caches(content);
 }
 
 /// Plays the staged scene to `SHIFTELLA_BEAT=<text key>` (that line on screen, the stage
@@ -597,7 +613,7 @@ impl SceneBuilder<'_> {
                 };
                 let mut g = story_at(n, m, &self.i18n, lang);
                 // (`SHIFTELLA_VAR=offer=accepted`: a night after the sale, NONSTOP 24 outside)
-                story_vars_from_env(&mut g);
+                story_vars_from_env(&mut g, &content);
                 g.panel = match name {
                     "crew" => Some(game::Panel::Crew),
                     "app" => Some(game::Panel::App),
@@ -1010,7 +1026,7 @@ impl SceneBuilder<'_> {
                 } else {
                     story_at(n, Some(minute.unwrap_or(240)), &self.i18n, lang)
                 };
-                story_vars_from_env(&mut g);
+                story_vars_from_env(&mut g, &content);
                 // `SHIFTELLA_BEAT=<text key>` / `SHIFTELLA_T=<s>`: that far into the scene
                 // instead (`SHIFTELLA_PICKS=0,1`: the choices on the way)
                 if env("SHIFTELLA_BEAT").is_some() || env("SHIFTELLA_PICKS").is_some() {
@@ -1221,7 +1237,7 @@ impl SceneBuilder<'_> {
             "ending_light" | "ending_last_train" => {
                 let id = name.trim_start_matches("ending_");
                 let mut g = GameScreen::new_story(&content, "cozy", true);
-                story_vars_from_env(&mut g);
+                story_vars_from_env(&mut g, &content);
                 g.play_scene(&content, &format!("ending_{id}"));
                 let loc = Locale::new(&self.i18n, lang);
                 if env("SHIFTELLA_BEAT").is_some() || env("SHIFTELLA_PICKS").is_some() {

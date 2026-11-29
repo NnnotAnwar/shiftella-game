@@ -518,6 +518,17 @@ pub struct StoryState {
     /// `story.night_fallbacks`; `None` = the primary title / hint).
     #[serde(default)]
     pub night_texts: BTreeMap<u32, Option<usize>>,
+    /// Grandma Lida's lamp in the window (its uid; `sim::lamp`): fixed, on its own battery.
+    /// `None` = not known yet (a save from before 0.3.3) or gone with the sale.
+    #[serde(default)]
+    pub lida_lamp: Option<u32>,
+    /// Where the lamp stood when Šindelář took it (the promo screen's window).
+    #[serde(default)]
+    pub lamp_taken_at: Option<(i32, i32)>,
+    /// The night she signed the franchise's contract (`None` before 0.3.3: see
+    /// `sim::lamp::signed_night`). The café changes the night after.
+    #[serde(default)]
+    pub signed_night: Option<u32>,
 }
 
 /// How a pending `Later` effect list is found again in content (effects aren't serialisable).
@@ -1058,6 +1069,7 @@ impl World {
         };
         w.add_owner(content);
         w.ensure_hands(content);
+        super::lamp::ensure(&mut w, content);
         w.begin_day(content);
         w
     }
@@ -1624,6 +1636,8 @@ impl World {
         super::stories::on_night_start(self, content);
         super::purchases::on_night_start(self);
         self.emit(SimEvent::NightStarted { night: self.night });
+        // the night after the signature opens with Šindelář coming for the lamp
+        super::lamp::on_night_start(self, content);
         super::story::on_night_start(self, content);
     }
 
@@ -1634,6 +1648,7 @@ impl World {
             return;
         }
         self.ensure_hands(content);
+        super::lamp::ensure(self, content);
         self.grid.ensure_masks(&self.furniture, content);
         self.refresh_taken();
         if self.prep_left > 0 {
@@ -2159,6 +2174,7 @@ impl World {
     /// Call once after loading if you need queries before the first tick.
     pub fn rebuild_caches(&mut self, content: &Content) {
         self.ensure_hands(content);
+        super::lamp::ensure(self, content);
         self.grid.rebuild(&self.furniture, content);
         self.refresh_taken();
     }
@@ -2201,16 +2217,33 @@ impl World {
     pub fn cafe_name(&self) -> &str {
         &self.cafe_name
     }
-    /// The café was sold to NONSTOP 24 (story: the offer accepted on night 22, 28 or the last
-    /// morning). The façade shows the franchise's LED sign and a promo screen in the window
-    /// from then on (derived from the story var, so a loaded save shows the same).
+    /// The café is NONSTOP 24 outside (story): the offer was accepted (night 22, 28 or the last
+    /// morning) **and** the franchise has moved in — the night after the signature
+    /// (`sim::lamp`, flag `franchise_moved_in`): the LED sign, the promo screen in grandma's
+    /// window, her lamp gone. Signed on the last morning, never before Karolina leaves.
     pub fn sold_to_franchise(&self) -> bool {
-        self.mode == Mode::Story
+        super::lamp::moved_in(self)
             && self
                 .story
                 .vars
                 .get("offer")
                 .is_some_and(|v| v == "accepted")
+    }
+    /// She signed (the offer accepted), whether or not the franchise has moved in yet.
+    pub fn signed_franchise(&self) -> bool {
+        super::lamp::signed_night(self).is_some()
+    }
+    /// The night she signed (story; a save from before 0.3.3 derives it).
+    pub fn signed_night(&self) -> Option<u32> {
+        super::lamp::signed_night(self)
+    }
+    /// Grandma Lida's lamp in the window (story): its uid while it stands in the café.
+    pub fn lida_lamp(&self) -> Option<u32> {
+        super::lamp::uid(self)
+    }
+    /// Where Lida's lamp stands, or stood before Šindelář took it (top-left tile).
+    pub fn window_lamp_spot(&self) -> Option<(i32, i32)> {
+        super::lamp::spot(self)
     }
     /// Night 25 after the storm cut the power (`storm_blackout`): the station, the street and
     /// the town are dark, only the café's window is lit (visual only).
@@ -2309,6 +2342,15 @@ impl World {
     pub fn debug_set_flag(&mut self, flag: &str) {
         self.story.flags.insert(flag.to_string());
     }
+    /// The franchise moves in now (screenshots and tests of a sale made on an earlier night:
+    /// the NONSTOP 24 sign, the lamp gone with Šindelář).
+    pub fn debug_franchise_moved_in(&mut self, content: &Content) {
+        super::lamp::move_in(self, content);
+    }
+    /// She signed tonight (screenshots: the night of the signature, the café still its own).
+    pub fn debug_signed_tonight(&mut self) {
+        self.story.signed_night = Some(self.night);
+    }
     /// Sets the reputation (screenshots of the «full» light ending).
     pub fn debug_set_reputation(&mut self, rep: f32) {
         self.econ.reputation = rep;
@@ -2381,9 +2423,11 @@ impl World {
     pub fn window_light(&self, content: &Content) -> Option<u32> {
         super::logic::window_light(self, content)
     }
+    /// Lida's lamp runs on its own battery: a power cut doesn't put it out (`sim::lamp`).
     pub fn window_light_on(&self, content: &Content) -> bool {
         super::logic::window_light(self, content).is_some_and(|uid| {
-            self.furniture_by_uid(uid).is_some_and(|p| p.on) && self.blackout_until.is_none()
+            self.furniture_by_uid(uid).is_some_and(|p| p.on)
+                && (self.blackout_until.is_none() || super::lamp::on_battery(self, uid))
         })
     }
     /// Price currently charged for a menu item.
@@ -2510,7 +2554,7 @@ impl World {
                 let powered = def.is_none_or(|d| !d.tags.iter().any(|t| t.starts_with("station:")))
                     || self.blackout_until.is_none();
                 let active = if def.is_some_and(|d| d.has_tag("light") || d.has_tag("music")) {
-                    p.on && self.blackout_until.is_none()
+                    p.on && (self.blackout_until.is_none() || super::lamp::on_battery(self, p.uid))
                 } else if def.is_some_and(|d| d.has_tag("table")) {
                     p.on
                 } else {

@@ -291,12 +291,12 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             pill(ui, top, foot, Icon::Sparkle, &text, t.amber, bg);
         }
     }
-    // grandma's lamp in the window — "the light" of the story — wears its name, and its
-    // story on hover
+    // grandma's lamp in the window — "the light" of the story — wears its name with a lock
+    // (it stays where she put it), and its story on hover
     if g.world.mode() == sim::Mode::Story
         && let Some(p) = g
             .world
-            .window_light(content)
+            .lida_lamp()
             .and_then(|uid| g.world.furniture_by_uid(uid))
     {
         let top = to_ui(
@@ -306,9 +306,14 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         let foot = to_ui(g, ui, vec2(0.0, (p.y as f32 + 1.0) * TILE)).y;
         let name = loc.tr_owned("lamp.window.name");
-        let r = pill(ui, top, foot, Icon::Heart, &name, t.amber, bg);
+        let r = pill(ui, top, foot, Icon::Lock, &name, t.amber, bg);
         let resp = ui.interact(ui.id("build_window_lamp"), r);
-        ui.tooltip(&resp, loc.tr("lamp.window.desc"));
+        ui.tooltip(&resp, &super::hud::window_lamp_story(&loc));
+        // hovered in the café: why it can't be picked up, under the lamp (its name is above)
+        if st.hover == Some(p.uid) {
+            let under = vec2(r.center().x, r.bottom() + 26.0);
+            pill(ui, under, r.bottom() + 4.0, Icon::Lock, loc.tr("bux.in_use.fixed"), t.text, bg);
+        }
     }
     if st.holding() && st.ghost_on && !st.preview.key.is_empty() {
         let tile = if let Some(m) = st.preview.moves.first() {
@@ -396,8 +401,10 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             );
         }
     }
-    // hovering a placed piece: in use → why; free → "drag to move"
+    // hovering a placed piece: in use → why; free → "drag to move" (grandma's lamp says
+    // why under its name, above)
     if let Some(uid) = st.hover
+        && g.world.lida_lamp() != Some(uid)
         && let Some(p) = g.world.furniture_by_uid(uid)
         && let Some(d) = content.furniture_def(&p.def)
     {
@@ -416,6 +423,7 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 let key = match why {
                     sim::InUseReason::Seated => "bux.in_use.seated",
                     sim::InUseReason::Busy => "bux.in_use.busy",
+                    sim::InUseReason::Fixed => "bux.in_use.fixed",
                 };
                 pill(ui, top, foot, Icon::Lock, loc.tr(key), t.red_400, bg);
             }

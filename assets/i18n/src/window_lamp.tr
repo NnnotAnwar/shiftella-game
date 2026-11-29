@@ -43,3 +43,9 @@ cs Klik: ukázat lampu.
 en Click: show the lamp.
 uk Клік: показати лампу.
 ru Клик: показать лампу.
+
+lamp.window.battery
+cs Svítí z vlastní baterie pod parapetem: když vypadne proud, nezhasne.
+en It runs on its own battery under the sill: when the power goes, it stays lit.
+uk Світить від власної батареї під підвіконням: коли зникає світло, вона не гасне.
+ru Горит от собственной батареи под подоконником: когда пропадает свет, она не гаснет.

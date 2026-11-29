@@ -47,11 +47,13 @@ pub fn live_spots(w: &World, content: &Content) -> Vec<(String, Tile)> {
     };
     let mut out: HashMap<String, Tile> = HashMap::new();
 
-    // grandma's lamp in the window, the floor in front of it, the window from the street
+    // grandma's lamp in the window (or where it stood before Šindelář took it), the floor in
+    // front of it, the window from the street
     if let Some(lamp) = w
         .window_light(content)
         .and_then(|uid| w.furniture_by_uid(uid))
         .map(|p| (p.x, p.y))
+        .or_else(|| w.window_lamp_spot())
     {
         out.insert("window_lamp".into(), lamp);
         if let Some(t) = N4
@@ -177,8 +179,9 @@ pub fn live_spots(w: &World, content: &Content) -> Vec<(String, Tile)> {
 }
 
 /// Rearranges grandma's café the way a player might (tests, `SHIFTELLA_REARRANGE=1`): her lamp
-/// moves to the middle window, the window table and the corner table are sold. Call in the
-/// day (build mode works then). Returns how many changes went through.
+/// moves to the middle window (as an old save could have it — build mode keeps it in place
+/// since 0.3.3), the window table and the corner table are sold. Call in the day (build mode
+/// works then). Returns how many changes went through.
 pub fn rearrange(w: &mut World, content: &Content) -> usize {
     let find = |w: &World, def: &str, at: Tile| {
         w.furniture()
@@ -190,17 +193,7 @@ pub fn rearrange(w: &mut World, content: &Content) -> usize {
     if let Some(uid) = w.window_light(content) {
         // beside the middle window (x 14–17)
         for x in [16, 15, 17, 14] {
-            if w.apply(
-                content,
-                sim::Command::MoveFurniture {
-                    uid,
-                    x,
-                    y: 1,
-                    rot: 0,
-                },
-            )
-            .is_ok()
-            {
+            if w.debug_move_piece(content, uid, x, 1, 0).is_ok() {
                 done += 1;
                 break;
             }

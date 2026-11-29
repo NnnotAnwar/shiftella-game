@@ -142,13 +142,15 @@ pub fn eligible(g: &GameScreen, content: &Content) -> Option<(String, Vec2)> {
 }
 
 /// The cord's lamp on the card: (lit now, lit after the pull) — the light in the window as
-/// the sim has it (a power cut counts as off), and as the item leaves it: lit at the
-/// opening, dark at the closing (the owner: "at closing it looks like I turn the lamp ON").
+/// the sim has it (grandma's lamp has its own battery: a power cut doesn't put it out; any
+/// other window lamp counts as off then), and as the item leaves it: lit at the opening, dark
+/// at the closing (the owner: "at closing it looks like I turn the lamp ON").
 pub fn cord_lamp(g: &GameScreen, content: &Content, key: &str) -> (bool, bool) {
     let now = g.world.window_light_on(content);
+    let battery = g.world.lida_lamp().is_some();
     match key {
         "light_off_at_six" => (now, false),
-        "light_window" => (now, !g.world.blackout()),
+        "light_window" => (now, battery || !g.world.blackout()),
         _ => (false, true),
     }
 }
@@ -1296,10 +1298,10 @@ mod tests {
             lamp.1,
             "the card ends as the café"
         );
-        // a power cut counts as off (the lamp has no light to show)
+        // a power cut: grandma's lamp has its own battery — the cord lights it all the same
         let mut g = prep(&c);
         g.world.blackout_until = Some(60);
-        assert_eq!(cord_lamp(&g, &c, "light_window"), (false, false));
+        assert_eq!(cord_lamp(&g, &c, "light_window"), (false, true));
     }
 
     /// The closing's last step on its card: the night's take beside the title.

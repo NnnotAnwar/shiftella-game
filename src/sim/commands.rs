@@ -252,8 +252,13 @@ impl World {
             return Err(CommandError::CutscenePlaying);
         }
         self.ensure_hands(content);
+        super::lamp::ensure(self, content);
         self.grid.ensure_masks(&self.furniture, content);
         self.refresh_taken();
+        // grandma's lamp in the window stays where she put it
+        if super::lamp::locked_by(self, &cmd) {
+            return Err(CommandError::Fixed);
+        }
         let furniture_cmd = matches!(
             cmd,
             Command::PlaceFurniture { .. }
@@ -968,6 +973,29 @@ impl World {
             super::build_content::after_furniture_change(self, content);
         }
         r
+    }
+
+    /// Moves a piece past build mode's rules for grandma's lamp — an old save whose lamp was
+    /// moved before 0.3.3 (tests, `SHIFTELLA_REARRANGE=1`). Other rules still hold.
+    pub fn debug_move_piece(
+        &mut self,
+        content: &Content,
+        uid: u32,
+        x: i32,
+        y: i32,
+        rot: u8,
+    ) -> Result<(), CommandError> {
+        self.grid.ensure_masks(&self.furniture, content);
+        self.refresh_taken();
+        self.move_piece(content, uid, x, y, rot % 4)
+    }
+
+    /// Sells a piece past build mode's rules for grandma's lamp — an old save whose lamp was
+    /// sold before 0.3.3 (tests).
+    #[cfg(test)]
+    pub(crate) fn debug_remove_piece(&mut self, content: &Content, uid: u32) {
+        self.story.lida_lamp = None;
+        let _ = remove_piece(self, content, uid);
     }
 
     fn move_piece(

@@ -28,6 +28,8 @@ pub struct Actor {
     pub gone: bool,
     /// Carries a suitcase (drawn beside the feet).
     pub suitcase: bool,
+    /// Carries grandma's floor lamp in both hands, still lit (Šindelář takes it).
+    pub carry_lamp: bool,
     /// Warm handheld light around the actor (dark café).
     pub hand_light: bool,
     /// Sits down on this seat (tile, the way the sitter faces) once the walk ends — a scene
@@ -51,6 +53,7 @@ impl Actor {
             alpha: 0.0,
             gone: false,
             suitcase: false,
+            carry_lamp: false,
             hand_light: false,
             sit: None,
             face_to: None,

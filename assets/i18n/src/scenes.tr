@@ -1045,16 +1045,16 @@ uk Ще ні. Café Nocturne лишається Café Nocturne — поки що
 ru Не сейчас. Café Nocturne остаётся Café Nocturne — пока что.
 
 scene.franchise_decision.05
-cs Výborně! Nový nápis přijede po vaší třicáté noci. To osvětlení si zamilujete.
-en Excellent! The new sign goes up after your thirtieth night. You'll love the lighting.
-uk Чудово! Нову вивіску повісять після вашої тридцятої ночі. Ви закохаєтеся в це освітлення.
-ru Отлично! Новую вывеску повесят после вашей тридцатой ночи. Вы влюбитесь в это освещение.
+cs Výborně! Montéři přijedou zítra večer — nápis a obrazovka do okna. To osvětlení si zamilujete.
+en Excellent! The installers come tomorrow evening — the sign, and a screen for the window. You'll love the lighting.
+uk Чудово! Монтажники приїдуть завтра ввечері — вивіска й екран у вікно. Ви закохаєтеся в це освітлення.
+ru Отлично! Монтажники приедут завтра вечером — вывеска и экран в окно. Вы влюбитесь в это освещение.
 
 scene.franchise_decision.06
-cs …Určitě. Já už tu nebudu, abych to viděla.
-en …I'm sure. I won't be staying to see it.
-uk …Безперечно. Тільки мене тут уже не буде.
-ru …Не сомневаюсь. Только меня здесь уже не будет.
+cs …Tak zítra. Dnes je to ještě Café Nocturne.
+en …Tomorrow, then. Tonight it's still Café Nocturne.
+uk …Отже, завтра. Сьогодні це ще Café Nocturne.
+ru …Значит, завтра. Сегодня это ещё Café Nocturne.
 
 scene.franchise_decision.07
 cs Ještě ne? …Dobře. Nabídka platí do vašeho posledního rána. Sentiment je drahý, víte.
@@ -1067,6 +1067,84 @@ cs Káva taky. A zvládáme to.
 en So is coffee. We manage.
 uk Кава теж. І ми даємо раду.
 ru Кофе тоже. И мы справляемся.
+
+scene.franchise_moves_in.01
+cs Před kavárnou zastaví bílá dodávka: NONSTOP 24 · MONTÁŽ. Pan Šindelář vystoupí první.
+en A white van stops outside the café: NONSTOP 24 · MONTÁŽ. Mr Šindelář gets out first.
+uk Біля кав'ярні зупиняється білий фургон: NONSTOP 24 · MONTÁŽ. Першим виходить пан Шинделарж.
+ru У кафе останавливается белый фургон: NONSTOP 24 · MONTÁŽ. Первым выходит пан Шинделарж.
+
+scene.franchise_moves_in.02
+cs Dobrý večer. Nápis udělají montéři. Tuhle si ponesu sám, jestli dovolíte.
+en Good evening. The installers will do the sign. This one I'll carry myself, if you don't mind.
+uk Добрий вечір. Вивіскою займуться монтажники. А цю я понесу сам, якщо дозволите.
+ru Добрый вечер. Вывеской займутся монтажники. А эту я понесу сам, если позволите.
+
+scene.franchise_moves_in.03
+cs Má vlastní baterku. Bude svítit celou cestu.
+en It has its own battery. It'll stay lit the whole way.
+uk У неї власна батарея. Вона світитиме всю дорогу.
+ru У неё своя батарея. Она будет гореть всю дорогу.
+
+scene.franchise_moves_in.04
+cs Tak půjde ke mně do kanceláře. Na parapet. …Neříkejte to centrále.
+en Then it goes to my office. On the windowsill. …Don't tell head office.
+uk Тоді — до мене в кабінет. На підвіконня. …Тільки не кажіть головному офісу.
+ru Тогда — ко мне в кабинет. На подоконник. …Только не говорите головному офису.
+
+scene.franchise_moves_in.05
+cs Venku sundají dva montéři starý nápis. Café Nocturne odjíždí v dodávce, písmeno po písmenu.
+en Out front, two installers take the old sign down. Café Nocturne goes into the van, letter by letter.
+uk Надворі двоє монтажників знімають стару вивіску. Café Nocturne їде у фургоні, літера за літерою.
+ru Снаружи двое монтажников снимают старую вывеску. Café Nocturne уезжает в фургоне, буква за буквой.
+
+scene.franchise_moves_in.06
+cs Hotovo. NONSTOP 24. Nezhasne nikdy — nikdo ho nemusí rozsvěcet.
+en Done. NONSTOP 24. It never goes out — nobody has to switch it on.
+uk Готово. NONSTOP 24. Ніколи не гасне — вмикати нікому не треба.
+ru Готово. NONSTOP 24. Не гаснет никогда — включать никому не надо.
+
+scene.franchise_moves_in.07
+cs V babiččině okně, kde stála lampa, se rozsvítí reklamní obrazovka. Studená, jasná — a nikdo za ní.
+en In Grandma's window, where the lamp stood, a promo screen lights up. Cold, bright — and nobody behind it.
+uk У бабусиному вікні, там, де стояла лампа, загоряється рекламний екран. Холодний, яскравий — і за ним нікого.
+ru В бабушкином окне, там, где стояла лампа, загорается рекламный экран. Холодный, яркий — и за ним никого.
+
+scene.franchise_moves_in.08
+cs Uvnitř je to pořád naše, babi. Do třicáté noci.
+en Inside, it's still ours, Grandma. Until the thirtieth night.
+uk Усередині воно ще наше, бабусю. До тридцятої ночі.
+ru Внутри оно всё ещё наше, бабушка. До тридцатой ночи.
+
+scene.lamp_battery.01
+cs Vypadne proud. Ztichne lednice, rádio, ulice za oknem. Svítí jen babiččina lampa v okně.
+en The power goes. The fridge falls silent, then the radio, then the street outside. Only Grandma's lamp in the window keeps burning.
+uk Зникає світло. Замовкає холодильник, потім радіо, потім вулиця за вікном. Горить лише бабусина лампа у вікні.
+ru Пропадает свет. Замолкает холодильник, потом радио, потом улица за окном. Горит только бабушкина лампа в окне.
+
+scene.lamp_battery.02
+cs Baterka pod parapetem. Lida ji tam zapojila v devětasedmdesátém a od té doby ji každou neděli nabíjela.
+en A battery under the sill. Lida wired it in back in seventy-nine and charged it every Sunday since.
+uk Батарея під підвіконням. Ліда підключила її ще в сімдесят дев'ятому й відтоді щонеділі заряджала.
+ru Батарея под подоконником. Лида подключила её ещё в семьдесят девятом и с тех пор заряжала каждое воскресенье.
+
+scene.lamp_battery.03
+cs „Slib nemůže viset na elektrárně,“ říkala. Čí slib — to se mě neptej.
+en "A promise can't hang on the power company," she said. Whose promise — don't ask me.
+uk «Обіцянка не може залежати від електромережі», — казала вона. Чия обіцянка — мене не питай.
+ru «Обещание не может зависеть от электросети», — говорила она. Чьё обещание — меня не спрашивай.
+
+scene.lamp_battery.04
+cs Lidina baterka. Sám jsem jí ji v devětasedmdesátém přitáhl z depa. Od té doby ji každou neděli nabíjela.
+en Lida's battery. I carried it up from the depot for her myself, in seventy-nine. She charged it every Sunday since.
+uk Лідина батарея. Я сам приніс її їй із депо, у сімдесят дев'ятому. Відтоді вона щонеділі її заряджала.
+ru Лидина батарея. Я сам притащил её ей из депо, в семьдесят девятом. С тех пор она каждое воскресенье её заряжала.
+
+scene.lamp_battery.05
+cs Kabel ke staré baterce pod parapetem — je starší než já. No jasně, babi.
+en A cable to an old battery under the sill — older than me. Of course, Grandma.
+uk Дріт до старої батареї під підвіконням — вона старша за мене. Ну звісно, бабусю.
+ru Провод к старой батарее под подоконником — она старше меня. Ну конечно, бабушка.
 
 # --- scene radek_last_shift
 scene.radek_last_shift.01
@@ -1174,10 +1252,22 @@ uk Двері відчиняються й зачиняються. Приходя
 ru Дверь открывается и закрывается. Приходят все, кто не спит.
 
 scene.act4_storm.06
-cs Chytrá síť měla plán na všechno. Babiččina lampa měla baterku starší než ty.
-en The smart grid had a plan for everything. Grandma's lamp had a battery older than you.
-uk Розумна мережа мала план на все. Бабусина лампа мала батарею, старшу за тебе.
-ru У умной сети был план на всё. У бабушкиной лампы была батарея старше тебя.
+cs Chytrá síť měla plán na všechno. Babiččina lampa měla baterku pod parapetem, starší než ty.
+en The smart grid had a plan for everything. Grandma's lamp had a battery under the sill, older than you.
+uk Розумна мережа мала план на все. Бабусина лампа мала батарею під підвіконням, старшу за тебе.
+ru У умной сети был план на всё. У бабушкиной лампы была батарея под подоконником — старше тебя.
+
+scene.act4_storm.07
+cs Reklamní obrazovka v okně kavárny zhasne s ostatními. Babiččina lampa je teď za řekou, na parapetu jedné kanceláře.
+en The promo screen in the café window goes black with the rest. Grandma's lamp is across the river now, on an office windowsill.
+uk Рекламний екран у вікні кав'ярні гасне разом з усім. Бабусина лампа тепер за річкою, на підвіконні одного кабінету.
+ru Рекламный экран в окне кафе гаснет вместе со всем остальным. Бабушкина лампа теперь за рекой, на подоконнике одного кабинета.
+
+scene.act4_storm.08
+cs Tam teď určitě svítí. Jen ne pro nás.
+en It's lit over there now, I bet. Just not for us.
+uk Там вона зараз точно світить. Тільки не для нас.
+ru Там она сейчас точно горит. Только не для нас.
 
 scene.lori_storm.01
 cs Venku pod markýzou, schovaná před bouřkou: žlutá pláštěnka a pouzdro s kytarou. Lori.
@@ -1265,10 +1355,10 @@ uk Тому я й продаю світло, яке ніколи не гасне
 ru Поэтому я и продаю свет, который никогда не гаснет. Я думал, это одно и то же.
 
 scene.sindelar_storm.08
-cs Po vaší třicáté noci je tohle místo naše. …Tu lampu si nechám. Někde.
-en After your thirtieth night this place is ours. …I'm keeping the lamp. Somewhere.
-uk Після вашої тридцятої ночі це місце наше. …Лампу я залишу собі. Десь.
-ru После вашей тридцатой ночи это место наше. …Лампу я оставлю себе. Где-нибудь.
+cs Pořád přemýšlím, jestli vám ji nemám vrátit. …Centrála by se ptala proč.
+en I keep thinking I should bring it back to you. …Head office would ask why.
+uk Усе думаю, чи не повернути її вам. …Головний офіс спитав би чому.
+ru Всё думаю, не вернуть ли её вам. …Головной офис спросил бы зачем.
 
 scene.sindelar_storm.09
 cs Nabídka pořád platí. Jen o ní dnes nebudu mluvit.
@@ -1281,6 +1371,18 @@ cs Kávu vypije v rohu, v kabátě, a odejde dřív, než se rozsvítí pouličn
 en He drinks his coffee in the corner with his coat on, and leaves before the street lamps come back.
 uk Він п'є каву в кутку, не знімаючи пальта, і йде ще до того, як знову засвітяться ліхтарі.
 ru Он пьёт кофе в углу, не снимая пальто, и уходит ещё до того, как снова загорятся фонари.
+
+scene.sindelar_storm.11
+cs Zůstane stát ve dveřích, mokrý, a dívá se do sálu: lidé se dělí o stoly při svíčkách, na každé židli mokrý kabát, v okně černá obrazovka.
+en He stops in the doorway, dripping, and looks at the hall: people sharing tables by candlelight, wet coats on every chair, a black screen in the window.
+uk Він зупиняється у дверях, мокрий до нитки, і дивиться на залу: люди сидять за спільними столами при свічках, на кожному стільці мокре пальто, у вікні — чорний екран.
+ru Он останавливается в дверях, мокрый до нитки, и смотрит на зал: люди сидят за общими столами при свечах, на каждом стуле мокрое пальто, в окне — чёрный экран.
+
+scene.sindelar_storm.12
+cs Všech našich čtyřicet dva prodejen zhaslo ve 22:31. I tahle. …Kromě mé kanceláře. Když jsem odcházel, byla lampa vaší babičky jediné světlo na celém patře.
+en All forty-two of our stores went dark at 22:31. This one too. …Except my office. When I left, your grandmother's lamp was the only light on the whole floor.
+uk Усі наші крамниці — сорок дві — згасли о 22:31. І ця теж. …Крім мого кабінету. Коли я йшов, лампа вашої бабусі була єдиним світлом на всьому поверсі.
+ru Все наши магазины — сорок два — погасли в 22:31. И этот тоже. …Кроме моего кабинета. Когда я уходил, лампа вашей бабушки была единственным светом на всём этаже.
 
 # --- scene hana_decision
 scene.hana_decision.01
@@ -1670,10 +1772,10 @@ uk Зберегти світло
 ru Сохранить свет
 
 scene.franchise_last.09
-cs Děkuju. Upřímně. …Mojí mámě by se tu líbilo.
-en Thank you. Honestly. …My mother would have liked this place.
-uk Дякую. Чесно. …Моїй мамі тут сподобалося б.
-ru Спасибо. Честно. …Моей маме здесь понравилось бы.
+cs Děkuju. Upřímně. Montéři přijedou v sedm — po vašem vlaku. …Mojí mámě by se tu líbilo.
+en Thank you. Honestly. The installers come at seven — after your train. …My mother would have liked this place.
+uk Дякую. Чесно. Монтажники приїдуть о сьомій — після вашого поїзда. …Моїй мамі тут сподобалося б.
+ru Спасибо. Честно. Монтажники приедут в семь — после вашего поезда. …Моей маме здесь понравилось бы.
 
 scene.franchise_last.10
 cs Já vím. Pojedu vlakem v 6:12.
@@ -1832,24 +1934,42 @@ en I won't, Grandma. The board's in my handwriting now. You'd have argued.
 uk Не продам, бабусю. На дошці тепер мій почерк. Ти б посперечалася.
 ru Не продам, бабушка. На доске теперь мой почерк. Ты бы поспорила.
 
+scene.ending_light.24
+cs Druhý večer, 22:10. Z nástupiště za kolejemi zase svítí Café Nocturne.
+en The next evening, 22:10. From the platform across the tracks, Café Nocturne is lit again.
+uk Наступного вечора, 22:10. З перону за коліями Café Nocturne знову світиться.
+ru На следующий вечер, 22:10. С перрона за путями Café Nocturne снова светится.
+
+scene.ending_light.25
+cs Uvnitř jsou všechny stoly obsazené. U stolu u okna přijímáš objednávku a vedle tebe svítí babiččina lampa, jako už šedesát let.
+en Inside, every table is taken. At the window table you take an order, and beside you Grandma's lamp burns, as it has for sixty years.
+uk Усередині всі столи зайняті. За столиком біля вікна ти приймаєш замовлення, а поруч світить бабусина лампа — як і шістдесят років поспіль.
+ru Внутри заняты все столы. За столиком у окна ты принимаешь заказ, а рядом горит бабушкина лампа — как и шестьдесят лет подряд.
+
+scene.ending_light.26
+cs Uvnitř jeden host u stolu u okna. Přijímáš objednávku a vedle tebe svítí babiččina lampa. Je to začátek.
+en Inside, one guest at the window table. You take the order, and beside you Grandma's lamp burns. It's a start.
+uk Усередині — один гість за столиком біля вікна. Ти приймаєш замовлення, а поруч світить бабусина лампа. Це вже початок.
+ru Внутри — один гость за столиком у окна. Ты принимаешь заказ, а рядом горит бабушкина лампа. Это уже начало.
+
 # --- scene ending_last_train
 scene.ending_last_train.01
-cs Venku na ulici svítí nápis NONSTOP 24, písmeny, která nikdy nespí. Svítí tam od noci, kdy jsi podepsala.
-en Out front, the sign reads NONSTOP 24, in letters that never sleep. It has since the night you signed.
-uk Надворі вивіска показує NONSTOP 24 — літерами, які ніколи не сплять. Відтоді, як ти підписала.
-ru Снаружи вывеска показывает NONSTOP 24 — буквами, которые никогда не спят. С той ночи, когда ты подписала.
+cs Venku na ulici svítí nápis NONSTOP 24, písmeny, která nikdy nespí. Svítí tam od večera po tvém podpisu.
+en Out front, the sign reads NONSTOP 24, in letters that never sleep. It has since the evening after you signed.
+uk Надворі вивіска показує NONSTOP 24 — літерами, які ніколи не сплять. Відтоді, як настав вечір після твого підпису.
+ru Снаружи вывеска показывает NONSTOP 24 — буквами, которые никогда не спят. С того вечера, что настал после твоей подписи.
 
 scene.ending_last_train.02
-cs Dluh vyrovnán, smlouva podepsaná. …Tu lampu si vezmu do kanceláře, jestli dovolíte. Neříkejte to centrále.
-en Debt settled, contract signed. …I'll take the lamp to my office, if you don't mind. Don't tell head office.
-uk Борг погашено, договір підписано. …Лампу я заберу до свого кабінету, якщо дозволите. Тільки не кажіть головному офісу.
-ru Долг погашен, договор подписан. …Лампу я заберу к себе в кабинет, если позволите. Только не говорите головному офису.
+cs Dluh vyrovnán, smlouva podepsaná. …Lampu si vezmu do kanceláře, jestli dovolíte — až odjedete. Neříkejte to centrále.
+en Debt settled, contract signed. …I'll take the lamp to my office, if you don't mind — once you've gone. Don't tell head office.
+uk Борг погашено, договір підписано. …Лампу я заберу до свого кабінету, якщо дозволите, — коли ви поїдете. Тільки не кажіть головному офісу.
+ru Долг погашен, договор подписан. …Лампу я заберу к себе в кабинет, если позволите, — когда вы уедете. Только не говорите головному офису.
 
 scene.ending_last_train.03
-cs Babiččina lampa putuje do krabice. V okně zůstane jen reklamní obrazovka. Nikdo ji nebude muset rozsvěcet. Prostě bude svítit pořád.
-en Grandma's lamp goes into a cardboard box. In the window, only the promo screen is left. Nobody will ever have to switch it on. It will simply always be on.
-uk Бабусина лампа вирушає в картонну коробку. У вікні лишається тільки рекламний екран. Його нікому не треба буде вмикати. Він просто світитиме завжди.
-ru Бабушкина лампа отправляется в картонную коробку. В окне остаётся только рекламный экран. Его никому не придётся включать. Он просто будет гореть всегда.
+cs V babiččině okně je jen reklamní obrazovka. Nikdo ji nebude muset rozsvěcet. Prostě bude svítit pořád.
+en In Grandma's window, only the promo screen. Nobody will ever have to switch it on. It will simply always be on.
+uk У бабусиному вікні — тільки рекламний екран. Його нікому не треба буде вмикати. Він просто світитиме завжди.
+ru В бабушкином окне — только рекламный экран. Его никому не придётся включать. Он просто будет гореть всегда.
 
 scene.ending_last_train.04
 cs Je mi líto. Čísla nevyšla. Nájem dnes ráno končí.
@@ -1930,10 +2050,10 @@ uk Тому, хто тримає світло: світло — це не буд
 ru Тому, кто хранит свет: свет — это не здание. Возьми его с собой.
 
 scene.ending_last_train.17
-cs Vlak v 6:12 odjíždí do Berouna. Za oknem se zmenšuje nádraží, pak město, pak mlha.
-en The 06:12 leaves for Beroun. Through the window, the station grows small, then the town, then the fog.
-uk Поїзд о 6:12 вирушає до Бероуна. За вікном меншає вокзал, потім місто, потім туман.
-ru Поезд в 6:12 отправляется до Бероуна. За окном уменьшается вокзал, потом город, потом туман.
+cs Vlak v 6:12 odjíždí do Berouna. Za oknem naposledy proplouvá kavárna.
+en The 06:12 pulls out for Beroun. Through the window, the café slides past one last time.
+uk Поїзд о 6:12 вирушає до Бероуна. За вікном востаннє пропливає кав'ярня.
+ru Поезд в 6:12 отправляется до Бероуна. За окном в последний раз проплывает кафе.
 
 scene.ending_last_train.18
 cs Někde na trati — Frýdlant, Ejpovice, Děčín — jsou města, která v noci nespí. A lidé, kteří by přišli, kdyby někde svítilo okno.
@@ -1954,10 +2074,10 @@ uk Я проведу тебе до поїзда. Пішки. Ти ж забра�
 ru Я провожу тебя до поезда. Пешком. Ты же забрала у меня ключи, помнишь?
 
 scene.ending_last_train.21
-cs 05:41. Podepíšeš jedním ťuknutím. O vteřinu později se nápis venku sám přepíše: NONSTOP 24.
-en 05:41. You sign with one tap. A second later, the sign out front rewrites itself: NONSTOP 24.
-uk 05:41. Ти підписуєш одним дотиком. За секунду вивіска надворі сама себе переписує: NONSTOP 24.
-ru 05:41. Ты подписываешь одним касанием. Через секунду вывеска снаружи сама себя переписывает: NONSTOP 24.
+cs 05:41. Podepíšeš jedním ťuknutím. Venku pořád svítí Café Nocturne — montéři přijedou v sedm, po tvém vlaku.
+en 05:41. You sign with one tap. Out front, the sign still says Café Nocturne — the installers come at seven, after your train.
+uk 05:41. Ти підписуєш одним дотиком. Надворі вивіска досі каже Café Nocturne — монтажники приїдуть о сьомій, після твого поїзда.
+ru 05:41. Ты подписываешь одним касанием. Снаружи вывеска всё ещё говорит Café Nocturne — монтажники приедут в семь, после твоего поезда.
 
 scene.ending_last_train.22
 cs Čtyřicet dva zpráv o téhle kavárně. Přečetl jsem každou. …Čísla stejně nevyšla.
@@ -1976,6 +2096,42 @@ cs Tabuli si beru s sebou. Je na ní moje písmo.
 en The chalkboard comes with me. It's in mine.
 uk Дошку я забираю з собою. На ній мій почерк.
 ru Доску я забираю с собой. На ней мой почерк.
+
+scene.ending_last_train.25
+cs Dluh vyrovnán, smlouva podepsaná. Lampa je mimochodem v pořádku. Pořád na mém parapetu. Centrála to pořád neví.
+en Debt settled, contract signed. The lamp's fine, by the way. Still on my windowsill. Head office still doesn't know.
+uk Борг погашено, договір підписано. До речі, з лампою все гаразд. Досі на моєму підвіконні. Головний офіс досі не знає.
+ru Долг погашен, договор подписан. С лампой, кстати, всё в порядке. Всё ещё на моём подоконнике. Головной офис до сих пор не знает.
+
+scene.ending_last_train.26
+cs Babiččina lampa v okně ještě svítí. Ještě hodinu je její.
+en Grandma's lamp is still lit in the window. For one more hour, it's still hers.
+uk Бабусина лампа ще світить у вікні. Ще годину вона — бабусина.
+ru Бабушкина лампа ещё горит в окне. Ещё целый час она — бабушкина.
+
+scene.ending_last_train.27
+cs Montéři už stojí na žebříku. Café Nocturne jde dolů, NONSTOP 24 nahoru. Pan Šindelář vynáší ze dveří babiččinu lampu — opatrně, jako by se mohla probudit.
+en The installers are already up a ladder. Café Nocturne comes down, NONSTOP 24 goes up. Mr Šindelář carries Grandma's lamp out of the door — carefully, as if it might wake.
+uk Монтажники вже на драбині. Café Nocturne знімають, NONSTOP 24 вішають. Пан Шинделарж виносить із дверей бабусину лампу — обережно, ніби вона може прокинутися.
+ru Монтажники уже на лестнице. Café Nocturne снимают, NONSTOP 24 вешают. Пан Шинделарж выносит из дверей бабушкину лампу — осторожно, будто она может проснуться.
+
+scene.ending_last_train.28
+cs Bílá písmena, jasná obrazovka, žádná lampa. Z vlaku vypadá jako každá ze čtyřiceti dvou.
+en White letters, a bright screen, no lamp. From the train, it looks like every other one of the forty-two.
+uk Білі літери, яскравий екран, жодної лампи. З поїзда вона виглядає як будь-яка з сорока двох.
+ru Белые буквы, яркий экран, никакой лампы. Из поезда оно выглядит как любой из сорока двух.
+
+scene.ending_last_train.29
+cs Nápis zhasnutý, okna tmavá. Na dveřích už visí cedulka: K PRONÁJMU.
+en The sign is off, the windows are dark. A note is already on the door: K PRONÁJMU — to let.
+uk Вивіска згасла, вікна темні. На дверях уже висить папірець: K PRONÁJMU — здається.
+ru Вывеска погашена, окна темны. На двери уже висит записка: K PRONÁJMU — сдаётся.
+
+scene.ending_last_train.30
+cs Pak se zmenší nádraží, pak město, pak mlha.
+en Then the station grows small, then the town, then the fog.
+uk Потім меншає вокзал, потім місто, потім туман.
+ru Потом уменьшается вокзал, потом город, потом туман.
 
 # --- scene letter_coda
 scene.letter_coda.01

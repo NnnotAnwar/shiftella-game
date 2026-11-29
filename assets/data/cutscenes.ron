@@ -25,6 +25,9 @@
         // Karolina's mum, only ever a voice on the phone (no portrait)
         (id: "mum"),
         (id: "jana", look: (body: "average", hair: ["ponytail"], hair_colors: ["#6E4A3A"], outfit: "raincoat", outfit_colors: ["#2F4858"], accessories: [])),
+        // the franchise's installers (the night after the signature), named by their job only
+        (id: "installer", look: (body: "broad", hair: ["buzz"], hair_colors: ["#3A2A24"], outfit: "hi_vis", outfit_colors: ["#F08A24"], accessories: [])),
+        (id: "installer_2", look: (body: "average", hair: ["short"], hair_colors: ["#8A5A36"], outfit: "hi_vis", outfit_colors: ["#F08A24"], accessories: [])),
     ],
     cutscenes: [
         (
@@ -458,6 +461,50 @@
             ],
         ),
         (
+            // the night after the signature (night 23, or 29 after Classic's second round;
+            // queued by sim::lamp at the night's start): Šindelář comes for grandma's lamp, the
+            // installers put up the franchise's sign out front (staging); from now on the café
+            // is NONSTOP 24 outside and the lamp is gone (FranchiseMovesIn)
+            id: "franchise_moves_in",
+            trigger: Manual,
+            skippable: true,
+            steps: [
+                Letterbox(on: true),
+                Camera(focus: Spot("facade"), zoom: 2.0),
+                Narration(text_key: "scene.franchise_moves_in.01"),
+                Sfx(id: "sfx_door_bell"),
+                ActorEnter(actor: "sindelar", to_tile: Spot("window_spot")),
+                Camera(focus: Spot("window_lamp"), zoom: 1.8),
+                Line(speaker: "sindelar", expression: Neutral, text_key: "scene.franchise_moves_in.02"),
+                Line(speaker: "player", expression: Sad, text_key: "scene.franchise_moves_in.03"),
+                Line(speaker: "sindelar", expression: Smile, text_key: "scene.franchise_moves_in.04"),
+                ActorExit(actor: "sindelar", to_tile: Spot("door")),
+                Camera(focus: Spot("sign"), zoom: 1.8),
+                Narration(text_key: "scene.franchise_moves_in.05"),
+                Line(speaker: "installer", expression: Neutral, text_key: "scene.franchise_moves_in.06"),
+                Camera(focus: Spot("facade"), zoom: 2.0),
+                Narration(text_key: "scene.franchise_moves_in.07"),
+                Line(speaker: "player", expression: Sad, text_key: "scene.franchise_moves_in.08"),
+                Apply(effects: [FranchiseMovesIn]),
+                Letterbox(on: false),
+            ],
+        ),
+        (
+            // the first power cut with grandma's lamp lit (night 10's, or a random one before
+            // it; queued by sim::lamp): every lamp goes dark but hers — its battery under the
+            // sill since 1979. Vera knows; Mirek carried it in; else Karolina works it out.
+            id: "lamp_battery",
+            trigger: Manual,
+            skippable: true,
+            steps: [
+                Letterbox(on: true),
+                Camera(focus: Spot("window_lamp"), zoom: 1.8),
+                Narration(text_key: "scene.lamp_battery.01"),
+                If(conditions: [RegularPresent("vera")], then: [Camera(focus: Actor("vera"), zoom: 1.6), Line(speaker: "vera", expression: Neutral, text_key: "scene.lamp_battery.02"), Line(speaker: "vera", expression: Smile, text_key: "scene.lamp_battery.03")], otherwise: [If(conditions: [RegularPresent("mirek")], then: [Camera(focus: Actor("mirek"), zoom: 1.6), Line(speaker: "mirek", expression: Thinking, text_key: "scene.lamp_battery.04")], otherwise: [Line(speaker: "player", expression: Thinking, text_key: "scene.lamp_battery.05")])]),
+                Letterbox(on: false),
+            ],
+        ),
+        (
             id: "radek_last_shift",
             trigger: ArcStage(regular: "radek", stage: 2),
             skippable: false,
@@ -502,11 +549,12 @@
                 Narration(text_key: "scene.act4_storm.01"),
                 Sfx(id: "sfx_power_outage"),
                 Narration(text_key: "scene.act4_storm.02"),
-                Narration(text_key: "scene.act4_storm.03"),
+                // after the sale the lamp is on Šindelář's windowsill: the promo screen dies too
+                If(conditions: [VarIs("offer", "accepted")], then: [Narration(text_key: "scene.act4_storm.07")], otherwise: [Narration(text_key: "scene.act4_storm.03")]),
                 Narration(text_key: "scene.act4_storm.06"),
                 ActorMove(actor: "player", to_tile: Spot("window_lamp")),
                 Camera(focus: Spot("window_lamp"), zoom: 1.9),
-                Line(speaker: "player", expression: Thinking, text_key: "scene.act4_storm.04"),
+                If(conditions: [VarIs("offer", "accepted")], then: [Line(speaker: "player", expression: Sad, text_key: "scene.act4_storm.08")], otherwise: [Line(speaker: "player", expression: Thinking, text_key: "scene.act4_storm.04")]),
                 Camera(focus: Spot("entrance"), zoom: 1.3),
                 Sfx(id: "sfx_door_bell"),
                 Narration(text_key: "scene.act4_storm.05"),
@@ -547,9 +595,9 @@
                 ActorEnter(actor: "sindelar", to_tile: Spot("entrance")),
                 Line(speaker: "sindelar", expression: Tired, text_key: "scene.sindelar_storm.02"),
                 Camera(focus: Overview, zoom: 1.0),
-                Narration(text_key: "scene.sindelar_storm.03"),
+                If(conditions: [VarIs("offer", "accepted")], then: [Narration(text_key: "scene.sindelar_storm.11")], otherwise: [Narration(text_key: "scene.sindelar_storm.03")]),
                 Camera(focus: Actor("sindelar"), zoom: 1.5),
-                Line(speaker: "sindelar", expression: Thinking, text_key: "scene.sindelar_storm.04"),
+                If(conditions: [VarIs("offer", "accepted")], then: [Line(speaker: "sindelar", expression: Thinking, text_key: "scene.sindelar_storm.12")], otherwise: [Line(speaker: "sindelar", expression: Thinking, text_key: "scene.sindelar_storm.04")]),
                 Line(speaker: "player", expression: Neutral, text_key: "scene.sindelar_storm.05"),
                 ActorMove(actor: "sindelar", to_tile: Spot("corner_table")),
                 Line(speaker: "sindelar", expression: Sad, text_key: "scene.sindelar_storm.06"),
@@ -743,8 +791,8 @@
         (
             // Karolina behind the counter; the landlord and the regulars come to her one by one
             // (the camera on whoever speaks); the letter's fate; then she walks to grandma's lamp
-            // in the window, the street sees it lit, she puts it out at six (staging), and the
-            // next evening it is lit again (staging)
+            // in the window, the street sees it lit, she puts it out at six (staging); the
+            // epilogue: the next evening from the platform, the café at work (staging)
             id: "ending_light",
             trigger: Ending("light"),
             steps: [
@@ -783,14 +831,22 @@
                 If(conditions: [VarIs("karolina_way", "lida")], then: [Line(speaker: "player", expression: Smile, text_key: "scene.ending_light.22")], otherwise: [If(conditions: [VarIs("karolina_way", "own")], then: [Line(speaker: "player", expression: Smile, text_key: "scene.ending_light.23")], otherwise: [Line(speaker: "player", expression: Smile, text_key: "scene.ending_light.16")])]),
                 Narration(text_key: "scene.ending_light.17"),
                 Fade(to_black: true, seconds: 3.0),
+                // the epilogue: the next evening from the platform across the tracks (staging:
+                // the outside shot, a train gliding out of the way, the fade in)
+                Narration(text_key: "scene.ending_light.24"),
+                If(conditions: [ArcsGoodAtLeast(3), ReputationAtLeast(50.0)], then: [Narration(text_key: "scene.ending_light.25")], otherwise: [Narration(text_key: "scene.ending_light.26")]),
+                Wait(seconds: 1.5),
+                Fade(to_black: true, seconds: 2.5),
                 Letterbox(on: false),
             ],
         ),
         (
-            // Karolina behind the counter. Sold: the NONSTOP 24 sign over the door, Šindelář takes
-            // grandma's lamp and a promo screen fills the window (staging). Not sold: the landlord.
-            // The regulars, the letter's fate, the photo off the wall, the lamps out; then she
-            // walks out with her suitcase and boards the 06:12 (staging)
+            // Karolina behind the counter. Sold earlier: NONSTOP 24 out front since the night after
+            // the signature, the lamp long on Šindelář's windowsill. Signed this morning: the
+            // café still its own — the installers and Šindelář come at seven, after her train.
+            // Not sold: the landlord. The regulars, the letter's fate, the photo off the wall,
+            // the lamps out; she walks out with her suitcase and boards the 06:12 (staging);
+            // then the café slides past the train window (staging, render::exterior)
             id: "ending_last_train",
             trigger: Ending("last_train"),
             steps: [
@@ -798,10 +854,10 @@
                 Music(track: Some("mus_night_calm_loop")),
                 ActorMove(actor: "player", to_tile: Spot("bar")),
                 Camera(focus: Spot("facade"), zoom: 2.0),
-                // sold: on night 22 / 28 the sign has said NONSTOP 24 for days; signed at 05:30 on
-                // the last morning, it rewrites itself now. Šindelář gets a human line, not
-                // "Congratulations, manager".
-                If(conditions: [VarIs("offer", "accepted")], then: [Camera(focus: Spot("sign"), zoom: 2.0), If(conditions: [Flag("signed_last_morning")], then: [Narration(text_key: "scene.ending_last_train.21")], otherwise: [Narration(text_key: "scene.ending_last_train.01")]), ActorEnter(actor: "sindelar", to_tile: Spot("bar_front")), Camera(focus: Actor("sindelar"), zoom: 1.6), Line(speaker: "sindelar", expression: Neutral, text_key: "scene.ending_last_train.02"), Camera(focus: Spot("facade"), zoom: 2.0), Narration(text_key: "scene.ending_last_train.03"), ActorExit(actor: "sindelar", to_tile: Spot("door"))], otherwise: [ActorEnter(actor: "landlord", to_tile: Spot("bar_front")), Camera(focus: Actor("landlord"), zoom: 1.6), Line(speaker: "landlord", expression: Sad, text_key: "scene.ending_last_train.04"), Line(speaker: "landlord", expression: Sad, text_key: "scene.ending_last_train.22"), ActorExit(actor: "landlord", to_tile: Spot("door")), Narration(text_key: "scene.ending_last_train.05")]),
+                // sold: on night 22 / 28 the sign has said NONSTOP 24 since the night after;
+                // signed at 05:30 on the last morning, nothing changes before her train.
+                // Šindelář gets a human line, not "Congratulations, manager".
+                If(conditions: [VarIs("offer", "accepted")], then: [Camera(focus: Spot("sign"), zoom: 2.0), If(conditions: [Flag("signed_last_morning")], then: [Narration(text_key: "scene.ending_last_train.21")], otherwise: [Narration(text_key: "scene.ending_last_train.01")]), ActorEnter(actor: "sindelar", to_tile: Spot("bar_front")), Camera(focus: Actor("sindelar"), zoom: 1.6), If(conditions: [Flag("signed_last_morning")], then: [Line(speaker: "sindelar", expression: Neutral, text_key: "scene.ending_last_train.02")], otherwise: [Line(speaker: "sindelar", expression: Neutral, text_key: "scene.ending_last_train.25")]), Camera(focus: Spot("facade"), zoom: 2.0), If(conditions: [Flag("signed_last_morning")], then: [Narration(text_key: "scene.ending_last_train.26")], otherwise: [Narration(text_key: "scene.ending_last_train.03")]), ActorExit(actor: "sindelar", to_tile: Spot("door"))], otherwise: [ActorEnter(actor: "landlord", to_tile: Spot("bar_front")), Camera(focus: Actor("landlord"), zoom: 1.6), Line(speaker: "landlord", expression: Sad, text_key: "scene.ending_last_train.04"), Line(speaker: "landlord", expression: Sad, text_key: "scene.ending_last_train.22"), ActorExit(actor: "landlord", to_tile: Spot("door")), Narration(text_key: "scene.ending_last_train.05")]),
                 Camera(focus: Overview, zoom: 1.0),
                 If(conditions: [ArcsGoodAtLeast(3)], then: [Narration(text_key: "scene.ending_last_train.06"), If(conditions: [Flag("arc.vera.good")], then: [ActorEnter(actor: "vera", to_tile: Spot("bar_front")), Camera(focus: Actor("vera"), zoom: 1.6), Line(speaker: "vera", expression: Neutral, text_key: "scene.ending_last_train.07")]), If(conditions: [Flag("arc.mirek.good")], then: [ActorEnter(actor: "mirek", to_tile: Spot("bar_stool")), Camera(focus: Actor("mirek"), zoom: 1.6), If(conditions: [Flag("mirek_keys_taken")], then: [Line(speaker: "mirek", expression: Smile, text_key: "scene.ending_last_train.20")], otherwise: [Line(speaker: "mirek", expression: Smile, text_key: "scene.ending_last_train.08")])]), If(conditions: [Flag("arc.hana.good")], then: [ActorEnter(actor: "hana", to_tile: Spot("bar_front")), Camera(focus: Actor("hana"), zoom: 1.6), Line(speaker: "hana", expression: Smile, text_key: "scene.ending_last_train.09")]), If(conditions: [Flag("arc.lori.good")], then: [ActorEnter(actor: "lori", to_tile: Spot("stage")), Camera(focus: Actor("lori"), zoom: 1.6), Line(speaker: "lori", expression: Smile, text_key: "scene.ending_last_train.10")]), If(conditions: [Flag("arc.filip.good")], then: [ActorEnter(actor: "filip", to_tile: Spot("corner_table")), Camera(focus: Actor("filip"), zoom: 1.6), Line(speaker: "filip", expression: Neutral, text_key: "scene.ending_last_train.11")]), If(conditions: [Flag("arc.radek.good")], then: [ActorEnter(actor: "radek", to_tile: Spot("bar_front")), Camera(focus: Actor("radek"), zoom: 1.6), Line(speaker: "radek", expression: Neutral, text_key: "scene.ending_last_train.12")])], otherwise: [Narration(text_key: "scene.ending_last_train.13")]),
                 Camera(focus: Overview, zoom: 1.0),
@@ -819,7 +875,10 @@
                 ActorExit(actor: "player", to_tile: Spot("platform")),
                 Camera(focus: Spot("platform"), zoom: 1.4),
                 TrainPass,
+                // the epilogue through the train window (staging): the café slides past
                 Narration(text_key: "scene.ending_last_train.17"),
+                If(conditions: [VarIs("offer", "accepted"), Flag("signed_last_morning")], then: [Narration(text_key: "scene.ending_last_train.27")], otherwise: [If(conditions: [VarIs("offer", "accepted")], then: [Narration(text_key: "scene.ending_last_train.28")], otherwise: [Narration(text_key: "scene.ending_last_train.29")])]),
+                Narration(text_key: "scene.ending_last_train.30"),
                 Narration(text_key: "scene.ending_last_train.18"),
                 Line(speaker: "player", expression: Thinking, text_key: "scene.ending_last_train.19"),
                 Fade(to_black: true, seconds: 3.0),

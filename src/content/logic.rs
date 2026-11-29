@@ -275,6 +275,9 @@ pub enum Effect {
     ArcBad(String),
     UnlockMenu(String),
     UnlockFurniture(String),
+    /// The night after the signature: Šindelář takes grandma's lamp to his office and the
+    /// franchise's sign goes up (story; `sim::lamp`).
+    FranchiseMovesIn,
 
     // --- chaining & presentation ---------------------------------------------------------
     /// Fire another event now.
@@ -441,6 +444,7 @@ impl Effect {
             Money(_)
             | MoneyRange(..)
             | Debt(_)
+            | FranchiseMovesIn
             | Reputation(_)
             | ReviewWeight { .. }
             | GuestRate { .. }

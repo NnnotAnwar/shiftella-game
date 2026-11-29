@@ -410,12 +410,14 @@ pub fn click(
 
 /// "Why can't I move / remove it": the piece's own reason in words.
 fn in_use_toast(g: &mut GameScreen, content: &Content, loc: &Locale, uid: u32, e: &str) {
-    if !e.starts_with("InUse") {
+    if !e.starts_with("InUse") && !e.starts_with("Fixed") {
         super::panels::command_error(g, loc, e);
         return;
     }
     let key = match group_in_use(&g.world, content, uid) {
         Some(sim::InUseReason::Seated) => "bux.in_use.seated",
+        Some(sim::InUseReason::Fixed) => "bux.in_use.fixed",
+        _ if e.starts_with("Fixed") => "bux.in_use.fixed",
         _ => "bux.in_use.busy",
     };
     g.toast(

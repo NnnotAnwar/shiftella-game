@@ -58,7 +58,7 @@ An arc moves one stage per night when its condition holds. A good arc ending cou
 ### 3.1 Mirek — the old taxi driver **[MVP: as a guest only, no arc]**
 - `mirek`, Miroslav Dvořák, 71. Every night, 23:00–00:30, sometimes again at 04:00.
 - **Order:** black coffee + topinka. High patience. Pays exactly, no tip.
-- **Hides:** (1) his eyesight is failing and he really shouldn't drive any more; (2) he has Lida's letter (story.md §4).
+- **Hides:** (1) his eyesight is failing and he really shouldn't drive any more; (2) he has Lida's letter (story.md §4). (3, said plainly if he is there at the first power cut) in 1979 he carried the battery for her window lamp up from the depot himself.
 - **Stages:**
   | stage | condition | event |
   |---|---|---|
@@ -104,7 +104,7 @@ An arc moves one stage per night when its condition holds. A good arc ending cou
 - **Arc — reconciliation:** Lida's friend and rival since school; she knows the story of Jindra.
   | stage | condition | event |
   |---|---|---|
-  | 0 | night 5 | "Lida wouldn't have done it like that" |
+  | 0 | night 5 | "Lida wouldn't have done it like that"; at the first power cut she knows why grandma's lamp stays lit — "A battery under the sill… 'A promise can't hang on the power company.' Whose promise — don't ask me." |
   | 1 | hall cleanliness ≥ 80 % on three of her visits | helps the staff with the crossword (a joke) |
   | 2 | night 14, relationship ≥ 30 | brings the recipe book → `note_05`, grandma's recipe |
   | 3 | you served her grandma's recipe | cries and tells you about young Lida |
@@ -171,7 +171,8 @@ An arc moves one stage per night when its condition holds. A good arc ending cou
 - **Payoff:** Vera's crossword, "Eight letters, 'one who waits'… K-A-R-O-L-I-N-A. It fits." (Karolina / Кароліна / Каролина — eight letters in every language.)
 
 ### 3.10 The other side — Mr Šindelář and Mr Kubíček (no villains)
-- **Petr Šindelář, NONSTOP 24.** Polite, funny, sure he is right. His mother had a bistro in Cheb; it closed on a Tuesday and nobody noticed until Friday — "That's why I sell lights that never go out. I thought it was the same thing." Scenes: `franchise_visit` (17, knows Karolina from Brno), `franchise_decision` (22: "Sign now" / "Not yet"), `sindelar_storm` (25, 02:40: his driverless car lost the grid at the bridge; "All forty-one of our stores went dark at 22:31… Yours didn't."), `franchise_again` (Classic, 28, money short), `franchise_last` (30, 05:30). If she signs, he takes the lamp to his office — "Don't tell head office."
+- **Petr Šindelář, NONSTOP 24.** Polite, funny, sure he is right. His mother had a bistro in Cheb; it closed on a Tuesday and nobody noticed until Friday — "That's why I sell lights that never go out. I thought it was the same thing." Scenes: `franchise_visit` (17, knows Karolina from Brno), `franchise_decision` (22: "Sign now" / "Not yet"), `sindelar_storm` (25, 02:40: his driverless car lost the grid at the bridge; "All forty-one of our stores went dark at 22:31… Yours didn't." — after an early sale: "All forty-two… This one too. …Except my office.", the lamp the only light on his floor), `franchise_again` (Classic, 28, money short), `franchise_last` (30, 05:30). If she signs, he takes the lamp to his office — "Don't tell head office." — **the next evening, not the night she signs** (`franchise_moves_in`, night 23 or 29: he carries it out himself, still lit on its battery, while two installers swap the sign); signed on the last morning, he comes at seven, after her train, and she sees him carry it out from the train window. In the ending after an early sale: "The lamp's fine, by the way. Still on my windowsill. Head office still doesn't know."
+- **The installers** (the night after the signature), named by their job only: two in hi-vis jackets at the sign out front. "Done. NONSTOP 24. It never goes out — nobody has to switch it on."
 - **Mr Kubíček, the landlord.** Dry, fair, keeps count. People write to him about the café: one message about the soup (night 14), eleven in a folder called "Not mould" (21), twenty-six and a poem (28), forty-two at the end. As a boy he did his sums at the corner table while his mother worked nights at the depot — Lida checked them. "That's where I learned arithmetic."
 
 ---

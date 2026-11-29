@@ -33,6 +33,7 @@ mod guests;
 mod hands;
 mod journal;
 mod knowledge;
+mod lamp;
 mod life;
 mod logic;
 mod moments;
@@ -104,6 +105,8 @@ mod tests_guest_timers;
 mod tests_hands;
 #[cfg(test)]
 mod tests_kseniia;
+#[cfg(test)]
+mod tests_lamp;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]

@@ -254,6 +254,23 @@ fn doors_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
 }
 
+/// Grandma's lamp in the window in a few lines (the HUD chip's and build mode's tooltip): its
+/// name and story, its battery (a power cut doesn't put it out), and that it stays put.
+pub fn window_lamp_story(loc: &Locale) -> String {
+    format!(
+        "{}\n{}\n{}",
+        loc.trf(
+            "lamp.window.chip_tip",
+            &[
+                ("name", &loc.tr_owned("lamp.window.name")),
+                ("desc", &loc.tr_owned("lamp.window.desc")),
+            ],
+        ),
+        loc.tr("lamp.window.battery"),
+        loc.tr("bux.in_use.fixed"),
+    )
+}
+
 /// Grandma's lamp in the window — "the light" of the story: a small chip in the story's
 /// nights, "Window lamp · on/off" with a tiny lamp that glows when it is lit. The tooltip
 /// names it and tells its story; a click shows the lamp (0.3.1: "which light is the game
@@ -336,13 +353,7 @@ pub fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let resp = ui.interact(ui.id("hud_window_lamp"), r);
     let tip = format!(
         "{}\n{}",
-        loc.trf(
-            "lamp.window.chip_tip",
-            &[
-                ("name", &loc.tr_owned("lamp.window.name")),
-                ("desc", &loc.tr_owned("lamp.window.desc")),
-            ],
-        ),
+        window_lamp_story(&loc),
         loc.tr("lamp.window.chip_click")
     );
     ui.tooltip(&resp, &tip);

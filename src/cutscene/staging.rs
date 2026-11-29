@@ -118,6 +118,50 @@ pub enum Stage {
     /// The last morning's signature comes later in this scene (`signed_last_morning`): until
     /// then the façade is still the café's own.
     FacadeBeforeSigning,
+    /// The actor picks grandma's lamp up out of the window and carries it (Šindelář, the
+    /// night after the signature): the lamp leaves the window with them, still lit.
+    TakeLamp {
+        actor: String,
+    },
+    /// The screen cuts to the café seen from outside (`Some`) or back to the café (`None`):
+    /// the endings' epilogues (`render::exterior`).
+    Exterior {
+        kind: Option<ExteriorKind>,
+    },
+    /// The outside shot's view glides to `to` (strip units, `render::exterior`) over
+    /// `seconds` (non-blocking): the café sliding past the train window.
+    ExteriorPan {
+        to: f32,
+        seconds: f32,
+    },
+    /// A train glides through the platform shot's foreground (non-blocking).
+    ExteriorTrain,
+}
+
+/// Which outside shot (`Stage::Exterior`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExteriorKind {
+    /// «Last Train»: from the 06:12's window, the café sliding past (sold this morning: the
+    /// installers and Šindelář with the lamp; sold earlier: NONSTOP 24; closed: dark).
+    TrainWindow,
+    /// «Light in the Window»: the next evening from the platform across the tracks — the café
+    /// at work, grandma's lamp lit in the window.
+    Platform,
+}
+
+/// Where the outside shots look (strip units of `render::exterior`): the café's middle, its
+/// sign, its door, and far down the line (the fog).
+pub mod view {
+    /// Past the café towards the station: the train window's first view.
+    pub const STATION: f32 = 1180.0;
+    /// The sign out front (the installers).
+    pub const SIGN: f32 = 600.0;
+    /// The middle of the café (the platform shot).
+    pub const MIDDLE: f32 = 380.0;
+    /// The door and the van (Šindelář with the lamp).
+    pub const DOOR: f32 = -40.0;
+    /// Down the line, into the fog.
+    pub const AWAY: f32 = -1100.0;
 }
 
 fn is_text(step: &CutsceneStep, key: &str) -> bool {
@@ -138,6 +182,7 @@ pub fn expand(id: &str, steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         "last_333" => last_333(steps, top),
         "last_333_sold" => last_333_sold(steps),
         "franchise_last" => back_to_work(plain(steps), top),
+        "franchise_moves_in" => franchise_moves_in(steps, top),
         "answer" => board_train(steps),
         "ending_light" => ending_light(steps, top),
         "ending_last_train" => ending_last_train(steps, top),
@@ -310,76 +355,137 @@ fn last_333_sold(steps: &[CutsceneStep]) -> Vec<Op> {
 }
 
 /// «Light in the Window»: the lamps go out at six (the window lamp last); after the fade,
-/// the next evening — the lamp in the window lit again, seen from the street.
+/// the epilogue (the data's `ending_light.24`–`.26`, after the fade to black): the next
+/// evening seen from the platform across the tracks — a train glides out of the way and the
+/// café is at work behind it, guests at the tables, Karolina taking an order at the window
+/// table, the sign lit, grandma's lamp burning beside her (`render::exterior`).
 fn ending_light(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     let mut out = Vec::new();
     if top {
         // the last night's lamp is still lit in the window when the morning comes
         out.push(Op::Stage(Stage::WindowLamp { on: true }));
     }
-    let mut closed = false;
     for step in steps {
-        out.push(Op::Step(step.clone()));
-        if is_text(step, "scene.ending_light.17") {
-            out.push(Op::Stage(Stage::LightsOut { seconds: 2.6 }));
+        // the next evening, from the platform: the shot is there while the screen is black
+        if top && is_text(step, "scene.ending_light.24") {
             out.push(Op::Stage(Stage::Pause(0.6)));
-            closed = true;
-        }
-        if top && closed && matches!(step, CutsceneStep::Fade { to_black: true, .. }) {
-            closed = false;
-            out.push(Op::Stage(Stage::Pause(0.8)));
-            out.push(Op::Stage(Stage::WindowLamp { on: true }));
-            out.push(camera(spot("facade"), 2.0));
+            out.push(Op::Stage(Stage::Exterior {
+                kind: Some(ExteriorKind::Platform),
+            }));
+            out.push(Op::Stage(Stage::ExteriorTrain));
             out.push(Op::Step(CutsceneStep::Fade {
                 to_black: false,
                 seconds: 2.2,
             }));
-            out.push(Op::Stage(Stage::Pause(2.6)));
-            out.push(Op::Step(CutsceneStep::Fade {
-                to_black: true,
-                seconds: 2.2,
-            }));
+        }
+        out.push(Op::Step(step.clone()));
+        if is_text(step, "scene.ending_light.17") {
+            out.push(Op::Stage(Stage::LightsOut { seconds: 2.6 }));
+            out.push(Op::Stage(Stage::Pause(0.6)));
         }
     }
     out
 }
 
-/// «Last Train»: the façade before a signature made this morning; the sign rewrites itself
-/// when she signs; Šindelář takes grandma's lamp out of the window; the lamps go out; she
-/// leaves through the door and boards the 06:12.
+/// «Last Train»: the façade as it is (signed this morning: still the café's own — the
+/// installers come at seven, after her train); the lamps go out; she leaves through the door
+/// and boards the 06:12; then the epilogue through the train window (`ending_last_train.17`
+/// on): the café slides past — the installers swapping the sign and Šindelář carrying the
+/// lamp out (signed this morning), NONSTOP 24 with no lamp (signed earlier), or dark (closed).
 fn ending_last_train(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     let mut out = Vec::new();
     if top {
         out.push(Op::Stage(Stage::FacadeBeforeSigning));
         out.push(Op::Stage(Stage::WindowLamp { on: true }));
     }
+    let pan = |to: f32, seconds: f32| Op::Stage(Stage::ExteriorPan { to, seconds });
+    // the line after `.17` (which of the three the café is now: an `If`) sees the door
+    let mut after_17 = false;
     for op in board_train(steps) {
-        // the lamp goes dark under the line, then out of the window with him
-        if matches!(&op, Op::Step(s) if is_text(s, "scene.ending_last_train.03")) {
-            out.push(Op::Stage(Stage::WindowLamp { on: false }));
+        if std::mem::take(&mut after_17) {
+            out.push(pan(view::DOOR, 9.0));
+        }
+        match &op {
+            // the train has left: from its window, the café slides past
+            Op::Step(s) if top && is_text(s, "scene.ending_last_train.17") => {
+                out.push(Op::Stage(Stage::Exterior {
+                    kind: Some(ExteriorKind::TrainWindow),
+                }));
+                out.push(pan(view::SIGN, 5.0));
+                out.push(op);
+                after_17 = true;
+                continue;
+            }
+            Op::Step(s) if top && is_text(s, "scene.ending_last_train.30") => {
+                out.push(pan(view::AWAY, 7.0));
+                out.push(op);
+                continue;
+            }
+            _ => {}
         }
         let after: Vec<Op> = match &op {
-            Op::Step(s) if is_text(s, "scene.ending_last_train.03") => {
-                vec![Op::Stage(Stage::WindowLampGone)]
-            }
             Op::Step(s) if is_text(s, "scene.ending_last_train.15") => vec![
                 Op::Stage(Stage::LightsOut { seconds: 3.6 }),
                 Op::Stage(Stage::Pause(0.9)),
             ],
             _ => Vec::new(),
         };
-        // the sign rewrites itself the moment she signs, under the line
-        if matches!(&op, Op::Step(s) if is_text(s, "scene.ending_last_train.21")) {
-            out.push(Op::Stage(Stage::Pause(0.8)));
-            out.push(Op::Stage(Stage::Sold { on: true }));
-            out.push(op);
-            continue;
-        }
         out.push(op);
         out.extend(after);
     }
     out
 }
+
+/// The night after the signature (`franchise_moves_in`): the café still its own when it
+/// opens; Šindelář picks grandma's lamp up and carries it out of the door, still lit; out
+/// front the installers stand at the sign, it switches to NONSTOP 24 under the narration,
+/// and they walk off down the street when the scene ends.
+fn franchise_moves_in(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
+    let mut out = Vec::new();
+    let installers = ["installer", "installer_2"];
+    if top {
+        out.push(Op::Stage(Stage::Sold { on: false }));
+    }
+    for step in steps {
+        if is_text(step, "scene.franchise_moves_in.05") {
+            for (i, id) in installers.iter().enumerate() {
+                out.push(Op::Stage(Stage::Appear {
+                    actor: (*id).into(),
+                    at: INSTALLER_AT[i],
+                    suitcase: false,
+                }));
+            }
+            out.push(Op::Stage(Stage::Pause(0.5)));
+        }
+        if top && matches!(step, CutsceneStep::Letterbox { on: false }) {
+            for (i, id) in installers.iter().enumerate() {
+                out.push(Op::Stage(Stage::WalkOff {
+                    actor: (*id).into(),
+                    to: vec2(INSTALLER_AT[i].x + 7.0 * TILE, INSTALLER_AT[i].y),
+                }));
+            }
+        }
+        out.push(Op::Step(step.clone()));
+        if is_text(step, "scene.franchise_moves_in.04") {
+            out.push(Op::Stage(Stage::TakeLamp {
+                actor: "sindelar".into(),
+            }));
+            out.push(Op::Stage(Stage::Pause(0.5)));
+            // the camera goes with him and the lamp to the door
+            out.push(camera(Focus::Actor("sindelar".into()), 1.7));
+        }
+        // the sign switches while the narration says so
+        if is_text(step, "scene.franchise_moves_in.05") {
+            out.push(Op::Stage(Stage::Pause(0.4)));
+            out.push(Op::Stage(Stage::Sold { on: true }));
+            out.push(Op::Stage(Stage::Pause(0.6)));
+        }
+    }
+    back_to_work(out, top)
+}
+
+/// Where the installers stand on the pavement beside the sign's post (feet, world px).
+pub const INSTALLER_AT: [Vec2; 2] = [vec2(19.6 * TILE, -1.72 * TILE), vec2(22.4 * TILE, -1.72 * TILE)];
 
 /// Where Lori sings on the platform, under the shelter (world px, feet).
 pub const SINGER_ON_PLATFORM: Vec2 = vec2(14.5 * TILE, -5.0 * TILE);

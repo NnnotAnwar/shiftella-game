@@ -37,8 +37,17 @@ fn on_duty(w: &World) -> impl Iterator<Item = &Staff> {
     w.staff.iter().filter(|s| s.on_duty())
 }
 
-/// The lamp that counts as "the light in the window": a `light` piece next to a window tile.
+/// The lamp that counts as "the light in the window": in the story, grandma Lida's lamp (gone
+/// once Šindelář took it, `sim::lamp`); else a `light` piece next to a window tile.
 pub(crate) fn window_light(w: &World, content: &Content) -> Option<u32> {
+    if w.mode == Mode::Story {
+        if let Some(uid) = w.story.lida_lamp {
+            return super::lamp::uid(w).filter(|u| *u == uid);
+        }
+        if super::lamp::moved_in(w) {
+            return None;
+        }
+    }
     let mut best: Option<u32> = None;
     for p in &w.furniture {
         let Some(def) = content.furniture_def(&p.def) else {
@@ -745,6 +754,7 @@ fn apply_one(w: &mut World, content: &Content, e: &Effect, ctx: &mut EffectCtx) 
                     event: ctx.event.clone(),
                 });
                 w.emit(SimEvent::Blackout { on: true });
+                super::lamp::on_power_cut(w, content);
             }
         }
         Effect::StationDown { tag, minutes } => w.mods.push(Modifier {
@@ -785,7 +795,11 @@ fn apply_one(w: &mut World, content: &Content, e: &Effect, ctx: &mut EffectCtx) 
         }
         Effect::SetVar(v, val) => {
             w.story.vars.insert(v.clone(), val.clone());
+            if v == "offer" && val == "accepted" {
+                super::lamp::on_signed(w);
+            }
         }
+        Effect::FranchiseMovesIn => super::lamp::move_in(w, content),
         Effect::AddCounter(c, n) => *w.story.counters.entry(c.clone()).or_insert(0) += n,
         Effect::GiveItem(i) => {
             if w.story.items.insert(i.clone()) {

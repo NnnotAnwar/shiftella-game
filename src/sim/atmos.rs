@@ -275,7 +275,9 @@ pub(crate) fn compute(w: &World, content: &Content) -> Coziness {
             if d.light_radius <= 0.0 || !d.has_tag("light") {
                 return None;
             }
-            let lit = (p.on || !night) && !(blackout && d.needs_power);
+            // in a power cut every lamp goes dark but grandma's (its battery)
+            let lit = (p.on || !night)
+                && !(blackout && (d.needs_power || !super::lamp::on_battery(w, p.uid)));
             lit.then(|| {
                 let fp = grid::footprint(d, p.x, p.y, p.rot);
                 let n = fp.len().max(1) as f32;

@@ -96,6 +96,7 @@ pub mod dawn;
 pub mod draw;
 mod equipment;
 pub mod faces;
+pub mod exterior;
 mod festive;
 mod furniture;
 mod handson;

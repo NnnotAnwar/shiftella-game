@@ -60,6 +60,12 @@ en Someone is working at it right now
 uk Хтось зараз цим користується
 ru Кто-то сейчас этим пользуется
 
+bux.in_use.fixed
+cs Lidina lampa zůstane tam, kam ji postavila
+en Lida's window lamp stays where she put it
+uk Лідина лампа лишається там, де вона її поставила
+ru Лидина лампа остаётся там, где она её поставила
+
 # --- cards ---
 
 bux.placed

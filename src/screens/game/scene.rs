@@ -480,7 +480,8 @@ impl WorldScene {
             _ => 1.0,
         };
         // Lida's lamp in the window: (top-left px, uid, lit 0..1). It has a battery — a power
-        // cut doesn't put it out; a scene may light it or put it out on its own.
+        // cut doesn't put it out (the sim agrees, `sim::lamp`); a scene may light it or put it
+        // out on its own.
         let window_lamp = world
             .window_light(content)
             .and_then(|uid| world.furniture_by_uid(uid))
@@ -502,6 +503,14 @@ impl WorldScene {
         let city_dark = cs
             .map_or(0.0, |p| p.scene.city_dark())
             .max(if world.city_dark() { 1.0 } else { 0.0 });
+        // the franchise's sign and screen need the grid: dark when the town is (the storm)
+        let sold_lit = sold && city_dark < 0.5;
+        // the window the promo screen fills: the lamp's, or the one it stood in
+        let promo_window = world
+            .window_lamp_spot()
+            .map(|(x, y)| vec2(x as f32, y as f32) * TILE)
+            .or(window_lamp.map(|w| w.0))
+            .and_then(|o| lamp_window(&self.glass, o));
         set_decor(vis.style);
         set_camera(cam);
         clear_background(pal::NIGHT_0);
@@ -523,7 +532,9 @@ impl WorldScene {
         draw_train(self.street, train_p, t);
         let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
         if sold {
-            draw_nonstop_sign(sign, t);
+            if sold_lit {
+                draw_nonstop_sign(sign, t);
+            }
         } else if city_dark < 0.5 {
             draw_holo_sign(sign, world.cafe_name(), t);
             draw_sign_season(sign, world.cafe_name(), &look, t);
@@ -538,14 +549,16 @@ impl WorldScene {
             weather.draw_window_rain(*g, t);
             draw_window_season(*g, &look, t);
         }
-        let lamp_window =
-            window_lamp.and_then(|(o, _, k)| lamp_window(&self.glass, o).map(|w| (w, k)));
-        if let Some((win, k)) = lamp_window {
-            if sold {
+        // (the window goes dark once Šindelář has the lamp in his arms)
+        let lamp_window = window_lamp
+            .filter(|_| !cs.is_some_and(|c| c.scene.window_lamp_gone))
+            .and_then(|(o, _, k)| lamp_window(&self.glass, o).map(|w| (w, k)));
+        if sold {
+            if let Some(win) = promo_window.filter(|_| sold_lit) {
                 draw_ad_screen(win, t);
-            } else {
-                draw_window_lamp_glass(win, k, t);
             }
+        } else if let Some((win, k)) = lamp_window {
+            draw_window_lamp_glass(win, k, t);
         }
         if vis.fairy
             && let Some(f) = &self.fairy
@@ -813,6 +826,25 @@ impl WorldScene {
                     };
                     q.push_custom(feet.y + 0.5, move || draw_suitcase(feet + vec2(side, 0.0)));
                 }
+                if a.carry_lamp {
+                    // grandma's lamp in his arms, upright and lit, its foot off the floor
+                    let feet = pose.feet;
+                    let (side, front) = match pose.facing {
+                        Facing::Left => (-20.0, 4.0),
+                        Facing::Right => (20.0, 4.0),
+                        Facing::Up => (10.0, -8.0),
+                        Facing::Down => (10.0, 8.0),
+                    };
+                    let origin = feet + vec2(side - 0.5 * TILE, front - 0.5 * TILE - 16.0);
+                    let st = FurnitureState {
+                        active: true,
+                        t,
+                        ..Default::default()
+                    };
+                    q.push_custom(feet.y + front + 0.6, move || {
+                        draw_furniture("floor_lamp", origin, (1, 1), &st)
+                    });
+                }
                 q.push_person(&a.look, *pose);
             }
         }
@@ -986,13 +1018,17 @@ impl WorldScene {
                     vec2(21.0 * TILE, self.street.y + self.street.h - 1.8 * TILE),
                     3.0 * TILE,
                     if sold { NONSTOP_CYAN } else { pal::INDIGO_GLOW },
-                    0.7 * if sold { 1.0 } else { town },
+                    0.7 * town,
                 )
                 .flicker(if sold { 0.0 } else { 0.1 }),
             );
         }
-        if let Some((win, k)) = lamp_window {
-            let k = if sold { 1.0 } else { k };
+        let spill = if sold {
+            promo_window.filter(|_| sold_lit).map(|w| (w, 1.0))
+        } else {
+            lamp_window
+        };
+        if let Some((win, k)) = spill {
             for l in window_spill_lights(win, self.street.y + self.street.h, !sold, k) {
                 lighting.add_light(l);
             }
@@ -1054,6 +1090,14 @@ impl WorldScene {
             for (a, pose) in p.actors.iter().zip(&actor_poses) {
                 if a.gone {
                     continue;
+                }
+                if a.carry_lamp {
+                    lighting.add_light(Light::new(
+                        pose.feet - vec2(0.0, 1.3 * TILE),
+                        2.4 * TILE,
+                        pal::AMBER,
+                        0.9,
+                    ));
                 }
                 if a.hand_light {
                     lighting.add_light(

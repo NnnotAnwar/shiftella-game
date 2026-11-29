@@ -170,7 +170,7 @@ Economy: `MoneyAtLeast/Below`, `ReputationAtLeast/Below` (0–100), `AllPayments
 Story: `Flag`, `NotFlag`, `VarIs(var, value)`, `CounterAtLeast/Below` (missing = 0), `NotesFoundAtLeast(n)`,
 `NoteFound`, `HasItem`, `ArcAtLeast(reg, n)`, `ArcsGoodAtLeast(n)`, `RegularPresent`, `ServedFastStreak{regular, minutes, visits}`,
 `SeatFreeStreak{regular, visits}`, `CleanStreak{regular, clean, visits}`, `ServedItem{regular, item}`, `TrustAtLeast(reg, n)`,
-`WindowLightOn` (the window lamp is on), `TrainNear(min)`. Café/crew: `HasFurnitureTag`, `FurnitureTagCount`, `HasFurniture(id)`, `MenuHas`,
+`WindowLightOn` (the window lamp is on — in the story grandma Lida's lamp, which runs on its own battery: a power cut doesn't put it out; `sim::lamp`), `TrainNear(min)`. Café/crew: `HasFurnitureTag`, `FurnitureTagCount`, `HasFurniture(id)`, `MenuHas`,
 `StaffWithTrait` / `StaffArchetype` (on shift), `StaffOnShiftAtLeast`, `StaffMoodBelow`, `StaffInspired{mood, skill}`,
 `RelationshipBelow/Above` (some on-shift pair — that pair is the event's "pair"), `QueueAtLeast`, `GuestsAtLeast`,
 `DirtAtLeast(0–1)`, `WearAtLeast(tag, 0–1)`, `Institution` (sandbox), `EventActive`, `EventHappenedTonight`,
@@ -183,7 +183,7 @@ Guests: `GuestRate{mul, minutes}`, `GuestRush{guest, count, within, patience_mul
 Staff: `StaffMood(±)` (all on shift), `TraitMood(trait, ±)`, `StaffSick` (random on-shift person out tonight),
 `StaffWalkout` (lowest mood leaves), `PairMood(±)` (the triggering pair), `Relationship{add, minutes}` (per hour while
 active; once if `None`), `WorkSpeed{job, mul, minutes}`, `SkillBoost{add, nights}` (best skill of the triggering person).
-Café: `Dirt(±)`, `DirtRate{mul, minutes}`, `PowerOutage{minutes: (min, max)}` (stations with power stop, `needs_power:false` items still sell),
+Café: `Dirt(±)`, `DirtRate{mul, minutes}`, `PowerOutage{minutes: (min, max)}` (stations with power stop, `needs_power:false` items still sell; every lamp goes dark but grandma's lamp in the window, and the first one with it lit plays `lamp_battery`),
 `StationDown{tag, minutes}` (`None` = until repaired), `StationSlow{tag, mul}` (until repaired), `MenuUnavailable{item, until}`,
 `LoseStock(0–1)`, `BlockTile`, `ClockStop{seconds}` (real seconds; freezes everything except `SeesUncanny` staff), `SetWeather`.
 Story: `SetFlag`, `ClearFlag`, `SetVar`, `AddCounter`, `GiveItem`, `TakeItem`, `FindNote` (marks found + shows card),
@@ -210,10 +210,12 @@ Control: `Maybe{chance, effects}`, `Later{minutes, effects}` (dropped at night e
 * Notes: `found_when` (empty = only via `FindNote` / `Beat::Note` / `ShowNote`) checked each game minute + at night end. The journal's last page lists all ten: a found one with its `.where` and text, an unfound one with its `.where` as a riddle (so every `where` should read as a hint of where/when to look).
 * `night_fallbacks: [NightFallback { night, needs, title?, hint? }]`: a night title / hint that announces a floating arc-stage scene names the stage's readiness in `needs`; when it fails, `title` / `hint` (keys, `story_ui.night.*`) replace `story.night.NN.*` (live on the day screen, recorded at 22:00 in `StoryState.night_texts` for the journal). Several per night: the first failing one wins. Keep `needs` in step with `regulars.ron`.
 * **The franchise (variant B):** `offer = pending` from night 17 (`franchise_visit`). Night 22 `franchise_decision`: "Sign now" (`accepted`, `Debt(-90000)`) / "Not yet" (stays `pending`). Classic, money short (a missed payment or under 15 000): `franchise_again` at the start of night 28, same choice. Still pending on night 30: `franchise_last` at **05:30** — after 3:33 and the letter, before the 06:00 payment — "Sign" (`accepted`, flag `signed_last_morning`) / "Keep the light" (`rejected`). A choice left unanswered never signs.
+* **The sale changes the café the next night** (0.3.3, `sim::lamp`): the night she signs it is still Café Nocturne with grandma's lamp. The save keeps the night (`StoryState.signed_night`; saves from before derive it: `signed_last_morning` → 30, `franchise_again` played → 28, else 22). The next night opens with `franchise_moves_in` (queued by the sim, `Manual`): Šindelář carries the lamp out to his office, the installers put up the NONSTOP 24 sign, the promo screen fills grandma's window; its `Apply(FranchiseMovesIn)` sets flag `franchise_moved_in`, removes the lamp (no refund, `StoryState.lamp_taken_at` keeps its window) — `World::sold_to_franchise` (the façade) follows that flag. Signed on the last morning, nothing changes before she leaves: the «Last Train» epilogue shows the installers and Šindelář through the train window.
+* **Grandma's lamp is fixed** (`sim::lamp`): build mode can't sell, move, turn or carry it off (`CommandError::Fixed`, `InUseReason::Fixed`, the tag "Lida's window lamp stays where she put it"); only its switch works. An old save keeps a moved lamp where it stands and gets a sold one back at grandma's spot (6,1), or the free spot under a window nearest to it, for nothing.
 * **Endings (exactly two)**, checked in `order` at the end of night 30 (or on a Classic closure): `last_train` (signed, or Classic payment failure) → otherwise `light` (fallback). Each plays its `cutscene` (trigger `Ending(id)`), which branches with `If` steps. `variants` (first match) name the outcome for the summary screen: last_train = `sold` / `farewell` (3 good arcs) / `closed`; light = `full` (3 good arcs and reputation ≥ 50) / `quiet`.
 * **The letter in both endings**, right before the last look out of the window: delivered → `Call("answer")`; otherwise `Call("letter_coda")` (burned → Mirek's echo; `with_mirek` → his coda; hidden / confessed / with_player / persuaded → Karolina's "Some letters never find the platform"; `bench` shows nothing more — `last_333_sold` showed it at 3:33). Karolina's last line follows var `karolina_way` (K2, `none` / `lida` / `own`; `none` = the plain line).
 * `ending_extra` "Answer" (letter delivered) is **not an ending**: both ending cutscenes `Call` the `answer` cutscene when it holds (signing on the last morning comes after 3:33, so it can play in «Last Train» too); show `ending.extra.answer.title` as an epilogue badge. Eight notes or more add Lida's postscript inside the scene (a reward, not a lock).
-* State: vars `letter` (hidden → confessed → with_player / with_mirek / burned / persuaded → delivered / delivered_by_mirek; after the sale `bench`: Mirek leaves it on the platform bench, shown in `last_333_sold`), `offer` (none/pending/accepted/rejected), `answer_333`, `karolina_way`; flag `signed_last_morning`; counters `missed_payments`, `payments_made`, `cat_fed_nights`, `coins_collected`, `filip_kicked_out`. The sim owns `payments_made`/`missed_payments` bookkeeping.
+* State: vars `letter` (hidden → confessed → with_player / with_mirek / burned / persuaded → delivered / delivered_by_mirek; after the sale `bench`: Mirek leaves it on the platform bench, shown in `last_333_sold`), `offer` (none/pending/accepted/rejected), `answer_333`, `karolina_way`; flags `signed_last_morning`, `franchise_moved_in`; counters `missed_payments`, `payments_made`, `cat_fed_nights`, `coins_collected`, `filip_kicked_out`. The sim owns `payments_made`/`missed_payments` bookkeeping.
 
 ## 6. Cutscenes
 
@@ -248,9 +250,16 @@ whoever spoke before) and back; an on-stage speaker outside the shot gets framed
 Visual stage directions some scenes get on top of their data live in `cutscene::staging` (by step kind / text key): the
 opening's lamp in the window lighting alone, the storm's dark town with one lit window, the 3:33 train stopping and the
 stranger coming in through the door, boarding a stopping train after `ActorExit` to the platform, the endings' lamps
-going out (the window lamp last), «Light in the Window»'s next evening, the last morning's sign rewriting itself, and
-Karolina walking back to work after a scene in the middle of the night.
-Actors/speakers: regular ids, staff archetype ids, cast ids (`player`, `grandma`, `bot`, `announcer`, `sindelar`, `landlord`, `jana`), or guest archetype ids (extras).
+going out (the window lamp last), Šindelář carrying the lamp out (`franchise_moves_in`: `TakeLamp`, the installers at
+the sign, the sign switching), and Karolina walking back to work after a scene in the middle of the night.
+The endings' epilogues cut to the café **seen from outside** (`Stage::Exterior`, drawn by `render::exterior` instead
+of the café, 0.3.3): «Light in the Window» after its fade (`ending_light.24`–`.26`) — the next evening from the
+platform across the tracks, a train gliding out of the way, the café at work (Karolina taking an order at the window
+table, grandma's lamp lit; a full or a quiet café as the ending's variant); «Last Train» from `ending_last_train.17`
+on — through the 06:12's window the café slides past: signed on the last morning the installers swap the sign and
+Šindelář carries the lamp to the van (`.27`), sold earlier NONSTOP 24 with no lamp (`.28`), closed and dark with a
+note on the door (`.29`), then the fog (`.30`).
+Actors/speakers: regular ids, staff archetype ids, cast ids (`player`, `grandma`, `bot`, `announcer`, `sindelar`, `landlord`, `jana`, `installer`, `installer_2`), or guest archetype ids (extras).
 Skipping (`skippable: true`) jumps to the end but still applies every `Apply` step and runs `ShowNote`; a skipped `Choice` is not answered
 (scenes whose choices matter are `skippable: false`). If an actor a scene enters is already in the café (a regular on their
 visit), reuse that actor instead of spawning a second one.
