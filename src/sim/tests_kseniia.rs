@@ -141,10 +141,7 @@ fn she_comes_on_her_nights_only_with_a_talk_each_visit() {
     }
     assert_eq!(night_of(&log, "anwar_talk_9"), Some(9));
     assert_eq!(night_of(&log, "anwar_talk_24"), Some(24));
-    assert!(
-        log.iter()
-            .all(|(n, id)| !id.starts_with("kseniia") || [3, 15, 20].contains(n))
-    );
+    assert!(log.iter().all(|(n, id)| !id.starts_with("kseniia") || [3, 15, 20].contains(n)));
     assert_eq!(w.ending(), Some("light"));
 }
 
@@ -157,11 +154,7 @@ fn the_night_15_choice_sets_the_var_once() {
     skip_to_night(&mut w, &c, 20);
     let g = until_present(&mut w, &c, ID);
     assert_eq!(w.talk_available(&c, g).as_deref(), Some("kseniia_talk_20"));
-    assert!(
-        visible(&w, &c, "kseniia_talk_20")
-            .iter()
-            .any(|k| k == "scene.kseniia_talk_20.01")
-    );
+    assert!(visible(&w, &c, "kseniia_talk_20").iter().any(|k| k == "scene.kseniia_talk_20.01"));
     w.apply(&c, Command::Talk { guest: g }).expect("talk 20");
     finish(&mut w, &c, vec![]);
     assert_eq!(w.talk_available(&c, g), None);
@@ -214,10 +207,7 @@ fn night_20_and_anwars_night_24_follow_the_var() {
         let egg = value == Some("answered");
         let anwar = visible(&w, &c, "anwar_talk_24");
         assert_eq!(has(&anwar, EGG), egg, "{value:?}: {anwar:?}");
-        assert!(
-            has(&anwar, "scene.anwar_talk_24.06"),
-            "the rest of his talk stays"
-        );
+        assert!(has(&anwar, "scene.anwar_talk_24.06"), "the rest of his talk stays");
         assert_eq!(w.eval_conditions(&c, &egg_line), egg, "{value:?}: ambient");
     }
 }
@@ -259,10 +249,7 @@ fn she_is_gone_before_the_back_step_call_on_night_3() {
         match w.playing_cutscene() {
             Some("karolina_backstep") => {
                 seen = true;
-                assert!(
-                    guest_of(&w, ID).is_none(),
-                    "Kseniia still in the café at 04:20"
-                );
+                assert!(guest_of(&w, ID).is_none(), "Kseniia still in the café at 04:20");
                 assert!(!w.story().queue.iter().any(|q| q.starts_with("kseniia")));
                 break;
             }
@@ -478,6 +465,7 @@ fn her_texts_exist_in_four_languages() {
     assert_eq!(name(Lang::Ru), "Ксения");
 }
 
+
 /// Without her the same attentive story ends the same way: the same ending and variant, the
 /// same arcs ended well (she only adds a guest's ordinary order on three nights).
 #[test]
@@ -502,3 +490,4 @@ fn the_story_ends_the_same_without_her() {
     };
     assert_eq!(arcs(&with), arcs(&without));
 }
+

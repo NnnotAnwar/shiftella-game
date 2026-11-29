@@ -1441,6 +1441,12 @@ impl CutscenePlayer {
     fn begin_stage(&mut self, stage: Stage) {
         match stage {
             Stage::CafeDark => self.scene.set_lights(false),
+            // a train already standing at the platform stays (no second arrival)
+            Stage::TrainArrive
+                if self
+                    .train
+                    .as_ref()
+                    .is_some_and(|t| t.phase == TrainPhase::Stopped) => {}
             Stage::TrainArrive => {
                 self.train = Some(TrainAnim {
                     phase: TrainPhase::Arriving,

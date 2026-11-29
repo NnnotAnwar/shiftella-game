@@ -229,14 +229,27 @@ Triggers: `NightStart(n)` (before the night), `NightEnd(n)` (after 06:00, before
 Steps run in order; dialogue steps wait for a click, `Camera`/`Music`/`Sfx`/`Letterbox` don't block:
 `Narration{text_key}` (no speaker) · `Line{speaker, expression, text_key}` (portrait + name; `Expression` Neutral/Smile/Sad/Surprised/Thinking/Laugh/Tired) ·
 `Choice{options: [ChoiceOption{label_key, effects, set_flag, conditions, locked_hint?, hidden_when_locked}]}` (blocking inside the scene; an option whose conditions fail stays on screen **greyed out with a one-line reason** and can't be picked — by mouse, number key, ↑/↓ or Enter; the reason is `locked_hint`, else `<label_key>.locked` if that key exists, else derived from the first failing condition kind (`story_ui.locked.furniture` "Needs in the café: Armchair, Floor lamp", `.trait`, `.staff`, `.money`, `.trust`, `.item`, `.menu`, `.furniture_any`), else `story_ui.locked.generic`; `hidden_when_locked: true` keeps the old behaviour — the option is hidden — for alternatives that exclude each other rather than content to unlock, e.g. two variants of one line depending on the sale; a choice with no open option is skipped) ·
-`Camera{focus: Tile(x,y) | Spot(name) | Actor(id) | Overview, zoom}` · `ActorEnter{actor, to_tile}` (appears at the door, walks) · `ActorMove` · `ActorExit` (walks there, disappears) ·
+`Camera{focus: Tile(x,y) | Spot(name) | Actor(id) | Overview, zoom}` · `ActorEnter{actor, to_tile}` (appears at the door, walks) · `ActorMove` · `ActorAt` (already there when the shot opens: one in the café walks over, one who isn't fades in on the spot, sitting if it's a seat) · `ActorExit` (walks there, disappears) ·
 `Wait{seconds}` · `Fade{to_black, seconds}` · `Music{track: Option}` (`MUSIC_TRACKS`; `None` fades out) · `Sfx{id}` (`SFX_IDS`) · `TrainPass` · `Letterbox{on}` ·
 `ShowNote{note_id}` (also marks it found) · `If{conditions, then, otherwise}` · `Call{cutscene}` · `Apply{effects}`.
 `Place`/`Focus` spots are named tiles on the default café map (`cutscenes.ron` → `spots`); move them if the map changes.
-Over the live café (the player's own furniture) an actor sent to a spot stands there only if it's free floor; a spot on
-a free seat sits them down; a spot on a table / the counter / somebody else sends them to the nearest free seat close
-by (sitting, facing its table), else to the nearest free floor tile. Karolina (`player`) and the crew never sit. A
-regular already sitting within two tiles of the spot keeps their seat (0.2.7).
+Over the live café the game moves the spots that name a piece to the player's own piece (`screens::game::scene_spots`,
+0.3.1): `window_lamp` (grandma's lamp in the window — "the light"), `window_spot` (the floor in front of it),
+`outside_window` / `facade` (that window from the street), `window_table` / `window_chair` (kept while grandma's table
+stands, else the table by the lamp), `register` / `bar` (behind it) / `bar_front` / `bar_stool`, `quiet_corner` (an
+armchair), `stage` (beside the jukebox), `photo`, `corner_table`; `sign` is the café's sign out front.
+An actor sent to a spot stands there only if it's free floor; a spot on a free seat sits them down; a spot on a table /
+the counter sends them to a free seat **at it**, else the free floor beside it (facing it — never the next table); a
+seat or floor somebody holds sends them to the nearest free seat close by, else the nearest free floor tile. Karolina
+(`player`, the sim's owner — her live copy is hidden while a scene plays her) and the crew never sit. A regular already
+sitting within two tiles of the spot keeps their seat (0.2.7). A `Line` turns the speaker to Karolina (her own line to
+whoever spoke before) and back; an on-stage speaker outside the shot gets framed. A scene's own `SetVar` / `SetFlag` /
+`GiveItem` is seen by its later `If`s.
+Visual stage directions some scenes get on top of their data live in `cutscene::staging` (by step kind / text key): the
+opening's lamp in the window lighting alone, the storm's dark town with one lit window, the 3:33 train stopping and the
+stranger coming in through the door, boarding a stopping train after `ActorExit` to the platform, the endings' lamps
+going out (the window lamp last), «Light in the Window»'s next evening, the last morning's sign rewriting itself, and
+Karolina walking back to work after a scene in the middle of the night.
 Actors/speakers: regular ids, staff archetype ids, cast ids (`player`, `grandma`, `bot`, `announcer`, `sindelar`, `landlord`, `jana`), or guest archetype ids (extras).
 Skipping (`skippable: true`) jumps to the end but still applies every `Apply` step and runs `ShowNote`; a skipped `Choice` is not answered
 (scenes whose choices matter are `skippable: false`). If an actor a scene enters is already in the café (a regular on their

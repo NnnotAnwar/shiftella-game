@@ -4,8 +4,8 @@
 //! checklist items, put records on. She walks there herself (×1.4 staff speed) and works at a
 //! skill-independent speed.
 
-use super::claims::Work;
 use super::grid;
+use super::claims::Work;
 use super::guests;
 use super::hands::*;
 use super::orders;
@@ -200,9 +200,9 @@ fn claim_act(w: &mut World, content: &Content, act: PlayerAct) -> Result<PlayerA
             };
             return match pick {
                 Some(t) => Ok(PlayerAct::Mop { tile: t }),
-                None if spots.iter().any(|t| {
-                    super::claims::holder(w, &Work::Blot(*t)).is_some_and(|h| h != me)
-                }) =>
+                None if spots
+                    .iter()
+                    .any(|t| super::claims::holder(w, &Work::Blot(*t)).is_some_and(|h| h != me)) =>
                 {
                     Err(CommandError::InUse)
                 }
@@ -1368,7 +1368,9 @@ fn act_target_alive(w: &World, a: &PlayerAct) -> bool {
         PlayerAct::Use { uid, .. } => piece(*uid),
         // a blot already gone (the trash run, a wipe-down) is not walked to for nothing
         PlayerAct::Mop { tile } => w.dirt_spots().contains(tile),
-        PlayerAct::Checklist { .. } | PlayerAct::GoTo { .. } | PlayerAct::PlayRecord { .. } => true,
+        PlayerAct::Checklist { .. } | PlayerAct::GoTo { .. } | PlayerAct::PlayRecord { .. } => {
+            true
+        }
     }
 }
 

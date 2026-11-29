@@ -467,6 +467,106 @@ pub const OPENERS: &[Opener] = &[
     // ── endings & credits ──
     o(END, "Ending · the light", "ending_light", &[]),
     o(END, "Ending · the last train", "ending_last_train", &[]),
+    // 0.3.1: the window lamp ("the light") and the sale's façade, beat by beat
+    o(
+        END,
+        "Opening · grandma's lamp in the window",
+        "opening",
+        &[("SHIFTELLA_BEAT", "scene.opening.15")],
+    ),
+    o(
+        END,
+        "Storm · one lit window",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "act4_storm"),
+            ("SHIFTELLA_NIGHT", "25"),
+            ("SHIFTELLA_TIME", "22:00"),
+            ("SHIFTELLA_BEAT", "scene.act4_storm.03"),
+        ],
+    ),
+    o(
+        END,
+        "Light · the window from the street (night 30)",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "ending_light"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "06:20"),
+            ("SHIFTELLA_BEAT", "scene.ending_light.15"),
+        ],
+    ),
+    o(
+        END,
+        "Light · the next evening (epilogue)",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "ending_light"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "06:20"),
+            ("SHIFTELLA_BEAT", "scene.ending_light.17+9"),
+        ],
+    ),
+    o(
+        END,
+        "Light · over a rearranged café",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "ending_light"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "06:20"),
+            ("SHIFTELLA_REARRANGE", "1"),
+            ("SHIFTELLA_VAR", "letter=delivered_by_mirek"),
+            ("SHIFTELLA_BEAT", "scene.answer.03"),
+        ],
+    ),
+    o(
+        END,
+        "3:33 after the sale (NONSTOP 24 screen)",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "last_333_sold"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "03:30"),
+            ("SHIFTELLA_VAR", "offer=accepted,letter=bench"),
+            ("SHIFTELLA_BEAT", "scene.last_333_sold.02"),
+        ],
+    ),
+    o(
+        END,
+        "Last train · signed this morning (the sign rewrites)",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "ending_last_train"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "06:20"),
+            ("SHIFTELLA_VAR", "offer=accepted"),
+            ("SHIFTELLA_FLAGS", "signed_last_morning"),
+            ("SHIFTELLA_BEAT", "scene.ending_last_train.21"),
+        ],
+    ),
+    o(
+        END,
+        "Last 3:33 · the letter placed",
+        "cutscene_choice",
+        &[
+            ("SHIFTELLA_CUTSCENE", "last_333"),
+            ("SHIFTELLA_NIGHT", "30"),
+            ("SHIFTELLA_TIME", "03:30"),
+            ("SHIFTELLA_VAR", "letter=with_player"),
+            ("SHIFTELLA_PICKS", "0"),
+            ("SHIFTELLA_BEAT", "scene.last_333.10"),
+        ],
+    ),
+    o(
+        NIGHT,
+        "Night after the sale (NONSTOP 24 outside)",
+        "night",
+        &[
+            ("SHIFTELLA_NIGHT", "26"),
+            ("SHIFTELLA_VAR", "offer=accepted"),
+        ],
+    ),
     o(END, "Credits", "credits", &[]),
     // ── sandbox ──
     o(SANDBOX, "Sandbox night", "sandbox", &[]),

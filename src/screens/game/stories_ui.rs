@@ -594,7 +594,7 @@ fn storm_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let top = g
         .anchors
         .iter()
-        .filter(|a| matches!(a.0, "hud.backstep"))
+        .filter(|a| matches!(a.0, "hud.backstep" | "hud.window_lamp"))
         .map(|a| a.1.bottom())
         .fold(12.0 + 64.0 + 6.0 + size.y, f32::max)
         + 6.0;

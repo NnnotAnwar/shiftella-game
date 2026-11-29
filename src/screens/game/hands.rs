@@ -639,12 +639,7 @@ impl GameScreen {
         else {
             return;
         };
-        self.toast_key(
-            ToastKind::Info,
-            Icon::Info,
-            "ui.hands.taken",
-            &[("name", name)],
-        );
+        self.toast_key(ToastKind::Info, Icon::Info, "ui.hands.taken", &[("name", name)]);
     }
 
     fn queue(&mut self, content: &Content, act: PlayerAct, front: bool) -> bool {

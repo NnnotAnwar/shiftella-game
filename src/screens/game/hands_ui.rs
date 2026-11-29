@@ -312,8 +312,10 @@ fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // the column under the meter (camera, "step out", the storm card) when it reaches
         // the rail's height
         for a in g.anchors.iter().filter(|a| {
-            matches!(a.0, "hud.camera" | "hud.backstep" | "hud.storm")
-                && a.1.y < rr.bottom()
+            matches!(
+                a.0,
+                "hud.camera" | "hud.backstep" | "hud.storm" | "hud.window_lamp"
+            ) && a.1.y < rr.bottom()
                 && a.1.bottom() > rr.y
         }) {
             left = left.max(a.1.right() + 8.0);

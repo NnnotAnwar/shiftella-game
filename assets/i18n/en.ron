@@ -1486,7 +1486,7 @@
     "moment.m_blackout_candles.title": "The lights went out",
     "moment.m_bulb_flicker.opt.spare_bulb": "Grandma's spare bulb",
     "moment.m_bulb_flicker.result.spare_bulb": "There's a box of spares in the drawer, labelled in her hand. She kept spares for sixty years.",
-    "moment.m_bulb_flicker.text": "The light in the window stutters once, twice.",
+    "moment.m_bulb_flicker.text": "Grandma's lamp in the window stutters once, twice.",
     "moment.m_bulb_flicker.title": "The window lamp flickers",
     "moment.m_busker.opt.ask_in": "Ask them in to play",
     "moment.m_busker.opt.coin": "A coin in the case",

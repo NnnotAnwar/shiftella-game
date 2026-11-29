@@ -71,10 +71,12 @@ pub(crate) fn of_task(t: &Task) -> Vec<Work> {
 pub(crate) fn of_act(a: &PlayerAct, carrying: bool) -> Vec<Work> {
     match a {
         PlayerAct::TakeOrder { party } => vec![Work::Order(*party)],
-        PlayerAct::Brew { item, extra } | PlayerAct::Serve { item, extra } => std::iter::once(item)
-            .chain(extra)
-            .map(|i| Work::Item(*i))
-            .collect(),
+        PlayerAct::Brew { item, extra } | PlayerAct::Serve { item, extra } => {
+            std::iter::once(item)
+                .chain(extra)
+                .map(|i| Work::Item(*i))
+                .collect()
+        }
         PlayerAct::ClearTable { table } if !carrying => {
             vec![Work::Table(*table), Work::Tip(*table)]
         }

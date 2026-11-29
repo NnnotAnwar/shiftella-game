@@ -290,25 +290,25 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             );
             pill(ui, top, foot, Icon::Sparkle, &text, t.amber, bg);
         }
-        // grandma's lamp in the window — "the light" of the story — wears its name, and its
-        // story on hover
-        if g.world.mode() == sim::Mode::Story
-            && let Some(p) = g
-                .world
-                .window_light(content)
-                .and_then(|uid| g.world.furniture_by_uid(uid))
-        {
-            let top = to_ui(
-                g,
-                ui,
-                vec2((p.x as f32 + 0.5) * TILE, (p.y as f32 - 0.55) * TILE),
-            );
-            let foot = to_ui(g, ui, vec2(0.0, (p.y as f32 + 1.0) * TILE)).y;
-            let name = loc.tr_owned("lamp.window.name");
-            let r = pill(ui, top, foot, Icon::Heart, &name, t.amber, bg);
-            let resp = ui.interact(ui.id("build_window_lamp"), r);
-            ui.tooltip(&resp, loc.tr("lamp.window.desc"));
-        }
+    }
+    // grandma's lamp in the window — "the light" of the story — wears its name, and its
+    // story on hover
+    if g.world.mode() == sim::Mode::Story
+        && let Some(p) = g
+            .world
+            .window_light(content)
+            .and_then(|uid| g.world.furniture_by_uid(uid))
+    {
+        let top = to_ui(
+            g,
+            ui,
+            vec2((p.x as f32 + 0.5) * TILE, (p.y as f32 - 0.55) * TILE),
+        );
+        let foot = to_ui(g, ui, vec2(0.0, (p.y as f32 + 1.0) * TILE)).y;
+        let name = loc.tr_owned("lamp.window.name");
+        let r = pill(ui, top, foot, Icon::Heart, &name, t.amber, bg);
+        let resp = ui.interact(ui.id("build_window_lamp"), r);
+        ui.tooltip(&resp, loc.tr("lamp.window.desc"));
     }
     if st.holding() && st.ghost_on && !st.preview.key.is_empty() {
         let tile = if let Some(m) = st.preview.moves.first() {

@@ -1486,7 +1486,7 @@
     "moment.m_blackout_candles.title": "Згасло світло",
     "moment.m_bulb_flicker.opt.spare_bulb": "Бабусина запасна лампочка",
     "moment.m_bulb_flicker.result.spare_bulb": "У шухляді — коробка запасних, підписана її рукою. Вона тримала запасні шістдесят років.",
-    "moment.m_bulb_flicker.text": "Світло у вікні затинається раз, другий.",
+    "moment.m_bulb_flicker.text": "Бабусина лампа у вікні затинається раз, другий.",
     "moment.m_bulb_flicker.title": "Лампа у вікні блимає",
     "moment.m_busker.opt.ask_in": "Запросити зіграти всередині",
     "moment.m_busker.opt.coin": "Монету у футляр",

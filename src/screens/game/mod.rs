@@ -1843,6 +1843,7 @@ impl GameScreen {
                 if self.panel != Some(Panel::Crew) {
                     walk_home::backstep_chip(self, ui, cx);
                     photo_mode::button(self, ui, cx);
+                    hud::lamp_chip(self, ui, cx);
                 }
                 stories_ui::draw(self, ui, cx);
             }

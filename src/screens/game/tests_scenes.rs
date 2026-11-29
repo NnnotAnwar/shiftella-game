@@ -209,6 +209,7 @@ fn play_checked(
     let door_px = vec2(door.0 as f32 + 0.5, door.1 as f32 + 0.62) * t;
     let indoor_h = (grid.height - 2) as f32 * t;
     let mut prev: std::collections::HashMap<String, (Vec2, bool)> = Default::default();
+    let mut train: Option<f32> = None;
     let (mut checked, mut guard, mut answered) = (0, 0, 0);
     let ctx = |what: &str| format!("{id} ({what}, picks {picks:?})");
     while g.player.is_playing() && guard < 6000 {
@@ -217,6 +218,12 @@ fn play_checked(
             .fast_forward_with(loc, 0.25, picks.get(answered..).unwrap_or(&[]));
         answered += g.player.outcome().choices.len() - before;
         guard += 1;
+        // a train never jumps back (a standing train arriving a second time)
+        let tr = g.player.train_progress();
+        if let (Some(a), Some(b)) = (train, tr) {
+            assert!(b >= a - 0.01, "{}: the train jumped back", ctx("train"));
+        }
+        train = tr;
         let mut now: std::collections::HashMap<String, (Vec2, bool)> = Default::default();
         for a in g.player.actors.iter().filter(|a| !a.gone && a.alpha > 0.05) {
             let feet = a.pose(0.0).feet;
@@ -393,4 +400,128 @@ fn the_endings_keep_everybody_on_the_floor_and_leave_by_the_door() {
         checked += play_checked(&mut g, &c, &loc, "ending_last_train", &[]);
     }
     assert!(checked > 2000, "actors were checked ({checked})");
+}
+
+/// The scenes' spots follow the player's own café: grandma's lamp moved to the middle window
+/// takes the window spots with it (Karolina switches the lamp that is there), the sold window
+/// table hands its role to the table by the lamp.
+#[test]
+fn scene_spots_follow_a_rearranged_cafe() {
+    let c = content();
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    let spots = |g: &GameScreen| -> std::collections::HashMap<String, (i32, i32)> {
+        super::scene_spots::live_spots(&g.world, &c)
+            .into_iter()
+            .collect()
+    };
+    // grandma's café: the tiles of cutscenes.ron
+    let s = spots(&g);
+    for k in [
+        "window_lamp",
+        "window_table",
+        "window_chair",
+        "bar",
+        "bar_front",
+        "bar_stool",
+    ] {
+        assert_eq!(
+            s.get(k),
+            c.cutscenes.spots.get(k),
+            "{k} on grandma's layout"
+        );
+    }
+    assert!(super::scene_spots::rearrange(&mut g.world, &c) >= 2);
+    let s = spots(&g);
+    let lamp = s["window_lamp"];
+    let uid = g.world.window_light(&c).expect("a window lamp");
+    let p = g.world.furniture_by_uid(uid).expect("placed");
+    assert_eq!(lamp, (p.x, p.y), "the lamp that is there");
+    assert_ne!(lamp, c.cutscenes.spots["window_lamp"], "it moved");
+    let at = s["window_spot"];
+    assert_eq!(
+        (at.0 - lamp.0).abs() + (at.1 - lamp.1).abs(),
+        1,
+        "in front of it"
+    );
+    assert!(g.world.grid().walkable(at.0, at.1) && !g.world.grid().is_seat(at.0, at.1));
+    let table = s["window_table"];
+    assert_ne!(
+        table, c.cutscenes.spots["window_table"],
+        "the sold table's role moved"
+    );
+    let chair = s["window_chair"];
+    assert_eq!(
+        (chair.0 - table.0).abs() + (chair.1 - table.1).abs(),
+        1,
+        "a chair at it"
+    );
+    assert_eq!(s["facade"].0, lamp.0 - 1, "the street sees that window");
+}
+
+/// The façade follows the offer: the franchise's sign once it was accepted — also after a
+/// save and a load — never in the sandbox; the storm's dark town only on its night.
+#[test]
+fn the_facade_follows_the_offer_across_save_and_load() {
+    let c = content();
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    assert!(!g.world.sold_to_franchise());
+    g.world.debug_set_var("offer", "pending");
+    assert!(!g.world.sold_to_franchise());
+    g.world.debug_set_var("offer", "accepted");
+    assert!(g.world.sold_to_franchise());
+    let text = g.world.save_to_string().expect("saves");
+    let back = World::load_from_str(&text).expect("loads");
+    assert!(
+        back.sold_to_franchise(),
+        "a loaded save still shows NONSTOP 24"
+    );
+    g.world.debug_set_var("offer", "rejected");
+    let text = g.world.save_to_string().expect("saves");
+    assert!(
+        !World::load_from_str(&text)
+            .expect("loads")
+            .sold_to_franchise()
+    );
+    assert!(!g.world.city_dark(), "the town is lit on an ordinary night");
+}
+
+/// The lamp's name, story and chip exist in all four languages (cs/en/uk/ru), and the
+/// story's first mentions of "the light" name the lamp in the window.
+#[test]
+fn the_window_lamp_has_its_name_in_every_language() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let i = load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+    for lang in crate::i18n::Lang::ALL {
+        let loc = Locale::new(&i, lang);
+        for key in [
+            "lamp.window.name",
+            "lamp.window.desc",
+            "lamp.window.chip",
+            "lamp.window.on",
+            "lamp.window.off",
+            "lamp.window.chip_tip",
+            "lamp.window.chip_click",
+            "scene.opening.15",
+        ] {
+            assert!(
+                i.has(lang, key),
+                "{key} in {lang:?} itself (no English fallback)"
+            );
+            assert!(!loc.tr(key).trim().is_empty(), "{key} in {lang:?}");
+        }
+    }
+    let en = Locale::new(&i, crate::i18n::Lang::En);
+    for key in [
+        "scene.opening.10",
+        "scene.opening.14",
+        "scene.act4_storm.03",
+        "app.checklist.light_window",
+        "story.night.30.hint",
+    ] {
+        assert!(
+            en.tr(key).to_lowercase().contains("lamp"),
+            "{key} names the lamp: {}",
+            en.tr(key)
+        );
+    }
 }

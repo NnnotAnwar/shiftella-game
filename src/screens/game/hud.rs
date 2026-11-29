@@ -24,7 +24,6 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     clock_card(g, ui, cx);
     doors_chip(g, ui, cx);
     mood_chip(g, ui, cx);
-    lamp_chip(g, ui, cx);
     // the side cards first: the ticker takes the room between them
     resources(g, ui, cx);
     ticker(g, ui, cx);
@@ -258,8 +257,9 @@ fn doors_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 /// Grandma's lamp in the window — "the light" of the story: a small chip in the story's
 /// nights, "Window lamp · on/off" with a tiny lamp that glows when it is lit. The tooltip
 /// names it and tells its story; a click shows the lamp (0.3.1: "which light is the game
-/// talking about?"). Beside the mood / doors chips.
-fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+/// talking about?"). In the column under the atmosphere meter, beside the camera and
+/// "Step out back" (the ticket rail keeps clear of it).
+pub fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let w = &g.world;
     let content = cx.content;
     let night = w.phase() == sim::Phase::Night || w.in_prep();
@@ -295,13 +295,18 @@ fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         ui.fonts.measure(&state, &st2),
     );
     let size = crate::ui::handson::ATMO_SIZE;
+    let row = g
+        .anchors
+        .iter()
+        .find(|a| a.0 == "hud.atmosphere")
+        .map_or(12.0 + 64.0 + 6.0 + size.y + 6.0, |a| a.1.bottom() + 6.0);
     let x = g
         .anchors
         .iter()
-        .filter(|a| a.0 == "hud.open_doors" || a.0 == "hud.mood")
+        .filter(|a| matches!(a.0, "hud.camera" | "hud.backstep") && (a.1.y - row).abs() < 8.0)
         .map(|a| a.1.right() + 6.0)
-        .fold(12.0 + size.x + 8.0, f32::max);
-    let r = Rect::new(x, 12.0 + 64.0 + 6.0, 30.0 + lw + 6.0 + sw + 12.0, size.y);
+        .fold(12.0, f32::max);
+    let r = Rect::new(x, row, 30.0 + lw + 6.0 + sw + 12.0, 30.0);
     g.anchors.push(("hud.window_lamp", r));
     ui.glass(r, &Glass::hud().radius(8.0));
     // a tiny floor lamp: shade, pole, foot — glowing when lit

@@ -596,6 +596,8 @@ impl SceneBuilder<'_> {
                     Some(minute.unwrap_or(150))
                 };
                 let mut g = story_at(n, m, &self.i18n, lang);
+                // (`SHIFTELLA_VAR=offer=accepted`: a night after the sale, NONSTOP 24 outside)
+                story_vars_from_env(&mut g);
                 g.panel = match name {
                     "crew" => Some(game::Panel::Crew),
                     "app" => Some(game::Panel::App),

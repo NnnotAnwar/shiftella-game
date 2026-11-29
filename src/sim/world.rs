@@ -2216,6 +2216,7 @@ impl World {
     /// the town are dark, only the café's window is lit (visual only).
     pub fn city_dark(&self) -> bool {
         self.mode == Mode::Story
+            && self.phase == Phase::Night
             && self
                 .narrator
                 .fired_tonight

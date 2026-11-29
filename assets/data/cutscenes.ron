@@ -13,7 +13,7 @@
         // Over a rearranged café the game moves these to the café's own pieces
         // (screens::game::scene_spots).
         "window_lamp": (6, 1), "window_spot": (6, 2), "facade": (5, -1), "bar_stool": (19, 9),
-        "photo": (13, 1), "sign": (21, -1),
+        "photo": (13, 1), "sign": (21, -3),
     },
     cast: [
         (id: "player", look: (body: "average", hair: ["short"], hair_colors: ["#3B2A20"], outfit: "raincoat", outfit_colors: ["#4F46E5"], accessories: ["suitcase"])),

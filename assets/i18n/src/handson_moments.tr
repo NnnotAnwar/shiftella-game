@@ -822,10 +822,10 @@ uk Лампа у вікні блимає
 ru Лампа в окне мигает
 
 moment.m_bulb_flicker.text
-cs Světlo v okně škytne jednou, dvakrát.
-en The light in the window stutters once, twice.
-uk Світло у вікні затинається раз, другий.
-ru Свет в окне запинается раз, другой.
+cs Babiččina lampa v okně škytne jednou, dvakrát.
+en Grandma's lamp in the window stutters once, twice.
+uk Бабусина лампа у вікні затинається раз, другий.
+ru Бабушкина лампа в окне запинается раз, другой.
 
 moment.m_bulb_flicker.opt.spare_bulb
 cs Babiččina náhradní žárovka
