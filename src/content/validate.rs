@@ -765,6 +765,7 @@ pub(super) fn validate(c: &Content, i18n: &I18n) -> Vec<String> {
             },
             CutsceneStep::ActorEnter { actor, to_tile }
             | CutsceneStep::ActorMove { actor, to_tile }
+            | CutsceneStep::ActorAt { actor, to_tile }
             | CutsceneStep::ActorExit { actor, to_tile } => {
                 if !actor_ok(actor) {
                     out.push(format!("{ctx}: unknown actor `{actor}`"));

@@ -146,8 +146,9 @@ pub use moments::{
     marker_radius, moment_marker_light, table_candle_anchor,
 };
 pub use outside::{
-    Weather, draw_holo_sign, draw_outside, draw_train, outside_lights, world_text, world_text_rot,
-    world_text_width,
+    NONSTOP_CYAN, NONSTOP_WHITE, Weather, draw_ad_screen, draw_holo_sign, draw_nonstop_sign,
+    draw_outside, draw_train, draw_window_lamp_glass, lamp_window, outside_lights,
+    window_spill_lights, world_text, world_text_rot, world_text_width,
 };
 pub use person::{
     draw_actor_highlight, draw_cup, draw_emote, draw_emote_ex, draw_laptop, draw_paper_cup,

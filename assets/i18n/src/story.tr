@@ -379,10 +379,10 @@ uk Останній поїзд
 ru Последний поезд
 
 story.night.30.hint
-cs Poslední noc. 30 000 Kč v šest. Ve 3:33 ať okno svítí.
-en The last night. 30,000 CZK at six. At 3:33, keep the window lit.
-uk Остання ніч. 30 000 Kč о шостій. О 3:33 хай вікно світиться.
-ru Последняя ночь. 30 000 Kč в шесть. В 3:33 пусть окно светится.
+cs Poslední noc. 30 000 Kč v šest. Ve 3:33 ať lampa v okně svítí.
+en The last night. 30,000 CZK at six. At 3:33, keep the lamp in the window lit.
+uk Остання ніч. 30 000 Kč о шостій. О 3:33 хай лампа у вікні світиться.
+ru Последняя ночь. 30 000 Kč в шесть. В 3:33 пусть лампа в окне горит.
 
 # --- tutorial & story hints (toasts) ---
 
@@ -435,10 +435,10 @@ uk У «Будівництві» ({key.build}) додавай столи, лам
 ru В «Стройке» ({key.build}) добавляй столы, лампы и растения. Деньги списываются сразу, Ctrl+Z отменяет.
 
 story.hint.window_light
-cs Lampa v okně musí svítit i ve 3:33.
-en The lamp in the window must be on at 3:33 too.
-uk Лампа у вікні має світити й о 3:33.
-ru Лампа в окне должна гореть и в 3:33.
+cs Babiččina lampa v okně musí svítit i ve 3:33.
+en Grandma's lamp in the window must be on at 3:33 too.
+uk Бабусина лампа у вікні має світити й о 3:33.
+ru Бабушкина лампа в окне должна гореть и в 3:33.
 
 story.hint.rush
 cs Nával! Dej Baru a Obsluze nejvyšší prioritu.

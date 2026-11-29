@@ -121,10 +121,10 @@ uk Відсьогодні в нас є {item}. Скуштуйте, перш ні
 ru С сегодняшнего дня у нас есть {item}. Попробуйте, прежде чем советовать гостям.
 
 app.checklist.light_window
-cs Rozsvítit lampu v okně
-en Switch on the window lamp
-uk Увімкнути лампу у вікні
-ru Включить лампу в окне
+cs Rozsvítit babiččinu lampu v okně
+en Switch on Grandma's lamp in the window
+uk Увімкнути бабусину лампу у вікні
+ru Включить бабушкину лампу в окне
 
 app.checklist.coffee_warmup
 cs Nahřát kávovar
@@ -187,10 +187,10 @@ uk Написати нотатку для наступної зміни
 ru Написать записку для следующей смены
 
 app.checklist.light_off_at_six
-cs Zhasnout okno, až zavíráš
-en Switch off the window light when you close up
-uk Вимкнути світло у вікні, коли зачиняєш
-ru Выключить свет в окне, когда закрываешься
+cs Zhasnout lampu v okně, až zavíráš
+en Switch off the window lamp when you close up
+uk Вимкнути лампу у вікні, коли зачиняєш
+ru Выключить лампу в окне, когда закрываешься
 
 app.bot.hello
 cs Ahoj, jsem @shiftella_bot. Hlídám rozpis, výměny a volno. Píchačky nedělám — lidi nejsou děrné štítky.

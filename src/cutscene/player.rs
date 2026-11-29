@@ -103,6 +103,8 @@ enum Active {
         t: f32,
     },
     Lights,
+    /// Waits for the scene's train to leave the picture.
+    TrainGone,
     Phone {
         key: String,
         t: f32,
@@ -173,6 +175,10 @@ pub struct CutscenePlayer {
     outcome: CutsceneOutcome,
     local_flags: HashSet<String>,
     local_items: HashSet<String>,
+    /// Story vars set inside the running scene (a choice's `SetVar`): later `If`s see them
+    /// (0.3.1: placing grandma's letter at 3:33 played "Nothing tonight either" — the host
+    /// only knows the night as it was when the scene began).
+    local_vars: HashMap<String, String>,
     host_check: Option<ConditionCheck>,
     audio: Vec<AudioRequest>,
     effects: Vec<Effect>,
@@ -209,6 +215,11 @@ pub struct CutscenePlayer {
     standing: HashSet<String>,
     /// Cast ids that left the stage during this scene (the live copy stays hidden).
     exited: HashSet<String>,
+    /// Spots of the live café (its own window lamp, register, window table …) over the
+    /// fixed tiles of grandma's layout in `cutscenes.ron` (see [`CutscenePlayer::set_spots`]).
+    spots_live: HashMap<String, (i32, i32)>,
+    /// Who said the line just before (a narration clears it): Karolina's line answers them.
+    last_other_speaker: Option<String>,
 }
 
 /// A seat of the café an actor may sit on.
@@ -254,6 +265,7 @@ impl CutscenePlayer {
             outcome: CutsceneOutcome::default(),
             local_flags: HashSet::new(),
             local_items: HashSet::new(),
+            local_vars: HashMap::new(),
             host_check: None,
             audio: Vec::new(),
             effects: Vec::new(),
@@ -290,7 +302,15 @@ impl CutscenePlayer {
             live_seated: HashMap::new(),
             standing: HashSet::new(),
             exited: HashSet::new(),
+            spots_live: HashMap::new(),
+            last_other_speaker: None,
         }
+    }
+
+    /// Spots of the live café, over `cutscenes.ron`'s (grandma's layout): where its own window
+    /// lamp, register, window table … are. Call before [`CutscenePlayer::start`].
+    pub fn set_spots(&mut self, spots: impl IntoIterator<Item = (String, (i32, i32))>) {
+        self.spots_live = spots.into_iter().collect();
     }
 
     /// Story conditions for `If` steps and choice options, answered by the sim.
@@ -381,8 +401,9 @@ impl CutscenePlayer {
     /// * a free floor tile: stands there;
     /// * a free seat: sits down on it (Karolina and the crew stand on the floor beside it);
     /// * a regular already sitting close by keeps their own seat;
-    /// * a table, the counter, a seat or a floor tile somebody holds: the nearest free seat
-    ///   close by, else the nearest free floor tile.
+    /// * a table, the counter: a free seat at it, else the free floor beside it;
+    /// * a seat or a floor tile somebody holds: the nearest free seat close by, else the
+    ///   nearest free floor tile.
     ///
     /// Street spots (outside the café's grid) are taken as they are.
     fn destination(&self, actor: &str, place: &Place) -> Dest {
@@ -441,19 +462,31 @@ impl CutscenePlayer {
                 return Dest::Sit(s.tile, s.facing);
             }
         }
+        // a spot on a thing (a table): a free seat at it, else the floor beside it — never a
+        // seat at the next table (0.3.1: Mirek "put the letter on the table" from the table
+        // below, both window chairs being taken by guests of the night)
+        let on_thing = seat_at(goal).is_none() && !standable(goal);
         if can_sit
             && let Some(s) = seats
                 .iter()
-                .filter(|s| s.free && !taken.contains(&s.tile) && near(s.tile) <= 3)
+                .filter(|s| s.free && !taken.contains(&s.tile))
+                .filter(|s| near(s.tile) <= if on_thing { 1 } else { 3 })
                 .min_by_key(|s| (dist2(s.tile), s.tile))
         {
             return Dest::Sit(s.tile, s.facing);
         }
+        // beside a thing: in front of it (below, facing the camera) before beside it, and
+        // beside it before behind it
+        let side = |c: (i32, i32)| match c.1 - goal.1 {
+            d if d > 0 => 0,
+            0 => 1,
+            _ => 2,
+        };
         let floor = (1..=6).find_map(|r| {
             (-r..=r)
                 .flat_map(|dy| (-r..=r).map(move |dx| (goal.0 + dx, goal.1 + dy)))
                 .filter(|c| standable(*c) && !taken.contains(c))
-                .min_by_key(|c| (dist2(*c), *c))
+                .min_by_key(|c| (dist2(*c), side(*c), *c))
         });
         match floor {
             Some((x, y)) => Dest::Stand(tile_feet(x, y)),
@@ -498,12 +531,19 @@ impl CutscenePlayer {
         };
         self.local_flags.clear();
         self.local_items.clear();
+        self.local_vars.clear();
         self.actors.clear();
         self.exited.clear();
         self.hand_light.clear();
         self.train = None;
         self.scene.train = None;
         self.scene.set_lights(true);
+        let lamp = self
+            .spot("window_lamp")
+            .map(|(x, y)| vec2(x as f32, y as f32) * TILE);
+        self.scene.set_window_lamp(lamp);
+        self.scene.reset_outside();
+        self.last_other_speaker = None;
         // a scene that starts in the dark café must not flash lit for a frame
         while let Some(Op::Stage(Stage::CafeDark)) = self.queue.front() {
             self.queue.pop_front();
@@ -545,6 +585,13 @@ impl CutscenePlayer {
     }
     pub fn current_id(&self) -> &str {
         &self.id
+    }
+    /// The line / narration on screen right now (its text key), if any.
+    pub fn current_text(&self) -> Option<&str> {
+        match &self.active {
+            Some(Active::Text { key, .. }) => Some(key),
+            _ => None,
+        }
     }
     pub fn outcome(&self) -> &CutsceneOutcome {
         &self.outcome
@@ -661,6 +708,45 @@ impl CutscenePlayer {
             t += dt;
         }
         self.auto_advance = auto;
+    }
+
+    /// Auto-plays up to `seconds` of the scene until the line / narration `key` is on screen
+    /// (screenshots of one beat: `SHIFTELLA_BEAT`), answering choices with `picks` like
+    /// [`Self::fast_forward_with`], then lets the stage settle for `settle` seconds more
+    /// (walks and camera moves started with the line). Returns whether the line is up.
+    pub fn fast_forward_to_text(
+        &mut self,
+        loc: &Locale,
+        key: &str,
+        seconds: f32,
+        picks: &[usize],
+        settle: f32,
+    ) -> bool {
+        let dt = 1.0 / 30.0;
+        let mut t = 0.0;
+        let on =
+            |p: &CutscenePlayer| matches!(&p.active, Some(Active::Text { key: k, .. }) if k == key);
+        let mut answered = 0;
+        while t < seconds && self.playing && !on(self) {
+            let before = self.outcome.choices.len();
+            let rest = picks.get(answered..).unwrap_or(&[]);
+            self.fast_forward_with(loc, dt, rest);
+            answered += self.outcome.choices.len() - before;
+            t += dt;
+        }
+        if !on(self) {
+            return false;
+        }
+        // hold the line on screen while the world catches up
+        let auto = self.auto_advance;
+        self.auto_advance = false;
+        let mut s = 0.0;
+        while s < settle {
+            self.step(loc, dt, StepInput::default());
+            s += dt;
+        }
+        self.auto_advance = auto;
+        true
     }
 
     /// Auto-plays up to `seconds` of the scene until a choice is on screen (screenshots of a
@@ -852,6 +938,7 @@ impl CutscenePlayer {
                 input.advance || (auto && *t > 6.0)
             }
             Some(Active::Lights) => self.scene.cascade_done(),
+            Some(Active::TrainGone) => self.train.is_none(),
             Some(Active::Phone { t, .. }) => {
                 *t += dt;
                 input.advance || (auto && *t > 6.0)
@@ -894,6 +981,12 @@ impl CutscenePlayer {
             Effect::GiveItem(i) => {
                 self.local_items.insert(i.clone());
             }
+            Effect::TakeItem(i) => {
+                self.local_items.remove(i);
+            }
+            Effect::SetVar(v, val) => {
+                self.local_vars.insert(v.clone(), val.clone());
+            }
             _ => {}
         }
         self.outcome.effects.push(e.clone());
@@ -901,22 +994,34 @@ impl CutscenePlayer {
     }
 
     fn check(&mut self, conds: &[Condition]) -> bool {
-        conds.iter().all(|c| {
-            let local = match c {
-                Condition::Flag(f) if self.local_flags.contains(f) => Some(true),
-                Condition::NotFlag(f) if self.local_flags.contains(f) => Some(false),
-                Condition::HasItem(i) if self.local_items.contains(i) => Some(true),
-                _ => None,
-            };
-            local.unwrap_or_else(|| match &mut self.host_check {
+        conds.iter().all(|c| self.check_one(c))
+    }
+
+    /// One condition: what the scene itself changed (flags, items, vars) first — inside
+    /// `Not` / `Any` / `All` too — the host for the rest.
+    fn check_one(&mut self, c: &Condition) -> bool {
+        match c {
+            Condition::Flag(f) if self.local_flags.contains(f) => true,
+            Condition::NotFlag(f) if self.local_flags.contains(f) => false,
+            Condition::HasItem(i) if self.local_items.contains(i) => true,
+            Condition::VarIs(v, val) if self.local_vars.contains_key(v) => {
+                self.local_vars.get(v) == Some(val)
+            }
+            Condition::Not(inner) => !self.check_one(inner),
+            Condition::Any(list) => list.iter().any(|x| self.check_one(x)),
+            Condition::All(list) => list.iter().all(|x| self.check_one(x)),
+            _ => match &mut self.host_check {
                 Some(f) => f(c),
                 None => matches!(c, Condition::NotFlag(_)),
-            })
-        })
+            },
+        }
     }
 
     fn spot(&self, name: &str) -> Option<(i32, i32)> {
-        self.lib.spots.get(name).copied()
+        self.spots_live
+            .get(name)
+            .or_else(|| self.lib.spots.get(name))
+            .copied()
     }
 
     fn place_px(&self, p: &Place) -> Vec2 {
@@ -1027,6 +1132,87 @@ impl CutscenePlayer {
         }
     }
 
+    /// A spot on a thing (a table, the counter, the lamp in the window) leaves a standing
+    /// actor beside it: once there they turn to look at it.
+    fn face_goal(&mut self, id: &str, place: &Place, to: Dest) {
+        let Dest::Stand(p) = to else {
+            return;
+        };
+        let t = |v: Vec2| ((v.x / TILE).floor() as i32, (v.y / TILE).floor() as i32);
+        let goal = t(self.place_px(place));
+        if t(p) != goal
+            && let Some(a) = self.actor_mut(id)
+        {
+            a.face_to = Some(vec2(goal.0 as f32 + 0.5, goal.1 as f32 + 0.5) * TILE);
+        }
+    }
+
+    /// Where `id` is on stage (or in the live café), if they are.
+    fn where_is(&self, id: &str) -> Option<Vec2> {
+        match self.actors.iter().find(|a| a.id == id && !a.gone) {
+            Some(a) => Some(a.pose(0.0).feet),
+            None if self.exited.contains(id) => None,
+            None => self.live.get(id).copied(),
+        }
+    }
+
+    /// A line is said to someone: the speaker turns to Karolina (her own line answers the one
+    /// before), and the one spoken to turns back — unless walking or sitting. Nobody turns to
+    /// a voice that isn't on stage (grandma's letter, the phone).
+    fn turn_to_talk(&mut self, speaker: &str) {
+        let listener = if speaker == "player" {
+            self.last_other_speaker.clone()
+        } else {
+            Some("player".to_string())
+        };
+        self.last_other_speaker = (speaker != "player").then(|| speaker.to_string());
+        let (Some(l), Some(sp)) = (listener, self.where_is(speaker)) else {
+            return;
+        };
+        let Some(lp) = self.where_is(&l) else {
+            return;
+        };
+        if sp.distance(lp) > 9.0 * TILE {
+            return;
+        }
+        for (who, at) in [(speaker, lp), (l.as_str(), sp)] {
+            if let Some(a) = self.actors.iter_mut().find(|a| a.id == who && !a.gone)
+                && !a.walking()
+                && !a.seated()
+            {
+                a.face_to = None;
+                a.face(at);
+            }
+        }
+    }
+
+    /// The camera finds whoever speaks: an actor on stage (not Karolina) outside the shot
+    /// (or under the dialogue box) gets framed.
+    fn frame_speaker(&mut self, speaker: &str) {
+        // Karolina's own lines are often said to the window, the street, grandma: the shot
+        // stays where the scene put it
+        if speaker == "player" {
+            return;
+        }
+        let Some(p) = self
+            .actors
+            .iter()
+            .find(|a| a.id == speaker && !a.gone && a.alpha > 0.05)
+            .map(|a| a.pose(0.0).feet)
+        else {
+            return;
+        };
+        let zoom = self.cam.to_zoom;
+        let half = super::scene::OVERVIEW_SIZE / zoom / 2.0;
+        let c = self.cam.to_center;
+        let seen = (p.x - c.x).abs() < half.x * 0.85
+            && p.y > c.y - half.y * 0.85
+            && p.y < c.y + half.y * 0.3;
+        if !seen {
+            self.camera_to(&Focus::Actor(speaker.to_string()), zoom.max(1.5));
+        }
+    }
+
     fn walk(&mut self, id: &str, to: Vec2, exit: bool, enter: bool) {
         let exists = self.actor_mut(id).is_some();
         // left the stage earlier in this scene (the singer walking off the platform): comes
@@ -1072,6 +1258,7 @@ impl CutscenePlayer {
     fn begin_step(&mut self, loc: &Locale, step: CutsceneStep) {
         match step {
             CutsceneStep::Narration { text_key } => {
+                self.last_other_speaker = None;
                 self.last_line = Some((None, Expression::Neutral, text_key.clone()));
                 self.active = Some(Active::Text {
                     speaker: None,
@@ -1086,6 +1273,8 @@ impl CutscenePlayer {
                 text_key,
             } => {
                 let expr = expression(e);
+                self.turn_to_talk(&speaker);
+                self.frame_speaker(&speaker);
                 self.last_line = Some((Some(speaker.clone()), expr, text_key.clone()));
                 self.active = Some(Active::Text {
                     speaker: Some(speaker),
@@ -1133,10 +1322,33 @@ impl CutscenePlayer {
             CutsceneStep::ActorEnter { actor, to_tile } => {
                 let to = self.destination(&actor, &to_tile);
                 self.go(&actor, to, true);
+                self.face_goal(&actor, &to_tile, to);
             }
             CutsceneStep::ActorMove { actor, to_tile } => {
                 let to = self.destination(&actor, &to_tile);
                 self.go(&actor, to, false);
+                self.face_goal(&actor, &to_tile, to);
+            }
+            CutsceneStep::ActorAt { actor, to_tile } => {
+                let to = self.destination(&actor, &to_tile);
+                let on_stage = self.actor_mut(&actor).is_some();
+                let live = self.live.contains_key(&actor) && !self.exited.contains(&actor);
+                if on_stage || live {
+                    // in the café already: comes over from where they are
+                    self.go(&actor, to, false);
+                } else {
+                    // not in the café: there when the shot opens (fades in, no walk)
+                    let (at, sit) = match to {
+                        Dest::Stand(p) => (p, None),
+                        Dest::Sit(tile, f) => (tile_feet(tile.0, tile.1), Some((tile, f))),
+                    };
+                    let a = self.spawn(&actor, at);
+                    a.sit = sit;
+                    if let Some((_, f)) = sit {
+                        a.facing = f;
+                    }
+                }
+                self.face_goal(&actor, &to_tile, to);
             }
             CutsceneStep::ActorExit { actor, to_tile } => {
                 let mut to = self.place_px(&to_tile);
@@ -1309,6 +1521,58 @@ impl CutscenePlayer {
                 });
             }
             Stage::Pause(s) => self.active = Some(Active::Timer(s)),
+            Stage::WindowLamp { on } => {
+                self.scene.window_lamp_on(on);
+                self.active = Some(Active::Timer(0.45));
+            }
+            Stage::CityDark { on } => self.scene.set_city_dark(on),
+            Stage::LightsOutButWindow { seconds } => {
+                self.scene.lights_out_but_window(seconds);
+                self.active = Some(Active::Lights);
+            }
+            Stage::Sold { on } => self.scene.sold = Some(on),
+            Stage::BackToLive { actor } => {
+                if let Some(home) = self.live.get(&actor).copied()
+                    && self
+                        .actor_mut(&actor)
+                        .is_some_and(|a| a.pos.distance(home) > 0.3 * TILE)
+                {
+                    self.walk(&actor, home, false, false);
+                }
+            }
+            Stage::Board { actor, from } => {
+                let suitcase = actor == "player";
+                let door = staging::TRAIN_DOOR;
+                let a = self.spawn(&actor, from);
+                a.suitcase = suitcase;
+                a.walk(vec![door]);
+                a.exit_on_arrive = true;
+                self.exited.insert(actor.clone());
+                self.active = Some(Active::Walk(actor));
+            }
+            Stage::WindowLampGone => self.scene.window_lamp_gone = true,
+            Stage::TrainGone => {
+                if self.train.is_some() {
+                    self.active = Some(Active::TrainGone);
+                }
+            }
+            Stage::FacadeBeforeSigning => {
+                if self.check(&[Condition::Flag("signed_last_morning".into())]) {
+                    self.scene.sold = Some(false);
+                }
+            }
+            Stage::OnPlatform { actor, at } => {
+                let a = self.spawn(&actor, at);
+                a.facing = crate::render::Facing::Down;
+            }
+            Stage::WalkOff { actor, to } => {
+                if let Some(a) = self.actor_mut(&actor) {
+                    a.walk(vec![to]);
+                    a.exit_on_arrive = true;
+                    self.exited.insert(actor.clone());
+                    self.active = Some(Active::Walk(actor));
+                }
+            }
         }
     }
 
@@ -1362,6 +1626,7 @@ impl CutscenePlayer {
                 Op::Step(
                     step @ (CutsceneStep::ActorEnter { .. }
                     | CutsceneStep::ActorMove { .. }
+                    | CutsceneStep::ActorAt { .. }
                     | CutsceneStep::ActorExit { .. }),
                 ) => {
                     self.begin_step(loc, step);
@@ -1369,7 +1634,24 @@ impl CutscenePlayer {
                 }
                 Op::Stage(Stage::LightsCascade { .. }) => self.scene.set_lights(true),
                 Op::Stage(Stage::LightsOut { .. }) => self.scene.set_lights(false),
-                Op::Stage(Stage::Phone { .. } | Stage::Pause(_) | Stage::TrainArrive) => {}
+                Op::Stage(Stage::LightsOutButWindow { .. }) => {
+                    self.scene.set_lights(false);
+                    self.scene.window_lamp_on(true);
+                }
+                Op::Stage(Stage::Board { actor, .. } | Stage::WalkOff { actor, .. }) => {
+                    if let Some(a) = self.actor_mut(&actor) {
+                        a.gone = true;
+                    }
+                    self.exited.insert(actor);
+                }
+                Op::Stage(
+                    Stage::Phone { .. }
+                    | Stage::Pause(_)
+                    | Stage::TrainArrive
+                    | Stage::BackToLive { .. }
+                    | Stage::TrainGone
+                    | Stage::OnPlatform { .. },
+                ) => {}
                 Op::Stage(s) => {
                     self.begin_stage(s);
                     self.active = None;

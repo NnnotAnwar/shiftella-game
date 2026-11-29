@@ -36,6 +36,7 @@ mod purchases_ui;
 mod rituals_ui;
 pub mod scene;
 mod scene_fx;
+pub mod scene_spots;
 pub mod seat_shot;
 pub mod signature_ui;
 mod staff_life_view;
@@ -674,12 +675,15 @@ impl GameScreen {
             }
         });
         self.player.set_nav_map(Some(map));
+        // Karolina is the scenes' `player` (the sim's owner): a scene that moves her starts
+        // from where she is, and her live copy is hidden meanwhile (0.3.1: a second Karolina
+        // walked in from the door while the first stood behind the counter)
         let live: Vec<(String, Vec2)> = self
             .world
             .staff_views()
             .into_iter()
             .chain(self.world.guest_views())
-            .map(|v| (v.look.source.clone(), vec2(v.feet.0, v.feet.1)))
+            .map(|v| (wv::cast_id(&v.look).to_string(), vec2(v.feet.0, v.feet.1)))
             .collect();
         self.player.set_live_cast(live);
         // who sits where (a regular the scene plays stays in their seat), the crew stands
@@ -691,8 +695,10 @@ impl GameScreen {
             .collect();
         self.player.set_live_seated(views.iter().filter_map(|v| {
             let tile = v.seat_tile.filter(|_| v.pose == sim::Pose::Sit)?;
-            Some((v.look.source.clone(), tile, wv::facing(v.facing)))
+            Some((wv::cast_id(&v.look).to_string(), tile, wv::facing(v.facing)))
         }));
+        self.player
+            .set_spots(scene_spots::live_spots(&self.world, content));
         self.player.set_standing_cast(
             views
                 .iter()
@@ -1571,9 +1577,7 @@ impl GameScreen {
 
         // camera fits the café on the first frame
         if !self.cam_ready {
-            self.cam =
-                self.scene
-                    .overview_camera(crate::camera::screen_px());
+            self.cam = self.scene.overview_camera(crate::camera::screen_px());
             self.cam_ready = true;
         }
 

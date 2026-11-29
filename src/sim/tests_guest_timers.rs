@@ -203,8 +203,19 @@ fn the_ticket_drains_evenly_from_the_order() {
     let c = content();
     let mut w = quiet_night(&c, 9, Difficulty::Classic);
     tick_to(&mut w, &c, 30);
-    let pid = guests::spawn_party(&mut w, &c, "taxi_drivers", 1, None, 0.3, 1.0, &[], None, false)
-        .expect("party");
+    let pid = guests::spawn_party(
+        &mut w,
+        &c,
+        "taxi_drivers",
+        1,
+        None,
+        0.3,
+        1.0,
+        &[],
+        None,
+        false,
+    )
+    .expect("party");
     for _ in 0..3 {
         w.tick(&c);
     }
@@ -314,8 +325,7 @@ fn patience_waits_for_the_leader_to_sit_down() {
             continue;
         };
         w.tick(&c);
-        if w
-            .parties()
+        if w.parties()
             .iter()
             .any(|p| p.id == id && p.state == PartyState::WaitOrder)
         {
@@ -327,7 +337,13 @@ fn patience_waits_for_the_leader_to_sit_down() {
     let pid = pid.expect("a party ordering at its table");
     guests::settle_now(&mut w, pid);
     // the leader stands up again (still on the way to the chair); the friend is seated
-    let members = w.parties().iter().find(|p| p.id == pid).unwrap().members.clone();
+    let members = w
+        .parties()
+        .iter()
+        .find(|p| p.id == pid)
+        .unwrap()
+        .members
+        .clone();
     assert_eq!(members.len(), 2);
     for (k, gid) in members.iter().enumerate() {
         let g = w.guests.iter_mut().find(|g| g.id == *gid).unwrap();
@@ -339,7 +355,10 @@ fn patience_waits_for_the_leader_to_sit_down() {
     // one on_minute, without the guests moving on
     guests::on_minute(&mut w, &c);
     let after = w.parties().iter().find(|p| p.id == pid).unwrap().patience;
-    assert_eq!(before, after, "patience ran before the order could be taken");
+    assert_eq!(
+        before, after,
+        "patience ran before the order could be taken"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -371,7 +390,10 @@ fn vera_never_asks_for_a_kolac_the_cafe_cant_make() {
             }
         }
     }
-    assert!(saw_kolac_wish, "with the koláč on the menu she still asks for it");
+    assert!(
+        saw_kolac_wish,
+        "with the koláč on the menu she still asks for it"
+    );
 }
 
 /// When a wish names a dish, the order card's chips (the top four) include a recipe for it.
@@ -394,9 +416,9 @@ fn the_choices_include_the_dish_the_wish_names() {
     );
     let chips = w.best_matches(&c, leader);
     assert!(
-        chips.iter().any(|(r, _)| w
-            .recipe_def(&c, r)
-            .is_some_and(|r| r.base_item == "kolac")),
+        chips
+            .iter()
+            .any(|(r, _)| w.recipe_def(&c, r).is_some_and(|r| r.base_item == "kolac")),
         "no koláč among {chips:?}"
     );
 }
@@ -500,8 +522,19 @@ fn a_short_wait_reads_empty_when_the_guest_gets_up() {
     let c = content();
     let mut w = quiet_night(&c, 9, Difficulty::Classic);
     tick_to(&mut w, &c, 30);
-    let pid = guests::spawn_party(&mut w, &c, "taxi_drivers", 1, None, 1.0, 1.0, &[], None, false)
-        .expect("party");
+    let pid = guests::spawn_party(
+        &mut w,
+        &c,
+        "taxi_drivers",
+        1,
+        None,
+        1.0,
+        1.0,
+        &[],
+        None,
+        false,
+    )
+    .expect("party");
     for _ in 0..3 {
         w.tick(&c);
     }
@@ -511,5 +544,9 @@ fn a_short_wait_reads_empty_when_the_guest_gets_up() {
     w.parties[pi].wait_full = 8.9;
     let (stayed, last) = wait_out(&mut w, &c, pid);
     assert!(stayed >= 8, "gone after {stayed} min");
-    assert!(last >= 0.97, "left with {:.0} % on the ticket", (1.0 - last) * 100.0);
+    assert!(
+        last >= 0.97,
+        "left with {:.0} % on the ticket",
+        (1.0 - last) * 100.0
+    );
 }

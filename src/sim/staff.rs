@@ -1368,7 +1368,9 @@ pub(crate) fn abandon(w: &mut World, idx: usize) {
 fn task_valid(w: &World, idx: usize) -> bool {
     let me = w.staff[idx].id;
     if let Some(t) = &w.staff[idx].task
-        && !claims::of_task(t).iter().all(|x| claims::free_for(w, x, me))
+        && !claims::of_task(t)
+            .iter()
+            .all(|x| claims::free_for(w, x, me))
     {
         return false;
     }

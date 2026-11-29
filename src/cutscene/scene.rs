@@ -67,8 +67,10 @@ pub fn is_lamp_sprite(sprite: &str) -> bool {
     )
 }
 
-/// Where the opening's lamp cascade starts: the lamp in the window.
-const CASCADE_FIRST: Vec2 = Vec2::new(4.5 * TILE, 2.5 * TILE);
+/// Grandma's lamp in the window on the stage (`map::CAFE_LAYOUT`): the floor lamp under the
+/// first window, like `sim::grid::DEFAULT_LAYOUT`'s `l` (its top-left, world px). The opening's
+/// cascade starts there; the live café hands its own lamp in with [`CafeScene::set_window_lamp`].
+pub const WINDOW_LAMP: Vec2 = Vec2::new(6.0 * TILE, 1.0 * TILE);
 
 /// The café + street stage.
 pub struct CafeScene {
@@ -96,6 +98,23 @@ pub struct CafeScene {
     pub train: Option<f32>,
     /// Distance of the farthest lamp from the cascade start (normalises `lamp_at`).
     cascade_max_d: f32,
+    /// Lida's lamp in the window (top-left, world px): the cascade starts there, and it can be
+    /// lit on its own (the opening, the storm) — see [`CafeScene::window_lamp`].
+    window_lamp: Vec2,
+    /// The window lamp's own brightness while it is lit or put out on its own (`None` = it
+    /// follows the other lamps), and where it is going.
+    window_k: Option<f32>,
+    window_target: f32,
+    /// The lamps go out but the window lamp stays lit (the storm).
+    keep_window: bool,
+    /// 0..1 — the station, the street lamps and the signs are dark (the storm's blackout).
+    city_dark: f32,
+    city_target: f32,
+    /// The façade as the scene stages it: `Some(true)` the franchise's sign and promo screen,
+    /// `Some(false)` the café's own; `None` = as the café is.
+    pub sold: Option<bool>,
+    /// Grandma's lamp was taken out of the window (the sale's last morning): not drawn.
+    pub window_lamp_gone: bool,
     /// 0..1 how "lived-in night" the café looks (ambient when lit).
     pub night_progress: f32,
 }
@@ -124,26 +143,9 @@ impl CafeScene {
             (map.width as f32 + 16.0) * TILE,
             8.55 * TILE,
         );
-        // cascade order: the lamp in the window first, then outward
-        let first = CASCADE_FIRST;
-        let lamps: Vec<(usize, f32)> = furniture
-            .iter()
-            .enumerate()
-            .filter(|(_, p)| p.is_lamp())
-            .map(|(i, p)| (i, p.origin.distance(first)))
-            .collect();
-        let max_d = lamps.iter().map(|l| l.1).fold(1.0, f32::max);
-        let mut lamp_order = vec![None; furniture.len()];
-        for (i, d) in lamps {
-            lamp_order[i] = Some(if d < TILE {
-                0.0
-            } else {
-                0.18 + 0.82 * d / max_d
-            });
-        }
-        CafeScene {
+        let mut scene = CafeScene {
             lamp: vec![1.0; furniture.len()],
-            lamp_order,
+            lamp_order: vec![None; furniture.len()],
             lights_target: 1.0,
             cascade: None,
             cascade_off: false,
@@ -158,8 +160,94 @@ impl CafeScene {
             weather: Weather::default(),
             train: None,
             night_progress: 0.15,
-            cascade_max_d: max_d,
+            cascade_max_d: 1.0,
+            window_lamp: WINDOW_LAMP,
+            window_k: None,
+            window_target: 1.0,
+            keep_window: false,
+            city_dark: 0.0,
+            city_target: 0.0,
+            sold: None,
+            window_lamp_gone: false,
+        };
+        scene.order_lamps();
+        scene
+    }
+
+    /// The cascade order: the lamp in the window first, then outward.
+    fn order_lamps(&mut self) {
+        let first = self.window_lamp;
+        let lamps: Vec<(usize, f32)> = self
+            .furniture
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.is_lamp())
+            .map(|(i, p)| (i, p.origin.distance(first)))
+            .collect();
+        let max_d = lamps.iter().map(|l| l.1).fold(1.0, f32::max);
+        for (i, d) in lamps {
+            self.lamp_order[i] = Some(if d < TILE {
+                0.0
+            } else {
+                0.18 + 0.82 * d / max_d
+            });
         }
+        self.cascade_max_d = max_d;
+    }
+
+    /// Where grandma's lamp in the window stands (top-left, world px): the live café's own
+    /// window lamp (`sim::World::window_light`), else the stage's [`WINDOW_LAMP`].
+    pub fn set_window_lamp(&mut self, origin: Option<Vec2>) {
+        self.window_lamp = origin.unwrap_or(WINDOW_LAMP);
+        self.order_lamps();
+    }
+
+    /// Lida's lamp in the window (top-left, world px).
+    pub fn window_lamp(&self) -> Vec2 {
+        self.window_lamp
+    }
+
+    /// The window lamp is the piece at `origin` (top-left, world px).
+    pub fn is_window_lamp(&self, origin: Vec2) -> bool {
+        origin.distance(self.window_lamp) < 0.5 * TILE
+    }
+
+    /// Switches the window lamp alone on or off (a short warm flicker), the other lamps
+    /// staying as they are: the opening's first lamp, the one lamp left in the storm.
+    pub fn window_lamp_on(&mut self, on: bool) {
+        let now = self.lamp_at(self.window_lamp);
+        self.window_k = Some(now);
+        self.window_target = if on { 1.0 } else { 0.0 };
+    }
+
+    /// The scene switches the window lamp itself right now (lit or put out on its own): it
+    /// shows as the scene has it, whatever the café's switch says.
+    pub fn window_staged(&self) -> bool {
+        self.window_k.is_some()
+    }
+
+    /// Brightness 0..1 of the window lamp right now.
+    pub fn window_level(&self) -> f32 {
+        self.lamp_at(self.window_lamp)
+    }
+
+    /// The station, the street lamps and the signs go dark (`true`, over a second) or come
+    /// back.
+    pub fn set_city_dark(&mut self, dark: bool) {
+        self.city_target = if dark { 1.0 } else { 0.0 };
+    }
+
+    /// The town lit, the façade as the café is (a new scene).
+    pub fn reset_outside(&mut self) {
+        self.city_dark = 0.0;
+        self.city_target = 0.0;
+        self.sold = None;
+        self.window_lamp_gone = false;
+    }
+
+    /// 0..1 how dark the town outside is.
+    pub fn city_dark(&self) -> f32 {
+        self.city_dark
     }
 
     /// All lamps on (`true`) or the dark, closed café (`false`), immediately.
@@ -167,6 +255,8 @@ impl CafeScene {
         self.lights_target = if on { 1.0 } else { 0.0 };
         self.cascade = None;
         self.cascade_off = false;
+        self.window_k = None;
+        self.keep_window = false;
         for (i, l) in self.lamp.iter_mut().enumerate() {
             if self.lamp_order[i].is_some() {
                 *l = self.lights_target;
@@ -179,6 +269,10 @@ impl CafeScene {
         self.lights_target = 1.0;
         self.cascade = Some((0.0, seconds.max(0.1)));
         self.cascade_off = false;
+        // a window lamp lit on its own stays lit (it was the first one)
+        if self.window_k.is_some() {
+            self.window_target = 1.0;
+        }
     }
 
     /// Switch the lamps off one by one over `seconds` (the window lamp last) — closing time.
@@ -186,14 +280,37 @@ impl CafeScene {
         self.lights_target = 0.0;
         self.cascade = Some((0.0, seconds.max(0.1)));
         self.cascade_off = true;
+        self.keep_window = false;
+        // a window lamp the scene lit itself goes out with the rest — the last one
+    }
+
+    /// Like [`CafeScene::lights_out`], but grandma's lamp in the window stays on: the storm
+    /// (its battery is older than Karolina).
+    pub fn lights_out_but_window(&mut self, seconds: f32) {
+        let now = self.window_level();
+        self.lights_out(seconds);
+        self.window_k = Some(now);
+        self.window_target = 1.0;
+        self.keep_window = true;
     }
 
     /// Brightness 0..1 of a lamp standing at `origin` (world px). Lets the live café follow
     /// the stage lights: dark in the opening, then lit one by one from the window outward.
     pub fn lamp_at(&self, origin: Vec2) -> f32 {
+        if let Some(k) = self.window_k
+            && self.is_window_lamp(origin)
+        {
+            return match self.cascade {
+                // closing time: it goes out last, with the cascade
+                Some((p, dur)) if self.cascade_off && !self.keep_window => {
+                    k.min(1.0 - ((p - 1.0) * dur / 0.35).clamp(0.0, 1.0))
+                }
+                _ => k,
+            };
+        }
         match self.cascade {
             Some((p, dur)) => {
-                let d = origin.distance(CASCADE_FIRST);
+                let d = origin.distance(self.window_lamp);
                 let at = if d < TILE {
                     0.0
                 } else {
@@ -226,6 +343,20 @@ impl CafeScene {
     }
 
     pub fn update(&mut self, dt: f32) {
+        if let Some(k) = &mut self.window_k {
+            let step = dt / 0.35;
+            *k = if *k < self.window_target {
+                (*k + step).min(self.window_target)
+            } else {
+                (*k - step).max(self.window_target)
+            };
+        }
+        let step = dt / 1.2;
+        self.city_dark = if self.city_dark < self.city_target {
+            (self.city_dark + step).min(self.city_target)
+        } else {
+            (self.city_dark - step).max(self.city_target)
+        };
         if let Some((p, dur)) = &mut self.cascade
             && self.cascade_off
         {
@@ -247,6 +378,12 @@ impl CafeScene {
             if p >= 1.0 && dark {
                 self.cascade = None;
                 self.cascade_off = false;
+                if !self.keep_window
+                    && let Some(k) = &mut self.window_k
+                {
+                    *k = 0.0;
+                    self.window_target = 0.0;
+                }
             }
         } else if let Some((p, dur)) = &mut self.cascade {
             *p += dt / *dur;
@@ -375,17 +512,27 @@ impl CafeScene {
         let train_p = self.train.unwrap_or(-1.0);
         draw_outside(self.street, t);
         draw_train(self.street, train_p, t);
-        draw_holo_sign(
-            vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE),
-            "Café Nocturne",
-            t,
-        );
+        let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
+        let sold = self.sold == Some(true);
+        if sold {
+            draw_nonstop_sign(sign, t);
+        } else if self.city_dark < 0.5 {
+            draw_holo_sign(sign, "Café Nocturne", t);
+        }
         self.weather.draw_rain(self.street, t);
         if let Some(st) = &self.statics {
             st.draw();
         }
         for g in &self.glass {
             self.weather.draw_window_rain(*g, t);
+        }
+        let window = lamp_window(&self.glass, self.window_lamp);
+        if let Some(win) = window {
+            if sold {
+                draw_ad_screen(win, t);
+            } else {
+                draw_window_lamp_glass(win, self.window_level(), t);
+            }
         }
 
         let level = self.light_level();
@@ -401,7 +548,13 @@ impl CafeScene {
                 })
                 .collect::<Vec<_>>(),
         );
+        let lamp_gone = self.window_lamp_gone;
+        let window_lamp = self.window_lamp;
         for (i, p) in self.furniture.iter().enumerate() {
+            if lamp_gone && p.origin.distance(window_lamp) < 0.5 * TILE && p.is_lamp() {
+                states.push(FurnitureState::default());
+                continue;
+            }
             let lamp_on = self.lamp[i] > 0.5;
             let st = FurnitureState {
                 active: if p.is_lamp() {
@@ -439,6 +592,7 @@ impl CafeScene {
         q.flush();
 
         // light
+        let window_k = self.window_level();
         let lit = ambient_for(self.night_progress);
         let ambient = mix(ambient_blackout(), lit, level);
         let lighting = self.lighting.as_mut().expect("created above");
@@ -456,18 +610,27 @@ impl CafeScene {
                 lighting.add_light(l);
             }
         }
+        let town = 1.0 - self.city_dark;
         for l in &self.street_lights {
-            lighting.add_light(*l);
+            let mut l = *l;
+            l.intensity *= town;
+            lighting.add_light(l);
         }
         lighting.add_light(
             Light::new(
                 vec2(21.0 * TILE, self.street.y + self.street.h - 1.8 * TILE),
                 3.0 * TILE,
-                pal::INDIGO_GLOW,
-                0.7,
+                if sold { NONSTOP_CYAN } else { pal::INDIGO_GLOW },
+                0.7 * if sold { 1.0 } else { town },
             )
-            .flicker(0.1),
+            .flicker(if sold { 0.0 } else { 0.1 }),
         );
+        if let Some(win) = window {
+            let k = if sold { 1.0 } else { window_k };
+            for l in window_spill_lights(win, self.street.y + self.street.h, !sold, k) {
+                lighting.add_light(l);
+            }
+        }
         for (a, pose) in actors.iter().zip(&poses) {
             if a.gone {
                 continue;
@@ -608,6 +771,8 @@ fn build_furniture(map: &Map) -> Vec<Piece> {
         Piece::at("table_square_4", 24.0, 4.0, (2, 1)),
         Piece::at("floor_lamp", 27.0, 2.0, (1, 1)),
         Piece::at("floor_lamp", 22.0, 2.0, (1, 1)),
+        // grandma's lamp in the window (`WINDOW_LAMP`)
+        Piece::at("floor_lamp", 6.0, 1.0, (1, 1)),
         Piece::at("plant_tall", 28.0, 1.0, (1, 1)),
         Piece::at("plant_tall", 1.0, 1.0, (1, 1)),
         Piece::at("plant_small", 28.0, 7.0, (1, 1)),

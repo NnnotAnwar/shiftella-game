@@ -56,10 +56,10 @@ uk Не брехатиму: є борги. Дев'яносто тисяч. Вл�
 ru Врать не буду: есть долги. Девяносто тысяч. Владелец здания даёт тебе тридцать ночей.
 
 scene.opening.10
-cs Otvírá se v deset večer, zavírá v šest ráno. A světlo v okně svítí až do šesti. Vždycky.
-en We open at ten at night and close at six in the morning. And the light in the window stays on until six. Always.
-uk Відчиняємось о десятій вечора, зачиняємось о шостій ранку. А світло у вікні горить до шостої. Завжди.
-ru Открываемся в десять вечера, закрываемся в шесть утра. А свет в окне горит до шести. Всегда.
+cs Otvírá se v deset večer, zavírá v šest ráno. A lampa v okně svítí až do šesti. Vždycky.
+en We open at ten at night and close at six in the morning. And the lamp in the window stays lit until six. Always.
+uk Відчиняємось о десятій вечора, зачиняємось о шостій ранку. А лампа у вікні горить до шостої. Завжди.
+ru Открываемся в десять вечера, закрываемся в шесть утра. А лампа в окне горит до шести. Всегда.
 
 scene.opening.11
 cs Proč, to ti do dopisu nenapíšu. Přijdeš na to. Tvoje Lida.
@@ -80,10 +80,16 @@ uk Гаразд, бабусю. Тридцять ночей.
 ru Хорошо, бабушка. Тридцать ночей.
 
 scene.opening.14
-cs Rozsvítíš lampu v okně. Kdesi u kolejí se zastaví nádražní kočka a dívá se.
-en You switch on the lamp in the window. Somewhere by the tracks, the station cat stops and looks.
-uk Ти вмикаєш лампу у вікні. Десь біля колій зупиняється вокзальна кицька й дивиться.
-ru Ты включаешь лампу в окне. Где-то у путей останавливается вокзальная кошка и смотрит.
+cs Rozsvítíš babiččinu lampu v okně — tu, co každou noc svítila až do šesti.
+en You switch on Grandma's lamp in the window — the one she kept lit until six every night.
+uk Ти вмикаєш бабусину лампу у вікні — ту саму, що щоночі горіла до шостої.
+ru Ты включаешь бабушкину лампу в окне — ту самую, что каждую ночь горела до шести.
+
+scene.opening.15
+cs Z ulice je teď kavárna jedno rozsvícené okno. Kdesi u kolejí se zastaví nádražní kočka a dívá se.
+en From the street, the café is one lit window now. Somewhere by the tracks, the station cat stops and looks.
+uk З вулиці кав'ярня тепер — одне освітлене вікно. Десь біля колій зупиняється вокзальна кицька й дивиться.
+ru С улицы кафе теперь — одно светящееся окно. Где-то у путей останавливается вокзальная кошка и смотрит.
 
 # --- scene mirek_first
 scene.mirek_first.01
@@ -1150,10 +1156,10 @@ uk О 22:30 гасне світло на вокзалі, потім ліхтар
 ru В 22:30 гаснет свет на вокзале, потом фонари на улицах, потом все Голешовице.
 
 scene.act4_storm.03
-cs Svítí jen jedno okno.
-en Only one window is still lit.
-uk Світиться лише одне вікно.
-ru Светится только одно окно.
+cs Svítí jen jedno okno: babiččina lampa v okně kavárny.
+en Only one window is still lit: Grandma's lamp in the café window.
+uk Світиться лише одне вікно: бабусина лампа у вікні кав'ярні.
+ru Светится только одно окно: бабушкина лампа в окне кафе.
 
 scene.act4_storm.04
 cs Takže proto, babi.
@@ -1785,10 +1791,10 @@ uk Не продам, бабусю.
 ru Не продам, бабушка.
 
 scene.ending_light.17
-cs Přesně v šest zhasneš světlo v okně. Poprvé jako ten, komu to tu patří. A zítra v deset večer ho zase rozsvítíš.
-en At exactly six, you switch off the light in the window. For the first time as the owner. And tomorrow at ten in the evening, you'll switch it on again.
-uk Рівно о шостій ти вимикаєш світло у вікні. Уперше — як власниця цього місця. А завтра о десятій вечора ввімкнеш його знову.
-ru Ровно в шесть ты выключаешь свет в окне. Впервые — как хозяйка этого места. А завтра в десять вечера включишь его снова.
+cs Přesně v šest zhasneš babiččinu lampu v okně. Poprvé jako ten, komu to tu patří. A zítra v deset večer ji zase rozsvítíš.
+en At exactly six, you switch off Grandma's lamp in the window. For the first time as the owner. And tomorrow at ten in the evening, you'll switch it on again.
+uk Рівно о шостій ти вимикаєш бабусину лампу у вікні. Уперше — як власниця цього місця. А завтра о десятій вечора ввімкнеш її знову.
+ru Ровно в шесть ты выключаешь бабушкину лампу в окне. Впервые — как хозяйка этого места. А завтра в десять вечера включишь её снова.
 
 scene.ending_light.18
 cs Vím, že jsem celý měsíc bručel. Pronajímatelé bručí. Máme to v popisu práce.
@@ -1828,10 +1834,10 @@ ru Не продам, бабушка. На доске теперь мой поч
 
 # --- scene ending_last_train
 scene.ending_last_train.01
-cs Nový nápis přijede vlakem v 5:20 z Frýdlantu: NONSTOP 24, písmeny, která nikdy nespí.
-en The new sign arrives on the 05:20 from Frýdlant: NONSTOP 24, in letters that never sleep.
-uk Нова вивіска приїжджає поїздом о 5:20 із Фрідланта: NONSTOP 24, літерами, які ніколи не сплять.
-ru Новая вывеска приезжает поездом в 5:20 из Фридланта: NONSTOP 24, буквами, которые никогда не спят.
+cs Venku na ulici svítí nápis NONSTOP 24, písmeny, která nikdy nespí. Svítí tam od noci, kdy jsi podepsala.
+en Out front, the sign reads NONSTOP 24, in letters that never sleep. It has since the night you signed.
+uk Надворі вивіска показує NONSTOP 24 — літерами, які ніколи не сплять. Відтоді, як ти підписала.
+ru Снаружи вывеска показывает NONSTOP 24 — буквами, которые никогда не спят. С той ночи, когда ты подписала.
 
 scene.ending_last_train.02
 cs Dluh vyrovnán, smlouva podepsaná. …Tu lampu si vezmu do kanceláře, jestli dovolíte. Neříkejte to centrále.
@@ -1840,10 +1846,10 @@ uk Борг погашено, договір підписано. …Лампу �
 ru Долг погашен, договор подписан. …Лампу я заберу к себе в кабинет, если позволите. Только не говорите головному офису.
 
 scene.ending_last_train.03
-cs Lampa z okna musí pryč, aby se tam vešla reklamní obrazovka. Už na ni nikdo nebude muset čekat. Prostě bude svítit pořád.
-en The lamp comes out of the window to make room for a promo screen. Nobody will have to wait for it anymore. It will simply always be on.
-uk Лампу з вікна прибирають, щоб звільнити місце для рекламного екрана. Тепер на неї нікому не треба чекати. Вона просто горітиме завжди.
-ru Лампу убирают из окна, чтобы освободить место для рекламного экрана. Теперь её никому не нужно ждать. Она просто будет гореть всегда.
+cs Babiččina lampa putuje do krabice. V okně zůstane jen reklamní obrazovka. Nikdo ji nebude muset rozsvěcet. Prostě bude svítit pořád.
+en Grandma's lamp goes into a cardboard box. In the window, only the promo screen is left. Nobody will ever have to switch it on. It will simply always be on.
+uk Бабусина лампа вирушає в картонну коробку. У вікні лишається тільки рекламний екран. Його нікому не треба буде вмикати. Він просто світитиме завжди.
+ru Бабушкина лампа отправляется в картонную коробку. В окне остаётся только рекламный экран. Его никому не придётся включать. Он просто будет гореть всегда.
 
 scene.ending_last_train.04
 cs Je mi líto. Čísla nevyšla. Nájem dnes ráno končí.
@@ -1948,10 +1954,10 @@ uk Я проведу тебе до поїзда. Пішки. Ти ж забра�
 ru Я провожу тебя до поезда. Пешком. Ты же забрала у меня ключи, помнишь?
 
 scene.ending_last_train.21
-cs 05:41. Podepíšeš jedním ťuknutím. Nový nápis přijede zítra, vlakem v 5:20 z Frýdlantu.
-en 05:41. You sign with one tap. The new sign will come tomorrow, on the 05:20 from Frýdlant.
-uk 05:41. Ти підписуєш одним дотиком. Нова вивіска приїде завтра, поїздом о 5:20 із Фрідланта.
-ru 05:41. Ты подписываешь одним касанием. Новая вывеска приедет завтра, поездом в 5:20 из Фридланта.
+cs 05:41. Podepíšeš jedním ťuknutím. O vteřinu později se nápis venku sám přepíše: NONSTOP 24.
+en 05:41. You sign with one tap. A second later, the sign out front rewrites itself: NONSTOP 24.
+uk 05:41. Ти підписуєш одним дотиком. За секунду вивіска надворі сама себе переписує: NONSTOP 24.
+ru 05:41. Ты подписываешь одним касанием. Через секунду вывеска снаружи сама себя переписывает: NONSTOP 24.
 
 scene.ending_last_train.22
 cs Čtyřicet dva zpráv o téhle kavárně. Přečetl jsem každou. …Čísla stejně nevyšla.

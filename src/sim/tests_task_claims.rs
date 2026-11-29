@@ -183,7 +183,11 @@ fn two_blots_are_mopped_once_each_and_each_by_whoever_holds_it() {
         }
     }
     assert_eq!(her_swipes, vec![hers], "her one swipe, on her blot");
-    assert_eq!(helper_tile, Some(spots[0]), "the helper took the other blot");
+    assert_eq!(
+        helper_tile,
+        Some(spots[0]),
+        "the helper took the other blot"
+    );
     assert_eq!(floor_credit(&w, i), 1, "the helper mopped one blot");
     assert!(w.dirt_spots().is_empty() && w.dirt < 0.02, "{}", w.dirt);
 }
@@ -266,13 +270,7 @@ fn the_sink_karolina_holds_is_left_to_her_and_each_dish_is_washed_once() {
             "the helper went to wash at Karolina's sink"
         );
         if w.player().current.as_ref().is_some_and(|c| c.stage == 1) {
-            let _ = w.apply(
-                &c,
-                Command::PlayerWashProgress {
-                    sink,
-                    seconds: 0.5,
-                },
-            );
+            let _ = w.apply(&c, Command::PlayerWashProgress { sink, seconds: 0.5 });
         }
         for e in w.drain_events() {
             if let SimEvent::Washed { dishes } = e {
@@ -305,7 +303,10 @@ fn a_click_on_the_sink_the_helper_washes_at_is_refused() {
         queue(&mut w, &c, PlayerAct::Wash { sink }),
         Err(CommandError::InUse)
     );
-    assert_eq!(w.work_holder(&PlayerAct::Wash { sink }), Some(w.staff[i].id));
+    assert_eq!(
+        w.work_holder(&PlayerAct::Wash { sink }),
+        Some(w.staff[i].id)
+    );
     for _ in 0..3000 {
         w.tick(&c);
         if w.sink_dishes == 0 && w.staff[i].task.as_ref().is_none_or(|t| t.id() == "idle") {
@@ -554,7 +555,12 @@ fn a_checklist_item_karolina_queued_is_left_to_her_and_done_once() {
         }
     }
     assert_eq!(ticked(&ev, "wipe_tables"), 1);
-    let x = w.app.checklist.iter().find(|x| x.id == "wipe_tables").unwrap();
+    let x = w
+        .app
+        .checklist
+        .iter()
+        .find(|x| x.id == "wipe_tables")
+        .unwrap();
     assert!(x.done && x.by == w.karolina().map(|k| k.id));
     assert_eq!(w.tonight.checklist_done, done_before + 1);
 }
@@ -589,7 +595,11 @@ fn a_checklist_item_the_helper_does_is_not_ticked_twice() {
         w.tick(&c);
         bot::finish_cutscenes(&mut w, &c);
         ev.extend(w.drain_events());
-        if w.app.checklist.iter().any(|x| x.id == "wipe_tables" && x.done) {
+        if w.app
+            .checklist
+            .iter()
+            .any(|x| x.id == "wipe_tables" && x.done)
+        {
             break;
         }
     }
@@ -642,7 +652,11 @@ fn the_tip_karolina_goes_for_is_hers_while_the_helper_may_clear_the_cups() {
         }
     }
     assert!(!karolina_busy(&w));
-    assert_eq!(collected, vec![Some(me)], "the coin went into the jar once, by her");
+    assert_eq!(
+        collected,
+        vec![Some(me)],
+        "the coin went into the jar once, by her"
+    );
     assert!(w.hands.tips.is_empty());
     // the cups didn't wait for her: the dishes helper cleared them meanwhile
     assert!(w.furniture.iter().any(|p| p.uid == table && p.dishes == 0));
@@ -731,7 +745,10 @@ fn a_second_act_on_work_she_already_has_is_refused() {
     for _ in 0..400 {
         w.tick(&c);
         assert!(claims::clashes(&w).is_empty(), "{:?}", claims::clashes(&w));
-        if her_acts(&w).iter().any(|a| matches!(a, PlayerAct::Wash { .. })) {
+        if her_acts(&w)
+            .iter()
+            .any(|a| matches!(a, PlayerAct::Wash { .. }))
+        {
             assert!(!matches!(w.staff[i].task, Some(Task::Wash { .. })));
         }
     }
@@ -796,6 +813,11 @@ fn dropping_one_of_two_acts_on_a_checklist_item_keeps_it_hers() {
             break;
         }
     }
-    let x = w.app.checklist.iter().find(|x| x.id == "check_stock").unwrap();
+    let x = w
+        .app
+        .checklist
+        .iter()
+        .find(|x| x.id == "check_stock")
+        .unwrap();
     assert!(x.done && x.by == Some(me));
 }

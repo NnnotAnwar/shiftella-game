@@ -9,11 +9,17 @@
 
 use macroquad::prelude::*;
 
-use crate::content::CutsceneStep;
+use crate::content::{CutsceneStep, Focus, Place};
 use crate::map::TILE;
 
 /// Train progress at which a stopping train stands in front of the platform spot.
 pub const TRAIN_STOP: f32 = 0.492;
+/// The door of the train standing at the platform (world px, feet): where you step out in
+/// the opening and where people board.
+pub const TRAIN_DOOR: Vec2 = vec2(14.6 * TILE, -4.92 * TILE);
+/// The end of the platform towards the café's door: people walk off here before they come
+/// in through the door, and come out here after leaving through it.
+pub const PLATFORM_END: Vec2 = vec2(9.0 * TILE, -4.9 * TILE);
 
 /// One item of the play queue.
 #[derive(Debug, Clone)]
@@ -67,6 +73,51 @@ pub enum Stage {
         message_key: String,
     },
     Pause(f32),
+    /// Grandma's lamp in the window alone switches on / off (a short warm flicker; blocks
+    /// for the flicker).
+    WindowLamp {
+        on: bool,
+    },
+    /// The town goes dark (the storm): the station, the street lamps, the signs.
+    CityDark {
+        on: bool,
+    },
+    /// The café's lamps go out one by one, grandma's lamp in the window stays lit (blocks).
+    LightsOutButWindow {
+        seconds: f32,
+    },
+    /// The façade switches to the franchise's sign and promo screen (`true`) or back.
+    Sold {
+        on: bool,
+    },
+    /// The actor walks back to where the live café has them (the end of a scene in the
+    /// middle of the night: no jump back when the scene hands the café back). Blocks.
+    BackToLive {
+        actor: String,
+    },
+    /// The actor comes out on the platform at `from` (fading in) and walks to the door of
+    /// the train standing at the platform, and boards it (blocks).
+    Board {
+        actor: String,
+        from: Vec2,
+    },
+    /// The actor appears on the platform at `at` (fading in), facing the café.
+    OnPlatform {
+        actor: String,
+        at: Vec2,
+    },
+    /// The actor walks off along the platform to `to` and is gone (blocks).
+    WalkOff {
+        actor: String,
+        to: Vec2,
+    },
+    /// Waits until the scene's train has left (no train vanishing when the scene ends).
+    TrainGone,
+    /// Grandma's lamp is taken out of the window (Šindelář takes it): not drawn any more.
+    WindowLampGone,
+    /// The last morning's signature comes later in this scene (`signed_last_morning`): until
+    /// then the façade is still the café's own.
+    FacadeBeforeSigning,
 }
 
 fn is_text(step: &CutsceneStep, key: &str) -> bool {
@@ -83,23 +134,249 @@ fn is_text(step: &CutsceneStep, key: &str) -> bool {
 pub fn expand(id: &str, steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     match id {
         "opening" => opening(steps, top),
-        // closing time: the lamps go out one by one before the last fade / the last train
-        "ending_light" => after_text(steps, "scene.ending_light.17", 2.6, 0.6),
-        "ending_last_train" => after_text(steps, "scene.ending_last_train.15", 3.6, 0.9),
+        "act4_storm" => storm(steps, top),
+        "last_333" => last_333(steps, top),
+        "last_333_sold" => last_333_sold(steps),
+        "franchise_last" => back_to_work(plain(steps), top),
+        "answer" => board_train(steps),
+        "ending_light" => ending_light(steps, top),
+        "ending_last_train" => ending_last_train(steps, top),
         "lori_platform" => lori_platform(steps, top),
         _ => steps.iter().cloned().map(Op::Step).collect(),
     }
 }
 
-/// The steps as they are, with the lamps going out after the line `key`.
-fn after_text(steps: &[CutsceneStep], key: &str, seconds: f32, pause: f32) -> Vec<Op> {
+fn plain(steps: &[CutsceneStep]) -> Vec<Op> {
+    steps.iter().cloned().map(Op::Step).collect()
+}
+
+fn camera(focus: Focus, zoom: f32) -> Op {
+    Op::Step(CutsceneStep::Camera { focus, zoom })
+}
+
+fn spot(name: &str) -> Focus {
+    Focus::Spot(name.to_string())
+}
+
+/// A scene in the middle of the night that moved Karolina: she walks back to where she was
+/// before the café is handed back (no jump), right before the letterbox lifts.
+fn back_to_work(mut ops: Vec<Op>, top: bool) -> Vec<Op> {
+    if !top {
+        return ops;
+    }
+    let back = Op::Stage(Stage::BackToLive {
+        actor: "player".into(),
+    });
+    let at = ops
+        .iter()
+        .rposition(|o| matches!(o, Op::Step(CutsceneStep::Letterbox { on: false })))
+        .unwrap_or(ops.len());
+    ops.insert(at, back);
+    ops
+}
+
+/// Someone leaves for the platform and the train (`ActorExit` to the platform, then the data's
+/// `TrainPass`): the camera follows them out of the door; then the train stops, they come out
+/// at the end of the platform, walk to it and board, and it leaves (0.3.1: they vanished at
+/// the door and a train passed without stopping).
+fn board_train(steps: &[CutsceneStep]) -> Vec<Op> {
+    let mut out = Vec::new();
+    let mut leaving: Option<String> = None;
+    for step in steps {
+        match step {
+            CutsceneStep::ActorExit {
+                actor,
+                to_tile: Place::Spot(s),
+            } if s == "platform" => {
+                out.push(Op::Step(step.clone()));
+                out.push(camera(Focus::Actor(actor.clone()), 1.5));
+                // keeps the next camera for after the walk
+                out.push(Op::Stage(Stage::Pause(0.2)));
+                leaving = Some(actor.clone());
+            }
+            CutsceneStep::TrainPass if leaving.is_some() => {
+                let actor = leaving.take().unwrap_or_default();
+                out.push(camera(spot("platform"), 1.4));
+                out.push(Op::Stage(Stage::TrainArrive));
+                out.push(Op::Stage(Stage::Pause(0.3)));
+                out.push(Op::Stage(Stage::Board {
+                    actor,
+                    from: PLATFORM_END,
+                }));
+                out.push(Op::Stage(Stage::TrainDepart));
+            }
+            _ => out.push(Op::Step(step.clone())),
+        }
+    }
+    out
+}
+
+/// The storm (night 25): the town goes dark when the power goes, the café's lamps go out
+/// one by one — grandma's lamp in the window stays lit (its battery); the scene ends with the
+/// café warming up again as people come in.
+fn storm(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     let mut out = Vec::new();
     for step in steps {
-        out.push(Op::Step(step.clone()));
-        if is_text(step, key) {
-            out.push(Op::Stage(Stage::LightsOut { seconds }));
-            out.push(Op::Stage(Stage::Pause(pause)));
+        let last = top && matches!(step, CutsceneStep::Letterbox { on: false });
+        if last {
+            out.push(Op::Stage(Stage::LightsCascade { seconds: 2.0 }));
+            out.push(Op::Stage(Stage::BackToLive {
+                actor: "player".into(),
+            }));
         }
+        out.push(Op::Step(step.clone()));
+        if matches!(step, CutsceneStep::Sfx { id } if id == "sfx_power_outage") {
+            out.push(Op::Stage(Stage::CityDark { on: true }));
+            out.push(Op::Stage(Stage::LightsOutButWindow { seconds: 2.4 }));
+            out.push(Op::Stage(Stage::Pause(0.5)));
+        }
+    }
+    out
+}
+
+/// 3:33 on the last night: the train really stops; the stranger steps out on the platform,
+/// walks off towards the café and comes in through the door. He stays (the train leaves
+/// empty) or goes back and boards it. Karolina goes back to work at the end.
+fn last_333(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
+    let guest = || "guest_333".to_string();
+    let mut out = Vec::new();
+    let mut arrived = false;
+    for op in board_train(steps) {
+        match &op {
+            Op::Step(CutsceneStep::TrainPass) if top && !arrived => {
+                arrived = true;
+                out.push(Op::Stage(Stage::TrainArrive));
+                continue;
+            }
+            Op::Step(s) if top && is_text(s, "scene.last_333.01") => {
+                out.push(op);
+                out.push(Op::Stage(Stage::OnPlatform {
+                    actor: guest(),
+                    at: TRAIN_DOOR,
+                }));
+                out.push(Op::Stage(Stage::Pause(0.6)));
+                out.push(Op::Stage(Stage::WalkOff {
+                    actor: guest(),
+                    to: PLATFORM_END,
+                }));
+                out.push(Op::Step(CutsceneStep::Sfx {
+                    id: "sfx_door_bell".into(),
+                }));
+                continue;
+            }
+            // he stays till morning: the train leaves empty
+            Op::Step(s) if is_text(s, "scene.last_333.10") => {
+                out.push(op);
+                out.push(Op::Stage(Stage::TrainDepart));
+                continue;
+            }
+            _ => {}
+        }
+        out.push(op);
+    }
+    if top {
+        let at = out
+            .iter()
+            .rposition(|o| matches!(o, Op::Step(CutsceneStep::Letterbox { on: false })))
+            .unwrap_or(out.len());
+        out.insert(at, Op::Stage(Stage::TrainGone));
+    }
+    back_to_work(out, top)
+}
+
+/// After the sale, 3:33: the stranger stands on the platform looking at the promo screen in
+/// the window, then walks off down the platform.
+fn last_333_sold(steps: &[CutsceneStep]) -> Vec<Op> {
+    let guest = || "guest_333".to_string();
+    let mut out = Vec::new();
+    for step in steps {
+        if is_text(step, "scene.last_333_sold.02") {
+            out.push(Op::Stage(Stage::OnPlatform {
+                actor: guest(),
+                at: vec2(12.5 * TILE, -5.0 * TILE),
+            }));
+            out.push(camera(Focus::Actor(guest()), 1.8));
+            out.push(Op::Stage(Stage::Pause(0.5)));
+        }
+        out.push(Op::Step(step.clone()));
+        if is_text(step, "scene.last_333_sold.04") {
+            out.push(Op::Stage(Stage::WalkOff {
+                actor: guest(),
+                to: vec2(-3.0 * TILE, -5.0 * TILE),
+            }));
+        }
+    }
+    out
+}
+
+/// «Light in the Window»: the lamps go out at six (the window lamp last); after the fade,
+/// the next evening — the lamp in the window lit again, seen from the street.
+fn ending_light(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
+    let mut out = Vec::new();
+    if top {
+        // the last night's lamp is still lit in the window when the morning comes
+        out.push(Op::Stage(Stage::WindowLamp { on: true }));
+    }
+    let mut closed = false;
+    for step in steps {
+        out.push(Op::Step(step.clone()));
+        if is_text(step, "scene.ending_light.17") {
+            out.push(Op::Stage(Stage::LightsOut { seconds: 2.6 }));
+            out.push(Op::Stage(Stage::Pause(0.6)));
+            closed = true;
+        }
+        if top && closed && matches!(step, CutsceneStep::Fade { to_black: true, .. }) {
+            closed = false;
+            out.push(Op::Stage(Stage::Pause(0.8)));
+            out.push(Op::Stage(Stage::WindowLamp { on: true }));
+            out.push(camera(spot("facade"), 2.0));
+            out.push(Op::Step(CutsceneStep::Fade {
+                to_black: false,
+                seconds: 2.2,
+            }));
+            out.push(Op::Stage(Stage::Pause(2.6)));
+            out.push(Op::Step(CutsceneStep::Fade {
+                to_black: true,
+                seconds: 2.2,
+            }));
+        }
+    }
+    out
+}
+
+/// «Last Train»: the façade before a signature made this morning; the sign rewrites itself
+/// when she signs; Šindelář takes grandma's lamp out of the window; the lamps go out; she
+/// leaves through the door and boards the 06:12.
+fn ending_last_train(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
+    let mut out = Vec::new();
+    if top {
+        out.push(Op::Stage(Stage::FacadeBeforeSigning));
+        out.push(Op::Stage(Stage::WindowLamp { on: true }));
+    }
+    for op in board_train(steps) {
+        // the lamp goes dark under the line, then out of the window with him
+        if matches!(&op, Op::Step(s) if is_text(s, "scene.ending_last_train.03")) {
+            out.push(Op::Stage(Stage::WindowLamp { on: false }));
+        }
+        let after: Vec<Op> = match &op {
+            Op::Step(s) if is_text(s, "scene.ending_last_train.03") => {
+                vec![Op::Stage(Stage::WindowLampGone)]
+            }
+            Op::Step(s) if is_text(s, "scene.ending_last_train.15") => vec![
+                Op::Stage(Stage::LightsOut { seconds: 3.6 }),
+                Op::Stage(Stage::Pause(0.9)),
+            ],
+            _ => Vec::new(),
+        };
+        // the sign rewrites itself the moment she signs, under the line
+        if matches!(&op, Op::Step(s) if is_text(s, "scene.ending_last_train.21")) {
+            out.push(Op::Stage(Stage::Pause(0.8)));
+            out.push(Op::Stage(Stage::Sold { on: true }));
+            out.push(op);
+            continue;
+        }
+        out.push(op);
+        out.extend(after);
     }
     out
 }
@@ -162,6 +439,14 @@ fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                 on: true,
             }));
         }
+        if is_text(step, "scene.opening.14") {
+            out.push(Op::Stage(Stage::HandLight {
+                actor: player(),
+                on: false,
+            }));
+            out.push(Op::Stage(Stage::WindowLamp { on: true }));
+            out.push(Op::Stage(Stage::Pause(0.5)));
+        }
         // ── the step itself
         if matches!(step, CutsceneStep::TrainPass) && !train_done {
             train_done = true;
@@ -183,11 +468,10 @@ fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         if is_text(step, "scene.opening.11") {
             out.push(Op::Stage(Stage::LetterOff));
         }
-        if is_text(step, "scene.opening.14") {
-            out.push(Op::Stage(Stage::HandLight {
-                actor: player(),
-                on: false,
-            }));
+        // grandma's lamp in the window lights up alone (seen close, then from the street),
+        // then the rest of the café one by one
+        if is_text(step, "scene.opening.15") {
+            out.push(camera(Focus::Overview, 1.0));
             out.push(Op::Stage(Stage::LightsCascade { seconds: 4.5 }));
             out.push(Op::Stage(Stage::Pause(0.8)));
         }

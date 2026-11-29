@@ -24,6 +24,7 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     clock_card(g, ui, cx);
     doors_chip(g, ui, cx);
     mood_chip(g, ui, cx);
+    lamp_chip(g, ui, cx);
     // the side cards first: the ticker takes the room between them
     resources(g, ui, cx);
     ticker(g, ui, cx);
@@ -251,6 +252,97 @@ fn doors_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         } else {
             g.count_till(cx.content);
         }
+    }
+}
+
+/// Grandma's lamp in the window — "the light" of the story: a small chip in the story's
+/// nights, "Window lamp · on/off" with a tiny lamp that glows when it is lit. The tooltip
+/// names it and tells its story; a click shows the lamp (0.3.1: "which light is the game
+/// talking about?"). Beside the mood / doors chips.
+fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    let w = &g.world;
+    let content = cx.content;
+    let night = w.phase() == sim::Phase::Night || w.in_prep();
+    if w.mode() != sim::Mode::Story || !night || w.playing_cutscene().is_some() {
+        return;
+    }
+    let Some(lamp) = w
+        .window_light(content)
+        .and_then(|uid| w.furniture_by_uid(uid))
+        .map(|p| {
+            (
+                vec2(p.x as f32 + 0.5, p.y as f32 + 0.5) * crate::map::TILE,
+                p.on,
+            )
+        })
+    else {
+        return;
+    };
+    // on its battery in a power cut, like the picture
+    let on = lamp.1;
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let label = loc.tr_owned("lamp.window.chip");
+    let state = loc.tr_owned(if on {
+        "lamp.window.on"
+    } else {
+        "lamp.window.off"
+    });
+    let st = t.small().color(t.text);
+    let st2 = t.small().color(if on { t.amber } else { t.text_dim });
+    let (lw, sw) = (
+        ui.fonts.measure(&label, &st),
+        ui.fonts.measure(&state, &st2),
+    );
+    let size = crate::ui::handson::ATMO_SIZE;
+    let x = g
+        .anchors
+        .iter()
+        .filter(|a| a.0 == "hud.open_doors" || a.0 == "hud.mood")
+        .map(|a| a.1.right() + 6.0)
+        .fold(12.0 + size.x + 8.0, f32::max);
+    let r = Rect::new(x, 12.0 + 64.0 + 6.0, 30.0 + lw + 6.0 + sw + 12.0, size.y);
+    g.anchors.push(("hud.window_lamp", r));
+    ui.glass(r, &Glass::hud().radius(8.0));
+    // a tiny floor lamp: shade, pole, foot — glowing when lit
+    let c = vec2(r.x + 16.0, r.center_y());
+    if on {
+        let a = 0.22 + 0.06 * (ui.time() as f32 * 1.7).sin();
+        draw_circle(c.x, c.y - 3.0, 9.0, with_a(t.amber, a));
+    }
+    let shade = if on { t.amber } else { t.text_dim };
+    draw_triangle(
+        vec2(c.x - 3.0, c.y - 8.0),
+        vec2(c.x + 3.0, c.y - 8.0),
+        vec2(c.x + 6.0, c.y - 2.0),
+        shade,
+    );
+    draw_triangle(
+        vec2(c.x - 3.0, c.y - 8.0),
+        vec2(c.x + 6.0, c.y - 2.0),
+        vec2(c.x - 6.0, c.y - 2.0),
+        shade,
+    );
+    draw_line(c.x, c.y - 2.0, c.x, c.y + 6.0, 1.5, t.text_dim);
+    draw_line(c.x - 3.5, c.y + 6.5, c.x + 3.5, c.y + 6.5, 1.5, t.text_dim);
+    let base = ui.fonts.baseline_in(r, &st);
+    ui.fonts.draw(&label, r.x + 30.0, base, &st);
+    ui.fonts.draw(&state, r.x + 30.0 + lw + 6.0, base, &st2);
+    let resp = ui.interact(ui.id("hud_window_lamp"), r);
+    let tip = format!(
+        "{}\n{}",
+        loc.trf(
+            "lamp.window.chip_tip",
+            &[
+                ("name", &loc.tr_owned("lamp.window.name")),
+                ("desc", &loc.tr_owned("lamp.window.desc")),
+            ],
+        ),
+        loc.tr("lamp.window.chip_click")
+    );
+    ui.tooltip(&resp, &tip);
+    if resp.clicked {
+        g.cam_target = Some(lamp.0);
     }
 }
 

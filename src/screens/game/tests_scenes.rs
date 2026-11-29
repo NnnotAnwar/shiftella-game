@@ -73,3 +73,324 @@ fn a_regulars_hello_is_a_bubble_and_story_lines_are_held() {
     }
     assert!(speech_held_to_read("story.line.n3_grandma"));
 }
+
+/// Dev tool: prints where every actor of a scene is at each line, over the live café of a
+/// bot-played night (`DUMP_SCENE=<id>`, `DUMP_NIGHT=30`, `DUMP_MINUTE=500`,
+/// `DUMP_VARS=letter=delivered`, `DUMP_FLAGS=arc.vera.good`, `DUMP_PICKS=0,1`).
+#[test]
+#[ignore]
+fn dump_scene_staging() {
+    let c = content();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let i = load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let env = |k: &str| std::env::var(k).ok();
+    let id = env("DUMP_SCENE").unwrap_or_else(|| "ending_light".into());
+    let night = env("DUMP_NIGHT").and_then(|n| n.parse().ok()).unwrap_or(30);
+    let minute = env("DUMP_MINUTE")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(500);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    if night > 1 {
+        g.fast_forward(&c, &loc, night, Some(minute), true);
+    }
+    for kv in env("DUMP_VARS").unwrap_or_default().split(',') {
+        if let Some((k, v)) = kv.split_once('=') {
+            g.world.debug_set_var(k, v);
+        }
+    }
+    for f in env("DUMP_FLAGS").unwrap_or_default().split(',') {
+        if !f.is_empty() {
+            g.world.debug_set_flag(f);
+        }
+    }
+    g.world.debug_set_reputation(70.0);
+    let picks: Vec<usize> = env("DUMP_PICKS")
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|p| p.parse().ok())
+        .collect();
+    g.stage_cutscene_at(&c, &loc, &id, 0.0);
+    let grid = g.world.grid().clone();
+    let t = crate::map::TILE;
+    let kind = |x: i32, y: i32| match grid.tile(x, y) {
+        None => "out".to_string(),
+        Some(_) if grid.is_seat(x, y) => "seat".into(),
+        Some(tt) if !grid.walkable(x, y) => format!("{:?}", tt.kind),
+        Some(_) => "floor".into(),
+    };
+    let mut last: Option<String> = None;
+    let mut guard = 0;
+    let mut answered = 0;
+    while g.player.is_playing() && guard < 20_000 {
+        let before = g.player.outcome().choices.len();
+        g.player
+            .fast_forward_with(&loc, 1.0 / 30.0, picks.get(answered..).unwrap_or(&[]));
+        answered += g.player.outcome().choices.len() - before;
+        guard += 1;
+        let cur = g.player.current_text().map(str::to_string);
+        if cur.is_some() && cur != last {
+            let (cc, cz) = g.player.camera_view();
+            println!(
+                "{:<28} cam ({:.1},{:.1}) z{:.1}",
+                cur.as_deref().unwrap_or(""),
+                cc.x / t,
+                cc.y / t,
+                cz
+            );
+            for a in &g.player.actors {
+                let (tile, sit) = match a.sit.filter(|_| a.seated()) {
+                    Some((s, _)) => (s, true),
+                    None => (
+                        ((a.pos.x / t).floor() as i32, (a.pos.y / t).floor() as i32),
+                        false,
+                    ),
+                };
+                println!(
+                    "    {:<10} {:?} {} {:?} [{}]{}",
+                    a.id,
+                    tile,
+                    if sit { "sits" } else { "stands" },
+                    a.facing,
+                    kind(tile.0, tile.1),
+                    if a.walking() { " walking" } else { "" }
+                );
+            }
+        }
+        last = cur;
+    }
+    if let Some(p) = g
+        .world
+        .staff_views()
+        .iter()
+        .find(|v| v.look.source == "player")
+    {
+        println!("live Karolina at {:?}", (p.feet.0 / t, p.feet.1 / t));
+    }
+}
+
+/// The cafés the endings are checked over: grandma's layout (a new story), the café the
+/// player-bot made by the morning of night 30, and that café rearranged (her lamp at the
+/// middle window, the window and corner tables sold).
+fn ending_cafes(c: &Rc<Content>, loc: &Locale) -> Vec<(&'static str, GameScreen)> {
+    let grandma = GameScreen::new_story(c, "cozy", true);
+    let mut bot = GameScreen::new_story(c, "cozy", true);
+    bot.fast_forward(c, loc, 30, Some(500), true);
+    let mut moved = GameScreen::new_story(c, "cozy", true);
+    moved.fast_forward(c, loc, 30, None, true);
+    assert!(
+        super::scene_spots::rearrange(&mut moved.world, c) >= 2,
+        "the café was rearranged"
+    );
+    moved.fast_forward(c, loc, 30, Some(500), true);
+    vec![
+        ("grandma", grandma),
+        ("night 30", bot),
+        ("rearranged", moved),
+    ]
+}
+
+/// Plays scene `id` over `g`'s café to its end, answering choices with `picks`, and checks
+/// every actor at every 0.25 s: on walkable floor (or the street / platform), sitting only on
+/// a seat, never on furniture, never jumping, and leaving the café only through its door.
+/// Returns the number of actor samples checked.
+fn play_checked(
+    g: &mut GameScreen,
+    c: &Rc<Content>,
+    loc: &Locale,
+    id: &str,
+    picks: &[usize],
+) -> usize {
+    let t = crate::map::TILE;
+    g.stage_cutscene_at(c, loc, id, 0.0);
+    let grid = g.world.grid().clone();
+    let seats: Vec<(i32, i32)> = g.world.seat_spots(c).into_iter().map(|s| s.0).collect();
+    let door = c.cutscenes.spots["door"];
+    let door_px = vec2(door.0 as f32 + 0.5, door.1 as f32 + 0.62) * t;
+    let indoor_h = (grid.height - 2) as f32 * t;
+    let mut prev: std::collections::HashMap<String, (Vec2, bool)> = Default::default();
+    let (mut checked, mut guard, mut answered) = (0, 0, 0);
+    let ctx = |what: &str| format!("{id} ({what}, picks {picks:?})");
+    while g.player.is_playing() && guard < 6000 {
+        let before = g.player.outcome().choices.len();
+        g.player
+            .fast_forward_with(loc, 0.25, picks.get(answered..).unwrap_or(&[]));
+        answered += g.player.outcome().choices.len() - before;
+        guard += 1;
+        let mut now: std::collections::HashMap<String, (Vec2, bool)> = Default::default();
+        for a in g.player.actors.iter().filter(|a| !a.gone && a.alpha > 0.05) {
+            let feet = a.pose(0.0).feet;
+            let tile = ((feet.x / t).floor() as i32, (feet.y / t).floor() as i32);
+            let what = format!("{} at {tile:?}", a.id);
+            if let Some((s, _)) = a.sit.filter(|_| a.seated()) {
+                assert!(seats.contains(&s), "{}: sits on no seat", ctx(&what));
+                assert_ne!(a.id, "player", "{}: Karolina never sits", ctx(&what));
+            } else if feet.y >= 0.0 {
+                let inside = grid.tile(tile.0, tile.1).is_some();
+                assert!(inside, "{}: outside the walls", ctx(&what));
+                let onto_seat = a.sit.is_some_and(|(s, _)| s == tile);
+                assert!(
+                    grid.walkable(tile.0, tile.1) || onto_seat,
+                    "{}: on furniture or a wall",
+                    ctx(&what)
+                );
+                assert!(
+                    a.walking() || !grid.is_seat(tile.0, tile.1),
+                    "{}: standing on a chair",
+                    ctx(&what)
+                );
+            } else {
+                // the street and the platform
+                assert!(
+                    feet.y > -8.5 * t && feet.x > -8.0 * t && feet.x < (grid.width + 8) as f32 * t,
+                    "{}: off the street",
+                    ctx(&what)
+                );
+            }
+            // (one who went out of a door may come back in through another: the platform's
+            // end, then the café door)
+            if let Some((p, false)) = prev.get(&a.id) {
+                assert!(
+                    p.distance(feet) < 3.0 * t,
+                    "{}: jumped from {:?}",
+                    ctx(&what),
+                    *p / t
+                );
+            }
+            now.insert(a.id.clone(), (feet, a.exit_on_arrive));
+            checked += 1;
+        }
+        // whoever left the stage from inside the café went through the door
+        for (id_, (p, _)) in &prev {
+            if !now.contains_key(id_) && p.y >= 0.0 && p.y < indoor_h {
+                assert!(
+                    p.distance(door_px) < 1.6 * t,
+                    "{}: {id_} vanished at {:?}, not at the door",
+                    ctx("exit"),
+                    *p / t
+                );
+            }
+        }
+        prev = now;
+    }
+    assert!(!g.player.is_playing(), "{} finishes", ctx("end"));
+    checked
+}
+
+/// 0.3.1 (the owner: "characters stand somewhere unclear"): both endings in every variant, the
+/// last 3:33 both ways and after the sale, the last morning's offer both ways, the letter's
+/// every fate — over grandma's café, the bot's night-30 café and a rearranged one.
+#[test]
+fn the_endings_keep_everybody_on_the_floor_and_leave_by_the_door() {
+    let c = content();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let i = load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let arcs: &[&str] = &[
+        "arc.mirek.good",
+        "arc.hana.good",
+        "arc.vera.good",
+        "arc.filip.good",
+        "arc.radek.good",
+        "arc.lori.good",
+    ];
+    // (scene, vars, flags, picks)
+    type Case = (
+        &'static str,
+        &'static [(&'static str, &'static str)],
+        bool,
+        &'static [usize],
+    );
+    let cases: &[Case] = &[
+        ("ending_light", &[("letter", "delivered")], true, &[]),
+        (
+            "ending_light",
+            &[("letter", "delivered_by_mirek")],
+            true,
+            &[],
+        ),
+        ("ending_light", &[("letter", "burned")], true, &[]),
+        ("ending_light", &[("letter", "with_mirek")], false, &[]),
+        ("ending_light", &[("letter", "hidden")], false, &[]),
+        ("ending_light", &[("letter", "with_player")], true, &[]),
+        (
+            "ending_last_train",
+            &[("offer", "accepted"), ("letter", "bench")],
+            true,
+            &[],
+        ),
+        (
+            "ending_last_train",
+            &[("offer", "accepted"), ("letter", "delivered")],
+            false,
+            &[],
+        ),
+        (
+            "ending_last_train",
+            &[("offer", "rejected"), ("letter", "burned")],
+            true,
+            &[],
+        ),
+        (
+            "ending_last_train",
+            &[("offer", "rejected"), ("letter", "confessed")],
+            false,
+            &[],
+        ),
+        ("last_333", &[("letter", "with_player")], false, &[0]),
+        ("last_333", &[("letter", "with_player")], false, &[1]),
+        ("last_333", &[("letter", "persuaded")], false, &[]),
+        (
+            "last_333_sold",
+            &[("offer", "accepted"), ("letter", "bench")],
+            false,
+            &[],
+        ),
+        (
+            "last_333_sold",
+            &[("offer", "accepted"), ("letter", "with_player")],
+            false,
+            &[],
+        ),
+        (
+            "franchise_last",
+            &[("offer", "pending"), ("letter", "delivered")],
+            false,
+            &[0],
+        ),
+        (
+            "franchise_last",
+            &[("offer", "pending"), ("letter", "hidden")],
+            false,
+            &[1],
+        ),
+        ("act4_storm", &[], false, &[]),
+        ("answer", &[("letter", "delivered_by_mirek")], false, &[]),
+    ];
+    let mut checked = 0;
+    for (name, cafe) in ending_cafes(&c, &loc) {
+        for (id, vars, good, picks) in cases {
+            let mut g = GameScreen::new_story(&c, "cozy", true);
+            g.world = cafe.world.clone();
+            for (k, v) in vars.iter() {
+                g.world.debug_set_var(k, v);
+            }
+            if *good {
+                for f in arcs {
+                    g.world.debug_set_flag(f);
+                }
+                g.world.debug_set_reputation(70.0);
+            }
+            let n = play_checked(&mut g, &c, &loc, id, picks);
+            assert!(n > 0, "{name}: {id} put somebody on stage");
+            checked += n;
+        }
+        // the last morning's signature: the sign rewrites itself in the ending
+        let mut g = GameScreen::new_story(&c, "cozy", true);
+        g.world = cafe.world.clone();
+        g.world.debug_set_var("offer", "accepted");
+        g.world.debug_set_flag("signed_last_morning");
+        checked += play_checked(&mut g, &c, &loc, "ending_last_train", &[]);
+    }
+    assert!(checked > 2000, "actors were checked ({checked})");
+}

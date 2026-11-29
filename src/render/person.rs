@@ -938,7 +938,13 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         if l.top_style == TopStyle::Blazer {
             // paint on the cuff
             let cuff = mid + (h - mid) * 0.78;
-            r.ell(cuff.x, cuff.y, 1.6, 1.3, shade(Color::from_hex(0xe0a53a), dark));
+            r.ell(
+                cuff.x,
+                cuff.y,
+                1.6,
+                1.3,
+                shade(Color::from_hex(0xe0a53a), dark),
+            );
         }
         r.ell(h.x, h.y, 3.0, 3.0, shade(l.skin, dark));
     };
@@ -1214,7 +1220,13 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
     }
 
     if blazer && side {
-        r.ell(2.0, sh_y - 12.0, 1.7, 1.3, Color::from_hex(PAINT_STAINS[0].3));
+        r.ell(
+            2.0,
+            sh_y - 12.0,
+            1.7,
+            1.3,
+            Color::from_hex(PAINT_STAINS[0].3),
+        );
     }
 
     // ── staff apron

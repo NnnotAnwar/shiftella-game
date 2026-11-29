@@ -703,10 +703,10 @@ ru Пять ночей, не больше. У меня есть жизнь, ко
 
 # --- coach marks (§8): Karolina's thoughts, or Lida's notes in amber italics ---------------------------------
 tutorial.light_window
-cs Nejdřív světlo v okně, Karolinko. Vždycky nejdřív.
-en The light in the window first, Karolinko. Always first.
-uk Спершу світло у вікні, Каролінко. Завжди спершу.
-ru Сначала свет в окне, Каролиночка. Всегда сначала.
+cs Nejdřív lampu v okně, Karolinko. Vždycky nejdřív.
+en The lamp in the window first, Karolinko. Always first.
+uk Спершу лампу у вікні, Каролінко. Завжди спершу.
+ru Сначала лампу в окне, Каролиночка. Всегда сначала.
 
 tutorial.machine
 cs Starý kávovar se musí chvilku probouzet. Drž, dokud nezavrní.

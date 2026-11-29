@@ -33,6 +33,9 @@ pub struct Actor {
     /// Sits down on this seat (tile, the way the sitter faces) once the walk ends — a scene
     /// never leaves anybody standing on a chair or a table (0.2.7).
     pub sit: Option<((i32, i32), Facing)>,
+    /// Turns towards this world point once the walk ends (walked up to a thing: the lamp in
+    /// the window, a table, the counter).
+    pub face_to: Option<Vec2>,
 }
 
 impl Actor {
@@ -50,6 +53,7 @@ impl Actor {
             suitcase: false,
             hand_light: false,
             sit: None,
+            face_to: None,
         }
     }
 
@@ -83,6 +87,15 @@ impl Actor {
         self.path = path.into();
         // getting up: a new walk ends standing unless the caller seats it again
         self.sit = None;
+        self.face_to = None;
+    }
+
+    /// Turns to look at `p` (world px), unless sitting (a sitter faces their table).
+    pub fn face(&mut self, p: Vec2) {
+        let d = p - self.pos;
+        if self.sit.is_none() && d.length() > 1.0 {
+            self.facing = Facing::from_dir(d);
+        }
     }
 
     /// Jump to the end of the walk (skipping).
@@ -91,6 +104,9 @@ impl Actor {
             self.pos = *last;
         }
         self.path.clear();
+        if let Some(p) = self.face_to {
+            self.face(p);
+        }
         if self.exit_on_arrive {
             self.gone = true;
             self.alpha = 0.0;
@@ -118,6 +134,11 @@ impl Actor {
             if len > 0.5 {
                 self.facing = Facing::from_dir(d);
             }
+        }
+        if self.path.is_empty()
+            && let Some(p) = self.face_to
+        {
+            self.face(p);
         }
         let target_alpha = if self.exit_on_arrive && self.path.is_empty() {
             0.0

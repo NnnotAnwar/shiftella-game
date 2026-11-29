@@ -518,7 +518,11 @@ fn thirty_story_nights_arcs_cameo_and_a_light_ending() {
     anwar.dedup();
     assert_eq!(anwar, vec![9, 24], "Anwar only on nights 9 and 24");
     kseniia.dedup();
-    assert_eq!(kseniia, vec![3, 15, 20], "Kseniia only on nights 3, 15 and 20");
+    assert_eq!(
+        kseniia,
+        vec![3, 15, 20],
+        "Kseniia only on nights 3, 15 and 20"
+    );
     assert!(
         dishes_nights < 22,
         "broken dishes on {dishes_nights} of 30 nights"

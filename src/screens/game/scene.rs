@@ -479,6 +479,29 @@ impl WorldScene {
             Some(p) if is_lamp_sprite(sprite) => p.scene.lamp_at(origin),
             _ => 1.0,
         };
+        // Lida's lamp in the window: (top-left px, uid, lit 0..1). It has a battery — a power
+        // cut doesn't put it out; a scene may light it or put it out on its own.
+        let window_lamp = world
+            .window_light(content)
+            .and_then(|uid| world.furniture_by_uid(uid))
+            .map(|p| {
+                let origin = vec2(p.x as f32, p.y as f32) * TILE;
+                let k = match cs {
+                    Some(s) if s.scene.window_staged() => s.scene.lamp_at(origin),
+                    Some(s) => s.scene.lamp_at(origin) * if p.on { 1.0 } else { 0.0 },
+                    None if p.on => 1.0,
+                    None => 0.0,
+                };
+                (origin, p.uid, k)
+            });
+        // the façade: the franchise's sign and promo screen after the sale; the town dark in
+        // the storm
+        let sold = cs
+            .and_then(|p| p.scene.sold)
+            .unwrap_or_else(|| world.sold_to_franchise());
+        let city_dark = cs
+            .map_or(0.0, |p| p.scene.city_dark())
+            .max(if world.city_dark() { 1.0 } else { 0.0 });
         set_decor(vis.style);
         set_camera(cam);
         clear_background(pal::NIGHT_0);
@@ -499,8 +522,12 @@ impl WorldScene {
         draw_outside_season(self.street, &look, t);
         draw_train(self.street, train_p, t);
         let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
-        draw_holo_sign(sign, world.cafe_name(), t);
-        draw_sign_season(sign, world.cafe_name(), &look, t);
+        if sold {
+            draw_nonstop_sign(sign, t);
+        } else if city_dark < 0.5 {
+            draw_holo_sign(sign, world.cafe_name(), t);
+            draw_sign_season(sign, world.cafe_name(), &look, t);
+        }
         weather.draw_rain(self.street, t);
         Snowfall::from_look(&look).draw(self.street, t);
         draw_falling_leaves(self.street, look.leaves * 0.7, 0.25 + weather.wind, t);
@@ -510,6 +537,15 @@ impl WorldScene {
         for g in &self.glass {
             weather.draw_window_rain(*g, t);
             draw_window_season(*g, &look, t);
+        }
+        let lamp_window =
+            window_lamp.and_then(|(o, _, k)| lamp_window(&self.glass, o).map(|w| (w, k)));
+        if let Some((win, k)) = lamp_window {
+            if sold {
+                draw_ad_screen(win, t);
+            } else {
+                draw_window_lamp_glass(win, k, t);
+            }
         }
         if vis.fairy
             && let Some(f) = &self.fairy
@@ -582,8 +618,14 @@ impl WorldScene {
                 .collect::<Vec<_>>(),
         );
         let mut joins = joins.into_iter();
+        let lamp_taken = cs.is_some_and(|c| c.scene.window_lamp_gone);
         for (p, v) in placed.iter().zip(&views) {
             if self.hidden_furniture.contains(&p.uid) {
+                continue;
+            }
+            // Šindelář took grandma's lamp out of the window
+            if lamp_taken && window_lamp.is_some_and(|w| w.1 == p.uid) {
+                let _ = joins.next();
                 continue;
             }
             let joins = joins.next().unwrap_or(0);
@@ -592,8 +634,13 @@ impl WorldScene {
                 .map(|d| d.sprite.clone())
                 .unwrap_or_else(|| p.def.clone());
             let origin = vec2(v.tile.0 as f32, v.tile.1 as f32) * TILE;
+            let active = match window_lamp {
+                // the window lamp: on its battery in a power cut, as the scene stages it
+                Some((_, uid, k)) if uid == p.uid => k > 0.5,
+                _ => v.active && lamp_k(&sprite, origin) > 0.5,
+            };
             let st = FurnitureState {
-                active: v.active && lamp_k(&sprite, origin) > 0.5,
+                active,
                 dirty: v.dirty,
                 t,
                 facing: wv::facing(v.facing),
@@ -625,7 +672,7 @@ impl WorldScene {
                 let staged: Vec<&str> = p.stage_cast().collect();
                 staged_people = all_people
                     .iter()
-                    .filter(|v| !staged.contains(&v.look.source.as_str()))
+                    .filter(|v| !staged.contains(&wv::cast_id(&v.look)))
                     .cloned()
                     .map(|mut v| {
                         // the clock is stopped: nobody walks on the spot
@@ -928,18 +975,27 @@ impl WorldScene {
             }
         }
         if !blackout {
+            let town = 1.0 - city_dark;
             for l in &self.street_lights {
-                lighting.add_light(*l);
+                let mut l = *l;
+                l.intensity *= town;
+                lighting.add_light(l);
             }
             lighting.add_light(
                 Light::new(
                     vec2(21.0 * TILE, self.street.y + self.street.h - 1.8 * TILE),
                     3.0 * TILE,
-                    pal::INDIGO_GLOW,
-                    0.7,
+                    if sold { NONSTOP_CYAN } else { pal::INDIGO_GLOW },
+                    0.7 * if sold { 1.0 } else { town },
                 )
-                .flicker(0.1),
+                .flicker(if sold { 0.0 } else { 0.1 }),
             );
+        }
+        if let Some((win, k)) = lamp_window {
+            let k = if sold { 1.0 } else { k };
+            for l in window_spill_lights(win, self.street.y + self.street.h, !sold, k) {
+                lighting.add_light(l);
+            }
         }
         if look.festive > 0.01
             && let Some((win, cg)) = &self.garlands

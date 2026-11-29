@@ -924,6 +924,210 @@ pub fn draw_holo_sign(pos: Vec2, text: &str, t: f32) {
     }
 }
 
+/// Cold LED white of the NONSTOP 24 brand (the café's own sign is a cosy, cracked violet).
+pub const NONSTOP_WHITE: Color = Color::from_hex(0xf4fbff);
+/// The brand's cyan.
+pub const NONSTOP_CYAN: Color = Color::from_hex(0x38e1ff);
+
+/// The franchise's LED sign after the sale (`pos` = bottom centre, on the same post as
+/// [`draw_holo_sign`]): NONSTOP 24, sharp corners, cold white and cyan, never a flicker and
+/// never a cracked letter. A thin ticker line underneath says it is always open.
+pub fn draw_nonstop_sign(pos: Vec2, t: f32) {
+    let (w, h) = (176.0, 44.0);
+    let (x, y) = (pos.x - w / 2.0, pos.y - 72.0 - h);
+    // a steel mast, not a projector
+    soft_shadow(pos.x + 3.0, pos.y, 14.0, 5.0, 0.45);
+    rect_v(
+        pos.x - 2.5,
+        pos.y - 72.0,
+        5.0,
+        72.0,
+        Color::from_hex(0xc9d2de),
+        Color::from_hex(0x6d7a8a),
+    );
+    glow(pos.x, y + h / 2.0, w * 0.8, alpha(NONSTOP_CYAN, 0.28));
+    // the panel: black glass in a white frame
+    draw_rectangle(
+        x - 3.0,
+        y - 3.0,
+        w + 6.0,
+        h + 6.0,
+        alpha(NONSTOP_WHITE, 0.95),
+    );
+    draw_rectangle(x, y, w, h, Color::from_hex(0x05080d));
+    // the logo block: a cyan square with "24"
+    draw_rectangle(x + 6.0, y + 6.0, 34.0, h - 12.0, NONSTOP_CYAN);
+    world_text(
+        "24",
+        vec2(x + 23.0, y + h / 2.0 + 7.0),
+        18.0,
+        Color::from_hex(0x05080d),
+        true,
+    );
+    world_text(
+        "NONSTOP",
+        vec2(x + 46.0 + (w - 50.0) / 2.0, y + h / 2.0 + 3.0),
+        22.0,
+        NONSTOP_WHITE,
+        true,
+    );
+    // ticker: OPEN ALWAYS, a moving dash of cyan
+    let ty = y + h - 7.0;
+    draw_line(
+        x + 46.0,
+        ty,
+        x + w - 8.0,
+        ty,
+        1.0,
+        alpha(NONSTOP_CYAN, 0.35),
+    );
+    let run = (t * 0.6).fract();
+    let dx = x + 46.0 + run * (w - 68.0);
+    draw_line(dx, ty, dx + 14.0, ty, 2.0, NONSTOP_CYAN);
+}
+
+/// The promo screen the franchise put in the café window (`glass` = the window's glass,
+/// several panes): cold, bright, running through its colours — and nobody behind it.
+pub fn draw_ad_screen(glass: Rect, t: f32) {
+    let cycle = [
+        Color::from_hex(0x38e1ff),
+        Color::from_hex(0xf4fbff),
+        Color::from_hex(0x7cf7c5),
+        Color::from_hex(0x9db7ff),
+    ];
+    let k = t * 0.35;
+    let i = k.floor() as usize % cycle.len();
+    let f = k.fract();
+    let col = mix(
+        cycle[i],
+        cycle[(i + 1) % cycle.len()],
+        (f * 4.0 - 3.0).clamp(0.0, 1.0),
+    );
+    draw_rectangle(
+        glass.x,
+        glass.y,
+        glass.w,
+        glass.h,
+        Color::from_hex(0x061019),
+    );
+    draw_rectangle(
+        glass.x + 2.0,
+        glass.y + 2.0,
+        glass.w - 4.0,
+        glass.h - 4.0,
+        alpha(col, 0.32),
+    );
+    draw_rectangle_lines(
+        glass.x + 1.0,
+        glass.y + 1.0,
+        glass.w - 2.0,
+        glass.h - 2.0,
+        2.0,
+        NONSTOP_WHITE,
+    );
+    let c = glass.center();
+    world_text(
+        "NONSTOP 24",
+        vec2(c.x, c.y + 1.0),
+        13.0,
+        NONSTOP_WHITE,
+        true,
+    );
+    world_text(
+        "OTEVŘENO VŽDY",
+        vec2(c.x, c.y + 11.0),
+        7.5,
+        alpha(col, 0.95),
+        true,
+    );
+    // a scan line wipes over it
+    let sy = glass.y + (t * 0.9).fract() * glass.h;
+    draw_line(
+        glass.x + 2.0,
+        sy,
+        glass.x + glass.w - 2.0,
+        sy,
+        1.0,
+        alpha(WHITE, 0.25),
+    );
+}
+
+/// The window Lida's lamp stands in: the run of panes (`glass`, one rect per window tile)
+/// next to the lamp at `lamp` (its top-left, world px), as one rect. `None` = the lamp
+/// stands by no window.
+pub fn lamp_window(glass: &[Rect], lamp: Vec2) -> Option<Rect> {
+    let lc = lamp + vec2(0.5, 0.5) * TILE;
+    let near = |g: &Rect| {
+        (g.center().x - lc.x).abs() <= 1.6 * TILE && (g.center().y - lc.y).abs() <= 2.0 * TILE
+    };
+    let first = *glass
+        .iter()
+        .filter(|g| near(g))
+        .min_by(|a, b| a.center().distance(lc).total_cmp(&b.center().distance(lc)))?;
+    // grow along the row while the panes touch
+    let mut run = first;
+    loop {
+        let next = glass.iter().find(|g| {
+            (g.y - run.y).abs() < 1.0
+                && !(g.x >= run.x && g.x + g.w <= run.x + run.w)
+                && (g.x - (run.x + run.w)).abs() < 16.0
+                || (g.y - run.y).abs() < 1.0
+                    && !(g.x >= run.x && g.x + g.w <= run.x + run.w)
+                    && (run.x - (g.x + g.w)).abs() < 16.0
+        });
+        match next {
+            Some(g) => run = run.combine_with(*g),
+            None => break,
+        }
+    }
+    Some(run)
+}
+
+/// Lida's lamp seen in the window: the panes of `glass` glow warm (`k` 0..1 — off .. on).
+pub fn draw_window_lamp_glass(glass: Rect, k: f32, t: f32) {
+    if k <= 0.01 {
+        return;
+    }
+    let breathe = 0.92 + 0.08 * (t * 1.3).sin();
+    draw_rectangle(
+        glass.x,
+        glass.y,
+        glass.w,
+        glass.h,
+        alpha(c::AMBER, 0.28 * k * breathe),
+    );
+    glow(
+        glass.center().x,
+        glass.center().y,
+        glass.w * 0.45,
+        alpha(c::AMBER, 0.35 * k),
+    );
+}
+
+/// The light a lit window throws out onto the sidewalk (`glass` = the window, `sidewalk_y` =
+/// the street side of the wall): a warm pool from Lida's lamp, or the cold glare of the promo
+/// screen. `k` 0..1.
+pub fn window_spill_lights(glass: Rect, sidewalk_y: f32, warm: bool, k: f32) -> Vec<Light> {
+    if k <= 0.01 {
+        return Vec::new();
+    }
+    let (col, inten) = if warm {
+        (c::AMBER, 1.05)
+    } else {
+        (NONSTOP_CYAN, 0.9)
+    };
+    let cx = glass.center().x;
+    vec![
+        Light::new(
+            vec2(cx, sidewalk_y - 0.4 * TILE),
+            2.4 * TILE,
+            col,
+            inten * k,
+        ),
+        Light::new(glass.center(), 1.3 * TILE, col, 0.8 * inten * k),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

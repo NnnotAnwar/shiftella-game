@@ -2201,6 +2201,27 @@ impl World {
     pub fn cafe_name(&self) -> &str {
         &self.cafe_name
     }
+    /// The café was sold to NONSTOP 24 (story: the offer accepted on night 22, 28 or the last
+    /// morning). The façade shows the franchise's LED sign and a promo screen in the window
+    /// from then on (derived from the story var, so a loaded save shows the same).
+    pub fn sold_to_franchise(&self) -> bool {
+        self.mode == Mode::Story
+            && self
+                .story
+                .vars
+                .get("offer")
+                .is_some_and(|v| v == "accepted")
+    }
+    /// Night 25 after the storm cut the power (`storm_blackout`): the station, the street and
+    /// the town are dark, only the café's window is lit (visual only).
+    pub fn city_dark(&self) -> bool {
+        self.mode == Mode::Story
+            && self
+                .narrator
+                .fired_tonight
+                .iter()
+                .any(|e| e == "storm_blackout")
+    }
     pub fn town(&self) -> &Town {
         &self.town
     }
@@ -2282,6 +2303,14 @@ impl World {
     /// Sets a story var (screenshots: `kseniia_ex=silent` before her night-20 talk).
     pub fn debug_set_var(&mut self, name: &str, value: &str) {
         self.story.vars.insert(name.to_string(), value.to_string());
+    }
+    /// Sets a story flag (screenshots of a scene's variant: `arc.vera.good`, …).
+    pub fn debug_set_flag(&mut self, flag: &str) {
+        self.story.flags.insert(flag.to_string());
+    }
+    /// Sets the reputation (screenshots of the «full» light ending).
+    pub fn debug_set_reputation(&mut self, rep: f32) {
+        self.econ.reputation = rep;
     }
     /// The first fallback of `night` whose `needs` fail now.
     pub(crate) fn live_night_fallback(&self, content: &Content, night: u32) -> Option<usize> {

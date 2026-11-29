@@ -425,6 +425,13 @@ pub enum CutsceneStep {
         actor: String,
         to_tile: Place,
     },
+    /// Actor is already there when the shot opens (no walk in from the door): one who is
+    /// in the café walks over from where they are; one who isn't fades in on the spot,
+    /// sitting if it's a seat (the stranger "still by the window" at dawn).
+    ActorAt {
+        actor: String,
+        to_tile: Place,
+    },
     /// Actor walks to `to_tile` and disappears.
     ActorExit {
         actor: String,

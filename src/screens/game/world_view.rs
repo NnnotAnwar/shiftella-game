@@ -18,6 +18,16 @@ use crate::render::{self, Emote, Facing, PersonLook, PersonPose, Pose};
 use crate::settings::Locale;
 use sim::{AgentView, LookRef, Staff, World};
 
+/// The id a story scene knows this person by: the sim's owner is the scenes' `player`
+/// (Karolina), everyone else their look source (a regular's id, a staff archetype …).
+pub fn cast_id(look: &LookRef) -> &str {
+    if look.preset.as_deref() == Some("player") {
+        "player"
+    } else {
+        &look.source
+    }
+}
+
 pub fn facing(f: sim::Facing) -> Facing {
     match f {
         sim::Facing::Down => Facing::Down,

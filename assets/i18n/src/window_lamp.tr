@@ -1,0 +1,45 @@
+# Grandma Lida's lamp in the window — "the light" of the story (sim::World::window_light): its
+# name and one-line story wherever the game points at it (the night HUD chip, the hover label
+# over it, build mode). Keep them short: the chip is compact.
+
+lamp.window.name
+cs Lidina lampa v okně
+en Lida's window lamp
+uk Лідина лампа у вікні
+ru Лидина лампа в окне
+
+lamp.window.desc
+cs Svítila v okně každou noc až do šesti. Šedesát let.
+en She kept it lit in the window until six every night. For sixty years.
+uk Вона світила у вікні щоночі до шостої. Шістдесят років.
+ru Она горела в окне каждую ночь до шести. Шестьдесят лет.
+
+lamp.window.chip
+cs Lampa v okně
+en Window lamp
+uk Лампа у вікні
+ru Лампа в окне
+
+lamp.window.on
+cs svítí
+en on
+uk світить
+ru горит
+
+lamp.window.off
+cs nesvítí
+en off
+uk не світить
+ru не горит
+
+lamp.window.chip_tip
+cs {name}: {desc}
+en {name}: {desc}
+uk {name}: {desc}
+ru {name}: {desc}
+
+lamp.window.chip_click
+cs Klik: ukázat lampu.
+en Click: show the lamp.
+uk Клік: показати лампу.
+ru Клик: показать лампу.

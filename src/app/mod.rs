@@ -54,7 +54,13 @@
 //! * `SHIFTELLA_COUNTER=arc.vera=0,…` on `day`: story counters set first.
 //! * `SHIFTELLA_CAT=<level>` on the story scenes (`night`, `walk`, `cat`, …): the station
 //!   cat's friendship level first (4 radiator, 6 window seat, 8 follows Karolina).
-//! * `SHIFTELLA_VAR=kseniia_ex=silent,…` on `talk`: story vars set first (the talk's variant).
+//! * `SHIFTELLA_VAR=kseniia_ex=silent,…` on `talk`, `cutscene_choice` and the endings: story
+//!   vars set first (the scene's variant); `SHIFTELLA_FLAGS=arc.vera.good,…` story flags,
+//!   `SHIFTELLA_REP=<n>` the reputation. `SHIFTELLA_BEAT=<text key>` plays `cutscene_choice` /
+//!   an ending to that line (`SHIFTELLA_T` = seconds the stage settles after it, default 2.5;
+//!   `<key>+<s>`: then `s` seconds more of the scene playing itself),
+//!   `SHIFTELLA_PICKS=0,1` answers its choices; `SHIFTELLA_REARRANGE=1` moves grandma's lamp to
+//!   the middle window and sells the window and corner tables in the day first.
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
 //! * `SHIFTELLA_COMBO=story_card,crew,photo,…` — opens several layers at once over the scene
@@ -253,6 +259,59 @@ impl DebugOverlay {
 
 fn env(name: &str) -> Option<String> {
     scene_env(name)
+}
+
+/// `SHIFTELLA_VAR=letter=delivered,…`, `SHIFTELLA_FLAGS=arc.vera.good,…` and
+/// `SHIFTELLA_REP=<n>` on the story scenes: the story state a scene's variant needs, set
+/// before it starts (the endings, the last 3:33).
+fn story_vars_from_env(g: &mut GameScreen) {
+    for kv in env("SHIFTELLA_VAR").unwrap_or_default().split(',') {
+        if let Some((k, v)) = kv.split_once('=') {
+            g.world.debug_set_var(k.trim(), v.trim());
+        }
+    }
+    for f in env("SHIFTELLA_FLAGS").unwrap_or_default().split(',') {
+        if !f.trim().is_empty() {
+            g.world.debug_set_flag(f.trim());
+        }
+    }
+    if let Some(r) = env("SHIFTELLA_REP").and_then(|r| r.parse().ok()) {
+        g.world.debug_set_reputation(r);
+    }
+}
+
+/// Plays the staged scene to `SHIFTELLA_BEAT=<text key>` (that line on screen, the stage
+/// settled `SHIFTELLA_T` seconds more, default 2.5), answering its choices with
+/// `SHIFTELLA_PICKS=0,1,…` (indices into each choice's options; default the first).
+fn play_to_beat(g: &mut GameScreen, loc: &Locale) {
+    let picks: Vec<usize> = env("SHIFTELLA_PICKS")
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|p| p.trim().parse().ok())
+        .collect();
+    let settle = env("SHIFTELLA_T")
+        .and_then(|t| t.parse::<f32>().ok())
+        .unwrap_or(2.5);
+    match env("SHIFTELLA_BEAT") {
+        // `<key>+<s>`: from that line on, the scene plays itself `s` seconds more
+        Some(beat) => {
+            let (key, more) = match beat.split_once('+') {
+                Some((k, m)) => (k.to_string(), m.parse::<f32>().ok()),
+                None => (beat.clone(), None),
+            };
+            let hold = if more.is_some() { 0.0 } else { settle };
+            if !g
+                .player
+                .fast_forward_to_text(loc, &key, 600.0, &picks, hold)
+            {
+                eprintln!("SHIFTELLA_BEAT: `{key}` never came up");
+            } else if let Some(m) = more {
+                let done = g.player.outcome().choices.len().min(picks.len());
+                g.player.fast_forward_with(loc, m, &picks[done..]);
+            }
+        }
+        None => g.player.fast_forward_with(loc, settle, &picks),
+    }
 }
 
 /// A scene / screenshot option (`SHIFTELLA_*`, see the module docs) from the environment. In
@@ -500,8 +559,10 @@ impl SceneBuilder<'_> {
             }
             "opening" => {
                 let mut g = GameScreen::new_story(&content, "cozy", false);
-                if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
-                    let loc = Locale::new(&self.i18n, lang);
+                let loc = Locale::new(&self.i18n, lang);
+                if env("SHIFTELLA_BEAT").is_some() {
+                    play_to_beat(&mut g, &loc);
+                } else if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
                     g.player.fast_forward(&loc, t);
                 }
                 self.game_instant_text(g, shot)
@@ -937,9 +998,23 @@ impl SceneBuilder<'_> {
                     _ => 12,
                 });
                 let loc = Locale::new(&self.i18n, lang);
-                let mut g = story_at(n, Some(minute.unwrap_or(240)), &self.i18n, lang);
-                // `SHIFTELLA_T=<s>`: that far into the scene instead (scenes without a choice)
-                if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
+                // `SHIFTELLA_REARRANGE=1`: the player moved grandma's lamp and sold two tables
+                // in the day first (scenes over a café that isn't grandma's)
+                let mut g = if env("SHIFTELLA_REARRANGE").is_some() {
+                    let mut g = story_at(n, None, &self.i18n, lang);
+                    game::scene_spots::rearrange(&mut g.world, &content);
+                    g.fast_forward(&content, &loc, n, Some(minute.unwrap_or(240)), n > 1);
+                    g
+                } else {
+                    story_at(n, Some(minute.unwrap_or(240)), &self.i18n, lang)
+                };
+                story_vars_from_env(&mut g);
+                // `SHIFTELLA_BEAT=<text key>` / `SHIFTELLA_T=<s>`: that far into the scene
+                // instead (`SHIFTELLA_PICKS=0,1`: the choices on the way)
+                if env("SHIFTELLA_BEAT").is_some() || env("SHIFTELLA_PICKS").is_some() {
+                    g.stage_cutscene_at(&content, &loc, &id, 0.0);
+                    play_to_beat(&mut g, &loc);
+                } else if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
                     g.stage_cutscene_at(&content, &loc, &id, t);
                 } else if !g.stage_cutscene_choice(&content, &loc, &id) {
                     eprintln!("cutscene_choice: `{id}` has no choice to show");
@@ -1144,9 +1219,13 @@ impl SceneBuilder<'_> {
             "ending_light" | "ending_last_train" => {
                 let id = name.trim_start_matches("ending_");
                 let mut g = GameScreen::new_story(&content, "cozy", true);
+                story_vars_from_env(&mut g);
                 g.play_scene(&content, &format!("ending_{id}"));
-                if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
-                    g.player.fast_forward(&Locale::new(&self.i18n, lang), t);
+                let loc = Locale::new(&self.i18n, lang);
+                if env("SHIFTELLA_BEAT").is_some() || env("SHIFTELLA_PICKS").is_some() {
+                    play_to_beat(&mut g, &loc);
+                } else if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
+                    g.player.fast_forward(&loc, t);
                 }
                 self.game_instant_text(g, shot)
             }

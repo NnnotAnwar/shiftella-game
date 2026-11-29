@@ -791,7 +791,13 @@ pub fn draw_world(
                 } else {
                     "equip.act.lamp_on"
                 };
-                lamp_shade(g, content, u).map(|c| (loc.tr_owned(key), c - vec2(0.0, 20.0)))
+                // grandma's lamp in the window says whose it is
+                let text = if super::hands::is_window_lamp(&g.world, content, u) {
+                    format!("{} · {}", loc.tr("lamp.window.name"), loc.tr(key))
+                } else {
+                    loc.tr_owned(key)
+                };
+                lamp_shade(g, content, u).map(|c| (text, c - vec2(0.0, 20.0)))
             }),
             _ => None,
         };
