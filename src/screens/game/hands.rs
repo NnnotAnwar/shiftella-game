@@ -2218,6 +2218,9 @@ impl GameScreen {
             if self.cutscene_playing() {
                 self.finish_cutscene_now(content, loc);
             }
+            // the autoplayer never stops to read: a story card queued before it took over
+            // (the night's opening hint in a windowed run) would hold the clock for good
+            self.reading.clear();
             self.time += dt;
             self.hands.night_real += dt;
             if self.overlay_open() {

@@ -182,6 +182,30 @@ fn a_challenge_run_closes_and_asks_for_its_final_page() {
     assert_eq!(r.seasons_survived, 0);
 }
 
+/// A windowed run (no screenshot automation) queues the night's story card before the
+/// autoplayer takes over; the headless playback must not stall on it (the dev panel's
+/// Mini-games openers landed on an empty café at 22:00).
+#[test]
+fn headless_playback_reads_past_a_queued_story_card() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.automation = false;
+    g.start_night(&c);
+    g.reading.push_back(ReadCard {
+        icon: Icon::Note,
+        title: "Story".into(),
+        text: "A guest with an exclamation mark is waiting.".into(),
+    });
+    g.play_headless(&c, &loc, 900.0, &|g| g.world.minutes_since_open() >= 75);
+    assert!(
+        g.world.minutes_since_open() >= 75,
+        "the night moved on: {} min",
+        g.world.minutes_since_open()
+    );
+}
+
 /// Night 1 played end to end through the same intents as the mouse and keyboard
 /// (the autoplayer): orders taken, mini-games played, cups served, tips collected, tables
 /// cleared — and the morning comes.
