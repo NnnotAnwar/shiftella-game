@@ -77,7 +77,7 @@ ru Вынь пакетик, пока не загорчило. С людьми т
 
 recipe.r_topinka.name
 cs Topinka
-en Topinka
+en Garlic toast
 uk Топінка
 ru Топинка
 
@@ -95,7 +95,7 @@ ru Водителям — дважды натереть чесноком, три
 
 recipe.r_garlic_soup.name
 cs Česnečka
-en Česnečka
+en Garlic soup
 uk Часникова юшка
 ru Чесночная похлёбка
 
@@ -107,13 +107,13 @@ ru Чесночный суп с картошкой и гренками. Испр
 
 recipe.r_garlic_soup.lore
 cs Česnečka léčí rýmu, kocovinu i malá zlomená srdce. Na velká je kulajda.
-en Česnečka cures colds, hangovers and small heartbreaks. Big ones need kulajda.
+en Garlic soup cures colds, hangovers and small heartbreaks. Big ones need dill soup.
 uk Часникова юшка лікує нежить, похмілля й маленькі розбиті серця. Для великих є кулайда.
 ru Чесночная похлёбка лечит насморк, похмелье и маленькие разбитые сердца. Для больших есть кулайда.
 
 recipe.r_chlebicek.name
 cs Chlebíček
-en Chlebíček
+en Open sandwich
 uk Хлібічек
 ru Хлебичек
 
@@ -125,20 +125,20 @@ ru Открытый бутерброд с картофельным салато�
 
 recipe.r_chlebicek.lore
 cs Udělej ho hezký. Chlebíček je malá oslava na talíři.
-en Make it pretty. A chlebíček is a small party on a plate.
+en Make it pretty. An open sandwich is a small party on a plate.
 uk Зроби його гарним. Хлібічек — це маленьке свято на тарілці.
 ru Сделай его красивым. Хлебичек — это маленький праздник на тарелке.
 
 # --- recipes: grandma's cards ------------------------------------------------------------------------
 recipe.r_kolac.name
 cs Koláč
-en Koláč
+en Sweet pastry
 uk Колач
 ru Колач
 
 recipe.r_kolac.desc
 cs Kulatý koláček s tvarohem a švestkovými povidly.
-en A round little cake with tvaroh and plum jam.
+en A round little pastry with curd cheese and plum jam.
 uk Круглий пиріжок із сиром і сливовим джемом.
 ru Круглый пирожок с творогом и сливовым джемом.
 
@@ -168,7 +168,7 @@ ru Молодёжь любит на овсяном. Пусть. Нарисуй �
 
 recipe.r_medovnik.name
 cs Medovník
-en Medovník
+en Honey cake
 uk Медовик
 ru Медовик
 
@@ -222,13 +222,13 @@ ru Для каждого, кому холодно, или кому восемь,
 
 recipe.r_varenyky.name
 cs Vareniky s bramborem a houbami
-en Varenyky with potato & mushroom
+en Potato & mushroom dumplings
 uk Вареники з картоплею й грибами
 ru Вареники с картошкой и грибами
 
 recipe.r_varenyky.desc
 cs Taštičky s bramborem a houbami, smetanou a křupavou cibulkou.
-en Dumplings with potato and mushroom, smetana and crispy onion.
+en Ukrainian dumplings with potato and mushroom, sour cream and crispy onion.
 uk Вареники з картоплею й грибами, сметаною та хрусткою цибулькою.
 ru Вареники с картошкой и грибами, сметаной и хрустящим лучком.
 
@@ -240,7 +240,7 @@ ru Научила меня им одна путешественница из Л�
 
 recipe.r_pirohy.name
 cs Bryndzové pirohy
-en Bryndzové pirohy
+en Sheep's cheese pierogi
 uk Пироги з бринзою
 ru Пироги с брынзой
 
@@ -276,7 +276,7 @@ ru Достаточно крепкий для последнего поезда,
 
 recipe.r_svarak.name
 cs Svařák
-en Svařák
+en Mulled wine
 uk Глінтвейн
 ru Глинтвейн
 
@@ -295,7 +295,7 @@ ru Греть, но не кипятить. Вино, которое закипе
 # --- recipes: story and the people who teach ---------------------------------------------------------
 recipe.r_kulajda.name
 cs Babiččina kulajda
-en Grandma's kulajda
+en Grandma's dill soup
 uk Бабусина кулайда
 ru Бабушкина кулайда
 
@@ -313,7 +313,7 @@ ru Укроп — в самом конце. И не говори Вере, ск�
 
 recipe.r_turek.name
 cs Turek po taxikářsku
-en Turek, taxi-rank style
+en Turkish coffee, taxi-rank style
 uk Турек по-таксистськи
 ru Турек по-таксистски
 
@@ -337,13 +337,13 @@ ru Помешай трижды — и руки прочь. Пусть гуща �
 
 recipe.r_vera_kolac.name
 cs Věřin ohřátý makový koláč
-en Vera's poppy-seed koláč, warmed
+en Vera's poppy-seed pastry, warmed
 uk Вірин маковий колач, підігрітий
 ru Верин маковый колач, подогретый
 
 recipe.r_vera_kolac.desc
 cs Mák a tvaroh, prohřátý skrz naskrz, jak Věra trvá.
-en Poppy seed and tvaroh, warmed through, the way Vera insists.
+en Poppy seed and curd cheese, warmed through, the way Vera insists.
 uk Мак і сир, прогрітий наскрізь, як наполягає Віра.
 ru Мак и творог, прогретый насквозь, как настаивает Вера.
 
@@ -355,7 +355,7 @@ ru У Веры лучше. Никогда ей не говори, что я эт
 
 recipe.r_vera_kolac.teach
 cs Ohřej ho, děvče. Studený koláč je smutný koláč. Nejdřív mák, pak tvaroh.
-en Warm it, child. A cold koláč is a sad koláč. Poppy seed first, then the tvaroh.
+en Warm it, child. A cold pastry is a sad pastry. Poppy seed first, then the curd cheese.
 uk Підігрій його, дитино. Холодний колач — сумний колач. Спершу мак, потім сир.
 ru Подогрей его, деточка. Холодный колач — грустный колач. Сначала мак, потом творог.
 
@@ -464,13 +464,13 @@ ru В Киеве мы взбиваем кофе прямо со сливками
 
 recipe.r_borscht.name
 cs Boršč se smetanou
-en Borscht with smetana
+en Borscht with sour cream
 uk Борщ зі сметаною
 ru Борщ со сметаной
 
 recipe.r_borscht.desc
 cs Řepná polévka, temně rubínová, s lžící smetany.
-en Beetroot soup, deep ruby, with a spoon of smetana.
+en Beetroot soup, deep ruby, with a spoon of sour cream.
 uk Буряковий суп, глибоко-рубіновий, з ложкою сметани.
 ru Свекольный суп, густо-рубиновый, с ложкой сметаны.
 
@@ -488,13 +488,13 @@ ru Мамин борщ. Свёклу кладём в нужный момент �
 
 recipe.r_buchty.name
 cs Kubovy buchty s povidly
-en Kuba's buchty with povidla
+en Kuba's plum jam buns
 uk Кубові бухти з повидлом
 ru Кубины бухты с повидлом
 
 recipe.r_buchty.desc
 cs Měkké pečené buchty plněné švestkovými povidly, cukr navrch.
-en Soft baked buns filled with plum povidla, sugar on top.
+en Soft baked buns filled with thick plum jam, sugar on top.
 uk М'які печені булочки зі сливовим повидлом, зверху цукор.
 ru Мягкие печёные булочки со сливовым повидлом, сверху сахар.
 
@@ -560,7 +560,7 @@ ru Лей медленно на лёд, а то всё вспенится. По�
 
 recipe.r_uzvar.name
 cs Uzvar
-en Uzvar
+en Dried-fruit compote
 uk Узвар
 ru Узвар
 
@@ -723,13 +723,13 @@ ru Свёкла
 
 ingredient.tvaroh.name
 cs Tvaroh
-en Tvaroh
+en Curd cheese
 uk Сир
 ru Творог
 
 ingredient.bryndza.name
 cs Brynza
-en Bryndza
+en Sheep's cheese
 uk Бринза
 ru Брынза
 

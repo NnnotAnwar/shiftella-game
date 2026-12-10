@@ -256,7 +256,7 @@ ru Отработанный рецепт: в конце золотое коль�
 
 minigame.guide.step.milk_froth.vanilla
 cs Raf: nejdřív kapka vanilky — pusťte ji, když se houpe nad konvičkou.
-en Raf: a vanilla drop first — let it go while it swings over the jug.
+en Raf coffee: a vanilla drop first — let it go while it swings over the jug.
 uk Раф: спершу крапля ванілі — відпустіть, коли гойдається над глечиком.
 ru Раф: сначала капля ванили — отпустите, когда качается над кувшином.
 
@@ -268,7 +268,7 @@ ru В конце щепотка чили — отпустите над чашк�
 
 minigame.guide.step.pour_over.stir
 cs Turek: lijte rovnou na sedlinu, pak třikrát zamíchejte do tiku a nechte usadit.
-en Turek: pour straight onto the grounds, stir three times on the tick, then let it settle.
+en Turkish coffee: pour straight onto the grounds, stir three times on the tick, then let it settle.
 uk Турецька: лийте просто на гущу, тричі помішайте в такт і дайте відстоятися.
 ru По-турецки: лейте прямо на гущу, трижды помешайте в такт и дайте отстояться.
 
@@ -310,7 +310,7 @@ ru Выберите украшение (любое верно; Tab перекл�
 
 minigame.guide.step.soup_stir.swirl
 cs Kulajda: nakonec smetanová spirála, když hrnec zazáří.
-en Kulajda: a cream swirl at the end, when the pot glows.
+en Dill soup: a cream swirl at the end, when the pot glows.
 uk Кулайда: наприкінці вершкова спіраль, коли засяє каструля.
 ru Кулайда: в конце сливочная спираль, когда засветится кастрюля.
 
@@ -508,37 +508,37 @@ ru Мёд
 
 minigame.plate.dish.chlebicek
 cs Chlebíček
-en Chlebíček
+en Open sandwich
 uk Хлєбічек
 ru Хлебичек
 
 minigame.plate.dish.kolac
 cs Koláč
-en Koláč
+en Sweet pastry
 uk Колач
 ru Колач
 
 minigame.plate.dish.vera_kolac
 cs Makový koláč
-en Poppy-seed koláč
+en Poppy-seed pastry
 uk Маковий колач
 ru Маковый колач
 
 minigame.plate.dish.varenyky
 cs Varenyky
-en Varenyky
+en Ukrainian dumplings
 uk Вареники
 ru Вареники
 
 minigame.plate.dish.pirohy
 cs Bryndzové pirohy
-en Bryndza pirohy
+en Sheep's cheese pierogi
 uk Пироги з бриндзою
 ru Пироги с брынзой
 
 minigame.plate.dish.buchty
 cs Buchty
-en Buchty
+en Plum jam buns
 uk Бухти
 ru Бухты
 
@@ -616,7 +616,7 @@ ru чесночный суп
 
 minigame.soup_stir.dish.kulajda
 cs kulajda
-en kulajda
+en dill soup
 uk кулайда
 ru кулайда
 
@@ -664,7 +664,7 @@ ru Свёкла
 
 minigame.soup_stir.add.smetana
 cs Smetana
-en Smetana
+en Sour cream
 uk Сметана
 ru Сметана
 
@@ -934,6 +934,6 @@ ru Мини-игры и звёзды
 
 ui.help.minigames.body
 cs Každý nápoj a jídlo se dělá po svém: napěnění, latte art, pour-over a turek, čaje (chai s kořením v pánvi), talíře, polévky a svařák. Pokazit nic nejde. Nahoře vpravo ukazuje lišta, kolik hvězd by to bylo teď: ★ vždy, ★★ od 70 %, ★★★ od 90 %. Poprvé se ukáže krátký návod, „?“ ho otevře znovu. Po hře řádek poradí, co příště zlepšit. Procvičený recept (10 dobrých) přidá babiččin závěr — bonus navíc.
-en Every drink and dish plays like itself: milk froth, latte art, pour-over and turek, teas (chai with spices in a pan), plates, soups and mulled wine. Nothing can fail. The bar at the top right shows the stars you'd get now: ★ always, ★★ from 70 %, ★★★ from 90 %. A short guide shows the first time; "?" reopens it. Afterwards a line says what to try next time. A practised recipe (10 good plays) adds Lida's flourish — an extra bonus.
+en Every drink and dish plays like itself: milk froth, latte art, pour-over and Turkish coffee, teas (chai with spices in a pan), plates, soups and mulled wine. Nothing can fail. The bar at the top right shows the stars you'd get now: ★ always, ★★ from 70 %, ★★★ from 90 %. A short guide shows the first time; "?" reopens it. Afterwards a line says what to try next time. A practised recipe (10 good plays) adds Lida's flourish — an extra bonus.
 uk Кожен напій і страва робляться по-своєму: спінювання, лате-арт, пуровер і турецька кава, чаї (чай масала зі спеціями в сотейнику), тарілки, супи й глінтвейн. Зіпсувати нічого не можна. Смужка вгорі праворуч показує, скільки зірок буде зараз: ★ завжди, ★★ від 70 %, ★★★ від 90 %. Уперше з'являється коротка підказка, «?» відкриває її знову. Після гри рядок підкаже, що покращити. Відпрацьований рецепт (10 вдалих) додає бабусин штрих — бонус.
 ru Каждый напиток и блюдо делаются по-своему: взбивание, латте-арт, пуровер и турка, чаи (масала с пряностями в сотейнике), тарелки, супы и глинтвейн. Испортить ничего нельзя. Полоска вверху справа показывает, сколько звёзд будет сейчас: ★ всегда, ★★ от 70 %, ★★★ от 90 %. В первый раз появляется короткая подсказка, «?» открывает её снова. После игры строка подскажет, что улучшить. Отработанный рецепт (10 удачных) добавляет бабушкин штрих — бонус.

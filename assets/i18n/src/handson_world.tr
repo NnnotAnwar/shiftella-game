@@ -450,7 +450,7 @@ ru Эмалированная вокзальная табличка
 
 furniture.enamel_sign.desc
 cs „Bufet“ bíle na lahvově zelené. Zachráněná ze starého nástupiště.
-en "Bufet" in white on bottle green. Rescued from an old platform.
+en "Bufet" (snack bar) in white on bottle green. Rescued from an old platform.
 uk «Bufet» білим на пляшково-зеленому. Врятована зі старої платформи.
 ru «Bufet» белым по бутылочно-зелёному. Спасена со старой платформы.
 
@@ -809,7 +809,7 @@ ru Вера проверила стол. Прошёл.
 
 journal.caption.arc.vera.3
 cs Věra a babiččina kulajda. U první lžíce zavřela oči.
-en Vera and grandma's kulajda. She closed her eyes on the first spoon.
+en Vera and grandma's dill soup. She closed her eyes on the first spoon.
 uk Віра й бабусина кулайда. На першій ложці вона заплющила очі.
 ru Вера и бабушкина кулайда. На первой ложке она закрыла глаза.
 
@@ -899,7 +899,7 @@ ru 3:33. Мужчина в старом пальто заказал чай.
 
 journal.caption.scene.vera_recipe
 cs Věra diktovala, já zapisovala: kulajda.
-en Vera dictated, I wrote it down: kulajda.
+en Vera dictated, I wrote it down: grandma's dill soup.
 uk Віра диктувала, я записувала: кулайда.
 ru Вера диктовала, я записывала: кулайда.
 
@@ -1099,7 +1099,7 @@ ru Привет коту!
 
 thanks.g12
 cs Díky, že jste se neptala. A za koláč.
-en Thank you for not asking. And for the koláč.
+en Thank you for not asking. And for the pastry.
 uk Дякую, що не питали. І за колач.
 ru Спасибо, что не спрашивали. И за колач.
 
@@ -1325,7 +1325,7 @@ ru Салфеток пока нет. Идеальная чашка для тог
 
 ui.link.rozpis
 cs Rozpis
-en Rozpis
+en Schedule
 uk Розклад
 ru Расписание
 

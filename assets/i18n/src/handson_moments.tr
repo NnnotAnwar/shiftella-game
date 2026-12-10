@@ -373,7 +373,7 @@ ru Дрон сам нашёл дорогу. Кто-то ему помахал.
 
 moment.m_drone_wrong_address.thanks
 cs Zpráva od majitele dronu: „Díky za přesměrování!“ a 50 Kč.
-en A message from the drone's owner: "Thanks for the re-route!" and 50 Kč.
+en A message from the drone's owner: "Thanks for the re-route!" and 50 CZK.
 uk Повідомлення від власника дрона: «Дякую за перенаправлення!» і 50 Kč.
 ru Сообщение от владельца дрона: «Спасибо, что перенаправили!» и 50 Kč.
 
@@ -429,7 +429,7 @@ ru Десять минут на заднем крыльце. Возвращае�
 # --- m_hang_garlands -------------------------------------------------------------------------------------------------
 moment.m_hang_garlands.title
 cs Krabice s nápisem „Vánoce — L.“
-en A box marked "Vánoce — L."
+en A Christmas box marked "Vánoce — L."
 uk Коробка з написом «Vánoce — L.»
 ru Коробка с надписью «Vánoce — L.»
 
@@ -810,7 +810,7 @@ ru Бабушкин вальс, тонкий и серебряный, из ст�
 
 moment.m_radio_tuning.result.static
 cs Déšť v reproduktoru a na vteřinu hlas: „…osobní vlak Rn 333, nástupiště dvě…“ Pak nic.
-en Rain through the speaker, and for a second a voice: "…osobní vlak Rn 333, nástupiště dvě…" Then nothing.
+en Rain through the speaker, and for a second a voice: "…osobní vlak Rn 333, nástupiště dvě…" — stopping train Rn 333, platform two. Then nothing.
 uk Дощ у динаміку, і на секунду — голос: «…osobní vlak Rn 333, nástupiště dvě…» Потім нічого.
 ru Дождь в динамике, и на секунду — голос: «…osobní vlak Rn 333, nástupiště dvě…» Потом ничего.
 
@@ -910,7 +910,7 @@ ru Ещё один маленький огонёк. Стойка светитс�
 # --- m_mikulas -----------------------------------------------------------------------------------------------------------------------------------------------
 moment.m_mikulas.title
 cs Mikuláš, anděl a čert
-en Mikuláš, an angel and a devil
+en St Nicholas, an angel and a devil
 uk Мікулаш, ангел і чорт
 ru Микулаш, ангел и чёрт
 
@@ -928,7 +928,7 @@ ru Горячий шоколад за счёт заведения
 
 moment.m_mikulas.opt.kolac
 cs Každému koláč
-en A koláč for each
+en A pastry for each
 uk Кожному по колачу
 ru Каждому по колачу
 
@@ -940,13 +940,13 @@ ru Только аплодисменты
 
 moment.m_mikulas.result.cocoa
 cs Čert odříká básničku, anděl zapomene slova, Mikuláš vypije nejvíc.
-en The devil recites the poem, the angel forgets the words, Mikuláš drinks the most.
+en The devil recites the poem, the angel forgets the words, St Nicholas drinks the most.
 uk Чорт декламує віршик, ангел забуває слова, а Мікулаш п'є найбільше.
 ru Чёрт декламирует стишок, ангел забывает слова, а Микулаш пьёт больше всех.
 
 moment.m_mikulas.result.kolac
 cs Tři koláče, tři úklony, jeden hodně ulepený čert.
-en Three koláče, three bows, one very sticky devil.
+en Three pastries, three bows, one very sticky devil.
 uk Три колачі, три поклони, один дуже липкий чорт.
 ru Три колача, три поклона, один очень липкий чёрт.
 
@@ -980,7 +980,7 @@ moment.m_cat_name.opt.lidka
 
 moment.m_cat_name.result.vlak
 cs Vlak, jako ty vlaky, na které se dívá. Ani nezvedne hlavu. To znamená ano.
-en Vlak, like the trains it watches. It doesn't look up. That means yes.
+en Vlak — Czech for "train", like the trains it watches. It doesn't look up. That means yes.
 uk Vlak — чеською «поїзд», як ті, за якими він стежить. Навіть голови не підводить. Отже, так.
 ru Vlak — по-чешски «поезд», как те, за которыми он следит. Даже головы не поднимает. Значит, да.
 
