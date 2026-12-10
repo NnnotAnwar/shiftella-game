@@ -24,6 +24,14 @@ jobs:
         run: cargo build --release --bin shiftella-game
       - name: Build (dev)
         run: cargo build --release --bin shiftella-game --features dev --target-dir target-dev
+      # Icon, version info and manifest from build.rs (an anonymous exe looks suspicious to AV)
+      - name: Check Windows resources
+        shell: pwsh
+        run: ./scripts/check-win-resources.ps1 target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
+      # Unsigned Rust GUI executables are prone to heuristic false positives: catch them here
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: ./scripts/defender-scan.ps1 -EnableCloud target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
       - uses: actions/upload-artifact@v4
         with:
           name: shiftella-windows-exe
