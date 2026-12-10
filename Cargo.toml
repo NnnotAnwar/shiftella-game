@@ -22,7 +22,7 @@ winresource = "0.1.34"
 [profile.dev.package."*"]
 opt-level = 3
 
-# miniquad 0.4.11 with a one-function fix for a stale texture-binding cache (black text after
-# a font atlas regrows). See vendor/README.md.
+# miniquad 0.4.11 with a fix for a stale texture-binding cache (black text after a font atlas
+# regrows) and Windows DPI / fullscreen fixes. See vendor/README.md.
 [patch.crates-io]
 miniquad = { path = "vendor/miniquad" }

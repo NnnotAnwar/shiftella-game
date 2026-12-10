@@ -118,6 +118,13 @@ pub(crate) struct WindowsDisplay {
     event_handler: Option<Box<dyn EventHandler>>,
     modal_resizing_timer: usize,
     update_requested: bool,
+    /// [shiftella patch] The windowed placement to go back to when leaving fullscreen.
+    windowed: Option<WINDOWPLACEMENT>,
+    /// [shiftella patch] `Conf` window size in logical points (a window without a saved
+    /// placement leaving fullscreen gets it again).
+    logical_size: (i32, i32),
+    /// [shiftella patch] The DPI changed: report a resize even if the pixel size didn't.
+    dpi_changed: bool,
 }
 
 impl WindowsDisplay {
@@ -265,49 +272,258 @@ impl WindowsDisplay {
         }
     }
 
+    /// [shiftella patch] Fullscreen = a borderless window over the whole monitor the window
+    /// is on, and back to the exact windowed placement (position, size, maximized) it had.
+    /// Upstream covered `SM_CXSCREEN`×`SM_CYSCREEN` (the primary monitor), and on the way back
+    /// moved the window to the screen's top-left corner with the framebuffer size as its
+    /// *outer* size; it also ran when nothing changed, so asking for "windowed" at startup
+    /// (the game applies its saved setting) moved a fresh window into the corner.
     fn set_fullscreen(&mut self, fullscreen: bool) {
-        self.fullscreen = fullscreen as _;
-
-        let win_style: DWORD = get_win_style(self.fullscreen, self.window_resizable);
-
+        if self.fullscreen == fullscreen {
+            return;
+        }
         unsafe {
-            #[cfg(target_arch = "x86_64")]
-            SetWindowLongPtrA(self.wnd, GWL_STYLE, win_style as _);
-            #[cfg(target_arch = "x86")]
-            SetWindowLong(self.wnd, GWL_STYLE, win_style as _);
-
-            if self.fullscreen {
-                SetWindowPos(
-                    self.wnd,
-                    HWND_TOP,
-                    0,
-                    0,
-                    GetSystemMetrics(SM_CXSCREEN),
-                    GetSystemMetrics(SM_CYSCREEN),
-                    SWP_FRAMECHANGED,
-                );
+            // only the frame bits change: WS_VISIBLE / WS_MAXIMIZE etc. stay as they are
+            const FRAME: DWORD = WS_POPUP
+                | WS_CAPTION
+                | WS_SYSMENU
+                | WS_THICKFRAME
+                | WS_MINIMIZEBOX
+                | WS_MAXIMIZEBOX
+                | WS_CLIPSIBLINGS
+                | WS_CLIPCHILDREN;
+            let style = GetWindowLongW(self.wnd, GWL_STYLE) as DWORD;
+            if fullscreen {
+                let mut wp: WINDOWPLACEMENT = std::mem::zeroed();
+                wp.length = std::mem::size_of::<WINDOWPLACEMENT>() as _;
+                self.windowed = (GetWindowPlacement(self.wnd, &mut wp) != 0).then_some(wp);
+                let new = (style & !FRAME) | get_win_style(true, self.window_resizable);
+                SetWindowLongW(self.wnd, GWL_STYLE, new as _);
+                self.fullscreen = true;
+                self.cover_monitor();
             } else {
-                let (w, h) = {
-                    let d = crate::native_display().lock().unwrap();
-                    (d.screen_width, d.screen_height)
-                };
-
-                SetWindowPos(
-                    self.wnd,
-                    HWND_TOP,
-                    0,
-                    0,
-                    // this is probably not correct: with high dpi content_width and window_width are actually different..
-                    w,
-                    h,
-                    SWP_FRAMECHANGED,
-                );
+                let new = (style & !FRAME) | get_win_style(false, self.window_resizable);
+                SetWindowLongW(self.wnd, GWL_STYLE, new as _);
+                self.fullscreen = false;
+                match self.windowed.take() {
+                    Some(wp) => {
+                        SetWindowPlacement(self.wnd, &wp);
+                        SetWindowPos(
+                            self.wnd,
+                            NULL as _,
+                            0,
+                            0,
+                            0,
+                            0,
+                            SWP_NOMOVE
+                                | SWP_NOSIZE
+                                | SWP_NOZORDER
+                                | SWP_NOOWNERZORDER
+                                | SWP_FRAMECHANGED,
+                        );
+                    }
+                    None => {
+                        let (w, h) = self.logical_size;
+                        self.fit_window(w, h);
+                    }
+                }
             }
-
             ShowWindow(self.wnd, SW_SHOW);
         };
     }
+
+    /// [shiftella patch] Puts the (fullscreen) window over its whole monitor.
+    unsafe fn cover_monitor(&mut self) {
+        let hm = MonitorFromWindow(self.wnd, MONITOR_DEFAULTTONEAREST);
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as _;
+        let r = if GetMonitorInfoW(hm, &mut mi) != 0 {
+            mi.rcMonitor
+        } else {
+            RECT {
+                left: 0,
+                top: 0,
+                right: GetSystemMetrics(SM_CXSCREEN),
+                bottom: GetSystemMetrics(SM_CYSCREEN),
+            }
+        };
+        SetWindowPos(
+            self.wnd,
+            HWND_TOP,
+            r.left,
+            r.top,
+            r.right - r.left,
+            r.bottom - r.top,
+            SWP_NOOWNERZORDER | SWP_FRAMECHANGED,
+        );
+    }
+
+    /// [shiftella patch] Sizes the client area to `w`×`h` *logical* points at the window's
+    /// DPI — like macOS, where `Conf::window_width/height` are points. Upstream used them as
+    /// physical pixels, so at 125–200 % Windows scaling the game opened as a small window
+    /// with an oversized, cramped UI. Kept inside the monitor's work area (same aspect) and
+    /// centred on it. No-op without `high_dpi`.
+    unsafe fn fit_window(&mut self, w: i32, h: i32) {
+        if !self.dpi_aware {
+            return;
+        }
+        // twice at most: centring may move the window onto a monitor with another DPI
+        for _ in 0..2 {
+            let dpi = window_dpi(self.wnd);
+            let scale = dpi as f32 / 96.0;
+            let hm = MonitorFromWindow(self.wnd, MONITOR_DEFAULTTONEAREST);
+            let mut mi: MONITORINFO = std::mem::zeroed();
+            mi.cbSize = std::mem::size_of::<MONITORINFO>() as _;
+            if GetMonitorInfoW(hm, &mut mi) == 0 {
+                return;
+            }
+            let work = mi.rcWork;
+            let style = GetWindowLongW(self.wnd, GWL_STYLE) as DWORD;
+            let ex_style = GetWindowLongW(self.wnd, GWL_EXSTYLE) as DWORD;
+            let mut frame = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            adjust_window_rect(&mut frame, style, ex_style, dpi);
+            let (fw, fh) = (frame.right - frame.left, frame.bottom - frame.top);
+            let (work_w, work_h) = (work.right - work.left, work.bottom - work.top);
+            let (cw, ch) = (w as f32 * scale, h as f32 * scale);
+            let k = ((work_w - fw) as f32 / cw)
+                .min((work_h - fh) as f32 / ch)
+                .min(1.0);
+            let cw = ((cw * k).round() as i32).max(1);
+            let ch = ((ch * k).round() as i32).max(1);
+            let (ww, wh) = (cw + fw, ch + fh);
+            SetWindowPos(
+                self.wnd,
+                NULL as _,
+                work.left + (work_w - ww) / 2,
+                work.top + (work_h - wh) / 2,
+                ww,
+                wh,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+            if window_dpi(self.wnd) == dpi {
+                break;
+            }
+        }
+    }
+
+    /// [shiftella patch] `WM_DPICHANGED`: the window moved to a monitor with another scale
+    /// (or the scale was changed in Settings). Upstream ignored it, so the game kept the old
+    /// scale (UI too big / too small, mouse coordinates still right) on the other monitor.
+    unsafe fn dpi_changed(&mut self, dpi: u32, suggested: &RECT) {
+        if !self.dpi_aware || dpi == 0 {
+            return;
+        }
+        let scale = dpi as f32 / 96.0;
+        self.window_scale = scale;
+        self.content_scale = scale;
+        crate::native_display().lock().unwrap().dpi_scale = scale;
+        self.dpi_changed = true;
+        if self.fullscreen {
+            self.cover_monitor();
+        } else {
+            SetWindowPos(
+                self.wnd,
+                NULL as _,
+                suggested.left,
+                suggested.top,
+                suggested.right - suggested.left,
+                suggested.bottom - suggested.top,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    }
 }
+
+// ── [shiftella patch] DPI helpers ─────────────────────────────────────────────────────────
+// The newer per-window DPI functions (Windows 10 1607 / 1703) are looked up at run time, so
+// the executable still starts on Windows versions without them.
+
+unsafe fn user32_proc(name: &str) -> Option<*mut winapi::shared::minwindef::__some_function> {
+    let module: Vec<u16> = "user32.dll\0".encode_utf16().collect();
+    let user32 = GetModuleHandleW(module.as_ptr());
+    if user32.is_null() {
+        return None;
+    }
+    let name = std::ffi::CString::new(name).ok()?;
+    let p = GetProcAddress(user32, name.as_ptr());
+    (!p.is_null()).then_some(p)
+}
+
+/// DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 / _PER_MONITOR_AWARE.
+const DPI_CONTEXT_PER_MONITOR_V2: isize = -4;
+const DPI_CONTEXT_PER_MONITOR: isize = -3;
+
+/// The process's DPI awareness: 0 unaware (Windows stretches the window — blurry), 1 system,
+/// 2 per monitor; `None` before Windows 10 1607.
+unsafe fn dpi_awareness() -> Option<i32> {
+    type GetCtx = unsafe extern "system" fn() -> isize;
+    type GetAwareness = unsafe extern "system" fn(isize) -> i32;
+    let get_ctx: GetCtx = std::mem::transmute(user32_proc("GetThreadDpiAwarenessContext")?);
+    let get_aw: GetAwareness =
+        std::mem::transmute(user32_proc("GetAwarenessFromDpiAwarenessContext")?);
+    Some(get_aw(get_ctx()))
+}
+
+/// [shiftella patch] Makes the process per-monitor DPI aware (v2 where Windows has it) unless
+/// it already is DPI aware (the game's manifest normally did it). Upstream only called
+/// `SetProcessDPIAware` (system aware: Windows bitmap-stretches the window on any monitor
+/// whose scale differs from the primary one at login).
+unsafe fn set_process_dpi_aware() {
+    if dpi_awareness().is_some_and(|a| a != 0) {
+        return;
+    }
+    type SetCtx = unsafe extern "system" fn(isize) -> i32;
+    if let Some(f) = user32_proc("SetProcessDpiAwarenessContext") {
+        let f: SetCtx = std::mem::transmute(f);
+        if f(DPI_CONTEXT_PER_MONITOR_V2) != 0 || f(DPI_CONTEXT_PER_MONITOR) != 0 {
+            return;
+        }
+    }
+    if SetProcessDpiAwareness(PROCESS_PER_MONITOR_DPI_AWARE) == 0 {
+        return;
+    }
+    SetProcessDPIAware();
+}
+
+/// The DPI `hwnd` is shown at (96 = 100 %).
+unsafe fn window_dpi(hwnd: HWND) -> u32 {
+    type GetDpi = unsafe extern "system" fn(HWND) -> UINT;
+    if let Some(f) = user32_proc("GetDpiForWindow") {
+        let f: GetDpi = std::mem::transmute(f);
+        let dpi = f(hwnd);
+        if dpi > 0 {
+            return dpi;
+        }
+    }
+    let hm = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    let (mut x, mut y): (UINT, UINT) = (0, 0);
+    if GetDpiForMonitor(hm, MDT_EFFECTIVE_DPI, &mut x, &mut y) == 0 && x > 0 {
+        x
+    } else {
+        96
+    }
+}
+
+/// `AdjustWindowRectEx` at `dpi` (the frame is thicker at higher scales).
+unsafe fn adjust_window_rect(r: &mut RECT, style: DWORD, ex_style: DWORD, dpi: u32) {
+    type AdjustForDpi = unsafe extern "system" fn(*mut RECT, DWORD, i32, DWORD, UINT) -> i32;
+    if let Some(f) = user32_proc("AdjustWindowRectExForDpi") {
+        let f: AdjustForDpi = std::mem::transmute(f);
+        if f(r, style, 0, ex_style, dpi) != 0 {
+            return;
+        }
+    }
+    AdjustWindowRectEx(r, style, 0, ex_style);
+}
+
+/// [shiftella patch] A line about the window's DPI set-up, for the game's log
+/// (`miniquad::window::platform_info`).
+pub(crate) static PLATFORM_INFO: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 fn get_win_style(is_fullscreen: bool, is_resizable: bool) -> DWORD {
     if is_fullscreen {
@@ -450,6 +666,12 @@ unsafe extern "system" fn win32_wndproc(
                     event_handler.window_restored_event();
                 }
             }
+        }
+        // [shiftella patch] another monitor / another scale: adopt it (see `dpi_changed`)
+        WM_DPICHANGED => {
+            let suggested = &*(lparam as *const RECT);
+            payload.dpi_changed(LOWORD(wparam as _) as u32, suggested);
+            return 0;
         }
         WM_SETCURSOR => {
             if payload.user_cursor && LOWORD(lparam as _) == HTCLIENT as _ {
@@ -1055,18 +1277,19 @@ impl WindowsDisplay {
             // Get the client area rectangle in client coordinates
             let mut client_rect: RECT = std::mem::zeroed();
             if GetClientRect(hwnd, &mut client_rect as *mut _ as _) != 0 {
-                // Calculate window width and height based on the client area
-                let window_width =
-                    ((client_rect.right - client_rect.left) as f32 / self.window_scale) as i32;
-                let window_height =
-                    ((client_rect.bottom - client_rect.top) as f32 / self.window_scale) as i32;
-
+                // [shiftella patch] The framebuffer is the client area, pixel for pixel.
+                // Upstream went client → logical (truncated) → framebuffer, which at 125 % /
+                // 150 % came out a pixel or two short of the client area. (Without high_dpi
+                // both scales are 1 there, so this is what it computed anyway.)
                 // Prevent a framebuffer size of 0 when the window is minimized
-                let fb_width = ((window_width as f32 * self.content_scale) as i32).max(1);
-                let fb_height = ((window_height as f32 * self.content_scale) as i32).max(1);
+                let fb_width = (client_rect.right - client_rect.left).max(1);
+                let fb_height = (client_rect.bottom - client_rect.top).max(1);
 
                 // Check for size changes
-                if fb_width != d.screen_width || fb_height != d.screen_height {
+                if fb_width != d.screen_width
+                    || fb_height != d.screen_height
+                    || std::mem::take(&mut self.dpi_changed)
+                {
                     d.screen_width = fb_width;
                     d.screen_height = fb_height;
                     return true;
@@ -1094,19 +1317,9 @@ impl WindowsDisplay {
         self.dpi_aware = high_dpi;
         // get dpi scale factor for main monitor
         if self.dpi_aware {
-            let pt = POINT { x: 1, y: 1 };
-            let hm = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
-            let mut dpix: UINT = 0;
-            let mut dpiy: UINT = 0;
-            let hr = GetDpiForMonitor(
-                hm,
-                MDT_EFFECTIVE_DPI,
-                &mut dpix as *mut _ as _,
-                &mut dpiy as *mut _ as _,
-            );
-            assert_eq!(hr, 0);
-            //  clamp window scale to an integer factor
-            self.window_scale = dpix as f32 / 96.0;
+            // [shiftella patch] the DPI of the monitor the window is on (upstream: the
+            // monitor at (1, 1), i.e. the primary one)
+            self.window_scale = window_dpi(self.wnd) as f32 / 96.0;
         }
         if high_dpi {
             self.content_scale = self.window_scale;
@@ -1156,7 +1369,8 @@ where
 {
     unsafe {
         if conf.high_dpi {
-            SetProcessDPIAware();
+            // [shiftella patch] per-monitor v2 (upstream: SetProcessDPIAware)
+            set_process_dpi_aware();
         }
         let (wnd, dc) = create_window(
             &conf.window_title,
@@ -1173,7 +1387,7 @@ where
 
         let (msg_wnd, msg_dc) = create_msg_window();
         let mut display = WindowsDisplay {
-            fullscreen: false,
+            fullscreen: conf.fullscreen,
             dpi_aware: false,
             window_resizable: conf.window_resizable,
             cursor_grabbed: false,
@@ -1194,8 +1408,34 @@ where
             event_handler: None,
             modal_resizing_timer: 0,
             update_requested: true,
+            windowed: None,
+            logical_size: (conf.window_width, conf.window_height),
+            dpi_changed: false,
         };
         display.init_dpi(conf.high_dpi);
+        // [shiftella patch] Conf sizes are logical points (see `fit_window`)
+        if !conf.fullscreen {
+            display.fit_window(conf.window_width, conf.window_height);
+            display.init_dpi(conf.high_dpi);
+        }
+        {
+            let mut client: RECT = std::mem::zeroed();
+            GetClientRect(wnd, &mut client);
+            *PLATFORM_INFO.lock().unwrap() = format!(
+                "windows: dpi awareness {}, window {} dpi ({:.2}x), client {}x{} px",
+                match dpi_awareness() {
+                    Some(0) => "unaware (stretched by Windows!)",
+                    Some(1) => "system",
+                    Some(2) => "per-monitor",
+                    Some(_) => "?",
+                    None => "unknown (Windows < 10 1607)",
+                },
+                window_dpi(wnd),
+                display.window_scale,
+                client.right - client.left,
+                client.bottom - client.top,
+            );
+        }
 
         let (tx, rx) = std::sync::mpsc::channel();
         let clipboard = Box::new(clipboard::WindowsClipboard::new());

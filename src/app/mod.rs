@@ -233,12 +233,8 @@ impl DebugOverlay {
             lines.push(format!("ticks/frame {}", t.ticks));
         }
         let (sw, sh) = (screen_width(), screen_height());
-        lines.push(format!(
-            "{:.0}×{:.0} @{:.1}x",
-            sw / screen_dpi_scale(),
-            sh / screen_dpi_scale(),
-            screen_dpi_scale()
-        ));
+        // logical points (screen_width / height already are) and the DPI scale
+        lines.push(format!("{sw:.0}×{sh:.0} pt @{:.2}x", screen_dpi_scale()));
         ui.set_camera();
         let st = ui.theme.small().size(11.0).color(ui.theme.text);
         let w = lines
@@ -1540,6 +1536,14 @@ pub async fn run() {
         None => app.menu(None),
     };
     crate::crashlog::info("boot done");
+    // the window's scale (Windows: also its DPI awareness) — for "blurry / tiny" reports
+    crate::crashlog::info(&format!(
+        "display: {:.0}x{:.0} pt @{:.2}x {}",
+        screen_width(),
+        screen_height(),
+        screen_dpi_scale(),
+        macroquad::miniquad::window::platform_info()
+    ));
     if crate::profile::on() {
         eprintln!(
             "profile: boot {:.0} ms (fonts, i18n, content, audio, first scene)",

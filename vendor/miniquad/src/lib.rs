@@ -181,6 +181,19 @@ pub mod window {
         d.dpi_scale
     }
 
+    /// [shiftella patch] One line about the window's DPI set-up (Windows: the process's DPI
+    /// awareness, the window's DPI and client size at startup), for logs. Empty elsewhere.
+    pub fn platform_info() -> String {
+        #[cfg(target_os = "windows")]
+        {
+            crate::native::windows::PLATFORM_INFO.lock().unwrap().clone()
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            String::new()
+        }
+    }
+
     /// True when high_dpi was requested and actually running in a high-dpi scenario
     /// NOTE: [High DPI Rendering](../conf/index.html#high-dpi-rendering)
     pub fn high_dpi() -> bool {

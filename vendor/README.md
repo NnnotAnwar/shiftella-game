@@ -4,7 +4,8 @@
 
 An unmodified copy of `miniquad` 0.4.11 from crates.io (upstream git
 `4f13d4a70caf6a8cbf0187a95461658e7812b566`), wired in through `[patch.crates-io]` in
-`Cargo.toml`, plus the small patch below (every changed line is marked `[shiftella patch]`).
+`Cargo.toml`, plus the patches below (every changed line or block is marked
+`[shiftella patch]`).
 
 ### Why
 
@@ -37,11 +38,48 @@ frame, until the atlas grew again.
 5. `miniquad::stats` — relaxed atomic counters (buffer updates, bytes, vertices, draw calls)
    read by the game's frame profiler (`SHIFTELLA_PROFILE`, `src/profile.rs`).
 
+### Windows: DPI and fullscreen (`src/native/windows.rs`, `src/lib.rs`)
+
+The game asks for `high_dpi` and its `.exe` manifest declares per-monitor-v2 DPI awareness
+(`packaging/windows/shiftella.exe.manifest`). miniquad's Windows backend did not follow it
+through. Every changed function / block is marked `[shiftella patch]`:
+
+6. **DPI awareness**: `set_process_dpi_aware` keeps an awareness the manifest already set,
+   otherwise asks for per-monitor v2 (`SetProcessDpiAwarenessContext`, then
+   `SetProcessDpiAwareness`, then the old `SetProcessDPIAware`). Upstream only called
+   `SetProcessDPIAware` (system aware: Windows bitmap-stretches the window — blurry — on a
+   monitor whose scale differs from the primary one's at sign-in).
+7. **The window's own DPI** (`window_dpi`: `GetDpiForWindow`, else the DPI of the window's
+   monitor) instead of the DPI of the monitor at (1, 1).
+8. **`Conf::window_width/height` are logical points** (`fit_window`), as on macOS: at 150 %
+   a 1280×720 request is a 1920×1080-pixel client area, fitted (same aspect) into the
+   monitor's work area and centred. Upstream used them as physical pixels: a small window with
+   an oversized, cramped UI at 125–200 % scaling.
+9. **The framebuffer is the client area, pixel for pixel** (`update_dimensions`). Upstream went
+   client → logical (truncated) → framebuffer and came out a pixel or two short at 125 / 150 %.
+10. **`WM_DPICHANGED`** (`dpi_changed`): moving the window to a monitor with another scale, or
+    changing the scale in Windows Settings, updates `dpi_scale` and takes the size Windows
+    suggests; upstream ignored it.
+11. **Fullscreen** (`set_fullscreen`, `cover_monitor`): a borderless window over the monitor
+    the window is on; leaving restores the exact windowed placement (`GetWindowPlacement` /
+    `SetWindowPlacement`, maximized included). It is a no-op when nothing changes. Upstream
+    covered the primary monitor's `SM_CXSCREEN`×`SM_CYSCREEN`, and on the way back — also
+    when already windowed, as when the game applies its saved "windowed" setting at startup —
+    moved the window to the top-left corner of the screen with the framebuffer size as its
+    *outer* size.
+12. `miniquad::window::platform_info()` — one line about the DPI set-up (awareness, DPI,
+    client size) that the game writes to its log (`shiftella.log`); empty off Windows.
+
+The newer user32 functions are looked up at run time (`user32_proc`), so the executable still
+starts on Windows versions without them.
+
 ### Updating
 
 When bumping macroquad/miniquad, check whether upstream fixed the binding cache in
-`delete_texture`; if so drop `vendor/miniquad` and the `[patch.crates-io]` entry, otherwise
-re-copy the new version from `~/.cargo/registry/src/*/miniquad-*` and re-apply this diff.
+`delete_texture` and the Windows DPI / fullscreen handling above; if so drop `vendor/miniquad`
+and the `[patch.crates-io]` entry, otherwise re-copy the new version from
+`~/.cargo/registry/src/*/miniquad-*` and re-apply this diff and the Windows patch
+(`git log -p -- vendor/miniquad/src/native/windows.rs`).
 
 ```diff
 --- a/src/graphics/gl/cache.rs
