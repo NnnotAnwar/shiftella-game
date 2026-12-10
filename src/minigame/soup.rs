@@ -204,7 +204,7 @@ impl Soup {
             (1.0 - (delay - 0.6 * widen(ctx.relaxed)).max(0.0) / 2.4).clamp(0.4, 1.0)
         };
         self.adds[i].done = Some((acc, ctx.t));
-        ctx.sounds.push(MiniGameSound::Pour);
+        ctx.sounds.push(MiniGameSound::Drop);
         if acc > 0.8 {
             ctx.sounds.push(MiniGameSound::Cue);
         }

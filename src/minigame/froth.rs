@@ -262,7 +262,7 @@ impl Froth {
                 let x = self.drop_x(ctx.t);
                 let acc = score::lemon(x - self.drop_center(), ctx.relaxed);
                 self.drop_state = DropState::Dropped { acc, at: ctx.t };
-                ctx.sounds.push(MiniGameSound::Pour);
+                ctx.sounds.push(MiniGameSound::Drop);
                 if acc > 0.6 {
                     ctx.sounds.push(MiniGameSound::Cue);
                 }

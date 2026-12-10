@@ -477,7 +477,7 @@ impl Tea {
         self.strength_at_lift = self.strength(self.steep);
         self.lifted_at = Some(ctx.t);
         self.dragging = None;
-        ctx.sounds.push(MiniGameSound::Pour);
+        ctx.sounds.push(MiniGameSound::Drop);
     }
 
     fn next_phase(&mut self, ctx: &mut Ctx) {
@@ -515,7 +515,7 @@ impl Tea {
         if next == Some(sp) {
             self.added.push(sp);
             self.last_spice = ctx.t;
-            ctx.sounds.push(MiniGameSound::Pour);
+            ctx.sounds.push(MiniGameSound::Drop);
             ctx.sounds.push(MiniGameSound::Cue);
             if self.added.len() >= self.card.len() {
                 self.phase = Phase::Steep;
@@ -634,7 +634,7 @@ impl Tea {
                     let x = self.lemon_x(ctx.t);
                     self.lemon_acc = score::lemon(x - MX, ctx.relaxed);
                     self.lemon_drop = Some((x, ctx.t));
-                    ctx.sounds.push(MiniGameSound::Pour);
+                    ctx.sounds.push(MiniGameSound::Drop);
                     if self.lemon_acc > 0.6 {
                         ctx.sounds.push(MiniGameSound::Cue);
                     }
@@ -649,7 +649,7 @@ impl Tea {
                     let x = self.lemon_x(ctx.t);
                     self.honey.acc = score::lemon(x - MX, ctx.relaxed);
                     self.honey.at = Some((x, ctx.t));
-                    ctx.sounds.push(MiniGameSound::Pour);
+                    ctx.sounds.push(MiniGameSound::Drop);
                     if self.honey.acc > 0.6 {
                         ctx.sounds.push(MiniGameSound::Cue);
                     }
@@ -689,7 +689,7 @@ impl Tea {
                         born: ctx.t,
                     });
                     self.last_cube = ctx.t;
-                    ctx.sounds.push(MiniGameSound::Pour);
+                    ctx.sounds.push(MiniGameSound::Drop);
                 }
                 let idle = ctx.t - self.last_cube.max(ctx.t - self.phase_t);
                 let settled =

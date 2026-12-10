@@ -331,7 +331,7 @@ impl Pour {
 
         let want = self.mouse_hold || input.hold;
         if want && !self.pouring {
-            ctx.sounds.push(MiniGameSound::Pour);
+            ctx.sounds.push(MiniGameSound::Kettle);
         }
         self.pouring = want;
         self.flow = approach(self.flow, if want { 1.0 } else { 0.0 }, dt, 0.15);
@@ -461,7 +461,7 @@ impl Pour {
                     };
                     self.dust_acc = Some(acc);
                     self.phase_t = 0.0;
-                    ctx.sounds.push(MiniGameSound::Pour);
+                    ctx.sounds.push(MiniGameSound::Drop);
                     if acc > 0.6 {
                         ctx.sounds.push(MiniGameSound::Cue);
                     }

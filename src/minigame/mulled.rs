@@ -184,7 +184,7 @@ impl Mulled {
         self.last_add = ctx.t;
         if c.on_card {
             c.added = Some(ctx.t);
-            ctx.sounds.push(MiniGameSound::Pour);
+            ctx.sounds.push(MiniGameSound::Drop);
             ctx.sounds.push(MiniGameSound::Cue);
         } else if c.wiggle.is_none_or(|w| ctx.t - w > 0.5) {
             // not on the card: it bobs back out (once per tap)
@@ -251,7 +251,7 @@ impl Mulled {
             self.chips[i].added = Some(ctx.t);
             self.wrong += 1;
             self.last_add = ctx.t;
-            ctx.sounds.push(MiniGameSound::Pour);
+            ctx.sounds.push(MiniGameSound::Drop);
         }
         if self.finished_gesture() {
             self.finished_at.get_or_insert(ctx.t);

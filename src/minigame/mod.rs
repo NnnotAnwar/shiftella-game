@@ -820,8 +820,12 @@ pub enum MiniGameStatus {
 pub enum MiniGameSound {
     /// The steam wand opens.
     Froth,
-    /// Tea bag lifted, lemon dropped, sugar cube.
+    /// Something goes in: tea bag lifted, lemon dropped, sugar cube, a spice, an ingredient.
+    Drop,
+    /// A pour from a small jug starts: the latte's milk, chai's warm milk.
     Pour,
+    /// Hot water from the kettle starts to pour: the pour-over.
+    Kettle,
     /// Garnish placed, cup set down.
     Clink,
     /// Served (end of a played game).
@@ -830,6 +834,8 @@ pub enum MiniGameSound {
     Cue,
     /// Metronome tick.
     Tick,
+    /// A star lit on the live star bar (the 2nd and the 3rd, once each per cup).
+    Star,
 }
 
 /// An existing sound file and its volume.
@@ -841,33 +847,45 @@ pub struct SoundCue {
 }
 
 impl MiniGameSound {
-    pub const ALL: [MiniGameSound; 6] = [
+    pub const ALL: [MiniGameSound; 9] = [
         MiniGameSound::Froth,
+        MiniGameSound::Drop,
         MiniGameSound::Pour,
+        MiniGameSound::Kettle,
         MiniGameSound::Clink,
         MiniGameSound::Success,
         MiniGameSound::Cue,
         MiniGameSound::Tick,
+        MiniGameSound::Star,
     ];
-    /// §14: cues/ticks → `ui_click`, ceramic → `sfx_cup_saucer`.
+    /// §14: cues/ticks → `ui_click`, ceramic → `sfx_cup_saucer`; the second batch
+    /// (2026-12-10): the jug → `sfx_pour`, the kettle → `sfx_tea_pour`, a served cup →
+    /// `sfx_mg_success`, a star → `ui_star`.
     pub fn cue(self) -> SoundCue {
         let (id, volume) = match self {
             MiniGameSound::Froth => ("sfx_coffee_machine", 0.3),
-            MiniGameSound::Pour => ("sfx_cup_saucer", 0.4),
+            MiniGameSound::Drop => ("sfx_cup_saucer", 0.4),
+            MiniGameSound::Pour => ("sfx_pour", 0.8),
+            MiniGameSound::Kettle => ("sfx_tea_pour", 0.8),
             MiniGameSound::Clink => ("sfx_cup_saucer", 0.5),
-            MiniGameSound::Success => ("sfx_cup_saucer", 0.7),
+            MiniGameSound::Success => ("sfx_mg_success", 0.85),
             MiniGameSound::Cue => ("ui_click", 0.5),
             MiniGameSound::Tick => ("ui_click", 0.15),
+            MiniGameSound::Star => ("ui_star", 0.8),
         };
         SoundCue { id, volume }
     }
-    /// Closest [`crate::audio::Sfx`].
+    /// The [`crate::audio::Sfx`] its cue plays.
     pub fn suggested_sfx(self) -> crate::audio::Sfx {
         use crate::audio::Sfx;
         match self {
             MiniGameSound::Froth => Sfx::CoffeeMachine,
-            MiniGameSound::Pour | MiniGameSound::Clink | MiniGameSound::Success => Sfx::CupSaucer,
+            MiniGameSound::Drop | MiniGameSound::Clink => Sfx::CupSaucer,
+            MiniGameSound::Pour => Sfx::Pour,
+            MiniGameSound::Kettle => Sfx::TeaPour,
+            MiniGameSound::Success => Sfx::MgSuccess,
             MiniGameSound::Cue | MiniGameSound::Tick => Sfx::UiClick,
+            MiniGameSound::Star => Sfx::Star,
         }
     }
 }
@@ -1337,6 +1355,8 @@ pub struct MiniGame {
     flourish: Option<Flourish>,
     new_seen: Vec<String>,
     sounds: Vec<MiniGameSound>,
+    /// Stars lit on the live bar so far (`None` before the first look): a new one chimes.
+    stars_lit: Option<u32>,
     rng: Rng,
     sparkles: Vec<Sparkle>,
     skip_req: Cell<bool>,
@@ -1444,6 +1464,7 @@ impl MiniGame {
             flourish: None,
             new_seen: Vec::new(),
             sounds: Vec::new(),
+            stars_lit: None,
             rng,
             sparkles: Vec::new(),
             skip_req: Cell::new(false),
@@ -1575,6 +1596,20 @@ impl MiniGame {
             each!(&self.game, g => g.preview(self.relaxed)),
             self.relaxed,
         )
+    }
+
+    /// A star newly lit on the live bar chimes, once: the 2nd and the 3rd at most once each
+    /// per cup however the preview wavers (the first is lit from the start).
+    fn watch_stars(&mut self) {
+        let now = stars_for(self.preview_quality());
+        match self.stars_lit {
+            Some(lit) if now > lit => {
+                self.sounds.push(MiniGameSound::Star);
+                self.stars_lit = Some(now);
+            }
+            Some(_) => {}
+            None => self.stars_lit = Some(now),
+        }
     }
 
     /// Requested one-shot sounds since the last call.
@@ -1721,6 +1756,9 @@ impl MiniGame {
             sounds: &mut self.sounds,
         };
         let raw = each!(&mut self.game, g => g.step(&mut ctx, input, dt));
+        if raw.is_none() {
+            self.watch_stars();
+        }
         if let Some(q) = raw {
             if self.practised && score::finalize(q, self.relaxed) < 1.0 {
                 self.flourish = Some(Flourish {
@@ -2634,6 +2672,53 @@ mod tests {
                 "{s:?} → {}",
                 s.cue().id
             );
+            // the screen plays the cue through `Sfx::from_id`: the same sound
+            assert_eq!(
+                crate::audio::Sfx::from_id(s.cue().id),
+                Some(s.suggested_sfx()),
+                "{s:?}"
+            );
+            assert!((0.0..=1.0).contains(&s.cue().volume));
+        }
+        // the second batch (2026-12-10)
+        assert_eq!(MiniGameSound::Pour.cue().id, "sfx_pour");
+        assert_eq!(MiniGameSound::Kettle.cue().id, "sfx_tea_pour");
+        assert_eq!(MiniGameSound::Success.cue().id, "sfx_mg_success");
+        assert_eq!(MiniGameSound::Star.cue().id, "ui_star");
+        // a sugar cube or a lemon slice is not a pour
+        assert_eq!(MiniGameSound::Drop.cue().id, "sfx_cup_saucer");
+    }
+
+    /// The live star bar chimes once per star it lights, never for the first, never twice
+    /// for the same star however the preview wavers.
+    #[test]
+    fn a_lit_star_chimes_once() {
+        let mut mg = MiniGame::start(MiniGameKind::TeaSteep, MiniGameParams::new(3));
+        let stars = |mg: &mut MiniGame| {
+            mg.drain_sounds()
+                .into_iter()
+                .filter(|s| *s == MiniGameSound::Star)
+                .count()
+        };
+        // the first look only remembers what is lit
+        mg.watch_stars();
+        let first = mg.stars_lit.expect("looked");
+        assert_eq!(stars(&mut mg), 0);
+        mg.watch_stars();
+        assert_eq!(stars(&mut mg), 0, "nothing new lit");
+        // the bar's quality, as the live preview would give it: 1 → 2 → 3 → 2 → 3 stars
+        assert!(first >= 1);
+        mg.stars_lit = Some(1);
+        for (q, want) in [(0.5, 0), (0.75, 1), (0.95, 1), (0.75, 0), (0.95, 0)] {
+            mg.finish = Some(Finish {
+                quality: q,
+                age: 0.0,
+                skipped: false,
+                advice: "",
+                flourish: false,
+            });
+            mg.watch_stars();
+            assert_eq!(stars(&mut mg), want, "at quality {q}");
         }
     }
 
