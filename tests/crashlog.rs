@@ -51,7 +51,11 @@ fn the_crash_log_rolls_and_records_a_panic() {
     assert!(r.is_err());
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("PANIC: deliberate test panic 42"), "{text}");
-    assert!(text.contains("tests/crashlog.rs:"), "{text}");
+    // (Windows writes the panic's file as `tests\crashlog.rs`)
+    assert!(
+        text.replace('\\', "/").contains("tests/crashlog.rs:"),
+        "{text}"
+    );
     assert!(
         text.contains("language en · scene night 3 · clock 00:40"),
         "{text}"
