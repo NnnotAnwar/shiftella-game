@@ -31,7 +31,7 @@ jobs:
       # Unsigned Rust GUI executables are prone to heuristic false positives: catch them here
       - name: Scan with Microsoft Defender
         shell: pwsh
-        run: ./scripts/defender-scan.ps1 target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
+        run: ./scripts/defender-scan.ps1 -EnableCloud target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
       - uses: actions/upload-artifact@v4
         with:
           name: shiftella-windows-exe
@@ -60,4 +60,4 @@ jobs:
         run: ./scripts/check-win-resources.ps1 release/unzipped/Shiftella/Shiftella.exe
       - name: Scan v0.3.6 with Microsoft Defender
         shell: pwsh
-        run: ./scripts/defender-scan.ps1 release/unzipped/Shiftella/Shiftella.exe release/Shiftella-windows.zip
+        run: ./scripts/defender-scan.ps1 -EnableCloud release/unzipped/Shiftella/Shiftella.exe release/Shiftella-windows.zip

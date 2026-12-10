@@ -1,11 +1,19 @@
 # Scans files with Microsoft Defender (MpCmdRun) and fails if anything is detected.
 #
-#   pwsh scripts/defender-scan.ps1 <file> [<file> ...]
+#   pwsh scripts/defender-scan.ps1 [-EnableCloud] <file> [<file> ...]
 #
 # Used by .github/workflows/windows.yml on the freshly built executables: unsigned Rust GUI
 # executables are a classic source of heuristic false positives, so we want to know before a
 # release ships. Exit code: 0 clean, 1 threat found, 2 the scan itself failed.
-param([Parameter(Mandatory = $true, ValueFromRemainingArguments = $true)][string[]]$Paths)
+#
+# -EnableCloud (CI only, it changes the machine's Defender settings): GitHub's Windows images
+# ship with cloud-delivered protection (MAPS) off, so only the local signatures are used. Most
+# false positives on home PCs are cloud machine-learning verdicts (names ending in "!ml"); with
+# MAPS on, the scan also asks the cloud about the file (metadata only: samples are never sent).
+param(
+    [switch]$EnableCloud,
+    [Parameter(Mandatory = $true, ValueFromRemainingArguments = $true)][string[]]$Paths
+)
 
 $ErrorActionPreference = 'Continue'
 $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
@@ -20,6 +28,14 @@ Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, RealTimeP
     AntivirusSignatureLastUpdated | Out-String | Write-Host
 Get-MpPreference | Format-List MAPSReporting, SubmitSamplesConsent, CloudBlockLevel,
     DisableBlockAtFirstSeen | Out-String | Write-Host
+
+if ($EnableCloud) {
+    Write-Host '--- Enabling cloud-delivered protection (MAPS), samples never sent'
+    Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend
+    Get-MpPreference | Format-List MAPSReporting, SubmitSamplesConsent | Out-String | Write-Host
+    & $mp -ValidateMapsConnection
+    Write-Host "ValidateMapsConnection exit code: $LASTEXITCODE"
+}
 
 Write-Host '--- Signature update'
 & $mp -SignatureUpdate
