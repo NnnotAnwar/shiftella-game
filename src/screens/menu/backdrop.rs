@@ -114,7 +114,13 @@ impl Backdrop {
 
     /// The stage camera covering the screen, with a slow drift.
     pub fn camera(&self) -> (Camera2D, f32) {
-        let (sw, sh) = (screen_width(), screen_height());
+        self.camera_for(vec2(screen_width(), screen_height()))
+    }
+
+    /// The stage camera covering a `size`-px target (the screen, or a render target for
+    /// the store art, `examples/store_art.rs`).
+    pub fn camera_for(&self, size: Vec2) -> (Camera2D, f32) {
+        let (sw, sh) = (size.x, size.y);
         let k = (sw / STAGE.x).max(sh / STAGE.y) * 1.05;
         let t = self.t;
         let drift = vec2((t * 0.045).sin() * 26.0, (t * 0.031).cos() * 9.0);
@@ -129,7 +135,13 @@ impl Backdrop {
     /// Paints the whole scene (sets its own camera).
     pub fn draw(&self) {
         let (cam, k) = self.camera();
-        set_camera(&cam);
+        self.draw_with(&cam, k);
+    }
+
+    /// Paints the whole scene through `cam` (`k`: stage px → target px, from
+    /// [`Self::camera_for`]).
+    pub fn draw_with(&self, cam: &Camera2D, k: f32) {
+        set_camera(cam);
         clear_background(pal::NIGHT_0);
         let t = self.t;
         let train = self.train();
