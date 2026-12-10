@@ -44,11 +44,13 @@ pub enum Action {
     Speed3,
     Help,
     Mute,
+    /// Fullscreen on / off — anywhere, menus included (`app::run`; Alt+Enter does it too).
+    Fullscreen,
 }
 
 impl Action {
     /// In the order of the Controls list.
-    pub const ALL: [Action; 21] = [
+    pub const ALL: [Action; 22] = [
         Action::Crew,
         Action::Duties,
         Action::App,
@@ -70,6 +72,7 @@ impl Action {
         Action::Speed3,
         Action::Help,
         Action::Mute,
+        Action::Fullscreen,
     ];
 
     /// Stable id (settings file, i18n tokens `{key.<id>}`, label `access.action.<id>`).
@@ -96,6 +99,7 @@ impl Action {
             Action::Speed3 => "speed3",
             Action::Help => "help",
             Action::Mute => "mute",
+            Action::Fullscreen => "fullscreen",
         }
     }
 
@@ -131,6 +135,7 @@ impl Action {
             Action::Speed3 => KeyCode::Key3,
             Action::Help => KeyCode::F1,
             Action::Mute => KeyCode::M,
+            Action::Fullscreen => KeyCode::F11,
         }
     }
 }

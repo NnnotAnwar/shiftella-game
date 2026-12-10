@@ -252,6 +252,12 @@ en Mute
 uk Вимкнути звук
 ru Выключить звук
 
+access.action.fullscreen
+cs Celá obrazovka
+en Fullscreen
+uk Повний екран
+ru Полный экран
+
 # --- the no-money-pressure difficulty ----------------------------------------------------------
 
 difficulty.relaxed.name

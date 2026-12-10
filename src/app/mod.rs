@@ -183,6 +183,33 @@ fn sync_access(app: &mut App) {
     }
 }
 
+/// Alt+Enter (the Windows convention; any platform) asks for fullscreen on / off. Call right
+/// after `Ui::begin_frame`: the Enter is consumed, so no button or card takes it this frame.
+fn alt_enter(ui: &mut Ui) -> bool {
+    let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
+    let enter = is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::KpEnter);
+    if alt && enter {
+        ui.consume_key(KeyCode::Enter);
+        ui.consume_key(KeyCode::KpEnter);
+    }
+    alt && enter
+}
+
+/// Fullscreen on / off from a hotkey (F11 — Settings → Controls — or Alt+Enter), saved and
+/// applied like the switch in Settings → General (in the settings in force: the main menu
+/// edits its own copy).
+fn toggle_fullscreen(app: &mut App) {
+    let s = match &mut app.screen {
+        Screen::Menu(m) => &mut m.settings,
+        _ => &mut app.settings,
+    };
+    s.fullscreen = !s.fullscreen;
+    if let Err(e) = s.save() {
+        eprintln!("warning: settings not saved: {e}");
+    }
+    s.apply_window();
+}
+
 /// F3 / `SHIFTELLA_FPS=1`: frame rate, frame time (avg / max over the last second),
 /// sim ticks and the CPU split of a game frame.
 #[derive(Default)]
@@ -1579,6 +1606,7 @@ pub async fn run() {
         log_scene(&app);
         sync_access(&mut app);
         app.ui.begin_frame();
+        let mut fullscreen_key = alt_enter(&mut app.ui);
         #[cfg(feature = "dev")]
         dev.begin(&mut app.ui, &mut debug.on);
         #[cfg(feature = "dev")]
@@ -1658,6 +1686,13 @@ pub async fn run() {
             if let Some(r) = app.dev_tick(&mut dev) {
                 next = Some(r);
             }
+        }
+        // F11 after the screen: a key capture in Settings → Controls takes it first
+        fullscreen_key |= app.ui.take_key(crate::settings::keys::key(
+            crate::settings::keys::Action::Fullscreen,
+        ));
+        if fullscreen_key {
+            toggle_fullscreen(&mut app);
         }
         let times = match &app.screen {
             Screen::Game(g) => Some(g.times),

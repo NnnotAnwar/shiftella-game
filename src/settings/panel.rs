@@ -265,6 +265,10 @@ fn general_tab(
     if ui.toggle("set_full", c, &mut s.fullscreen).changed {
         out.changed = true;
     }
+    // its hotkey (F11 unless rebound in Controls; Alt+Enter works too)
+    let cap = keys::badge(s.keys.key(Action::Fullscreen));
+    let kw = ui.keycap_width(&cap);
+    ui.keycap(vec2(c.right() - 34.0 - 10.0 - kw, c.center_y()), &cap, false);
 
     // ── story
     rows.section(ui, y, loc.tr("mainmenu.settings.section.story"));

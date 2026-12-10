@@ -414,6 +414,7 @@ never replace the polaroid you keep in the morning.
 | **L** | log (tonight / story) — also a click on the ticker at the top |
 | **F1** | how to play |
 | **M** | sound on / off |
+| **F11** / **Alt+Enter** | fullscreen on / off, anywhere (also Settings → General) |
 | **Esc** | close the open thing; with nothing open — the pause menu (settings, save, load, main menu, quit) |
 | **Enter** | start the night (day) · take the ticket on the rail (night) · close the morning summary |
 
@@ -422,7 +423,7 @@ In cutscenes: click / **Space** — next line, **1–4** — choices, hold **Esc
 
 These are the default keys. **Settings → Controls** rebinds the main actions (the panels C / H /
 T / B / L / K / J, the camera P, the jukebox V, the nearest moment F, the chore E, the wave G, the queue Q,
-pause, the three speeds, How to play and mute): click an action, press its new key (**Esc**
+pause, the three speeds, How to play, mute and fullscreen): click an action, press its new key (**Esc**
 cancels). Two actions on one key are marked with a warning sign; keys with a fixed meaning (Esc,
 Enter, the camera's WASD / arrows / Home, the rail's [ ] and Backspace, build mode's R / X / Tab,
 the modifiers) can't be taken. **Reset keys** brings the defaults back. Every key hint in the game
