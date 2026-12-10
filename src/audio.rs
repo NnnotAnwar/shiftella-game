@@ -670,7 +670,8 @@ impl Mix {
         self.rain_level = if self.rain_level < rain_target {
             (self.rain_level + dt / 1.5).min(1.0)
         } else {
-            (self.rain_level - dt / 2.0).max(0.0)
+            // down to the target, not past it (raining, it used to dip every other frame)
+            (self.rain_level - dt / 2.0).max(rain_target)
         };
         // ambience loops: in over 1.2 s, out over 1.6 s (never an abrupt cut)
         for i in 0..AMB_COUNT {
@@ -751,6 +752,10 @@ pub struct Audio {
     pub mix: Mix,
     /// Small cooldowns so a busy café does not machine-gun the same sound.
     cooldown: [f32; SFX_COUNT],
+    /// The volume each one-shot last started at (0 = never), and the sound volume / mute the
+    /// ones still ringing were last mixed at ([`retuned_sfx`]).
+    sfx_vol: [f32; SFX_COUNT],
+    sfx_applied: (f32, bool),
 }
 
 /// The first of `paths` that exists (see [`sound_paths`]).
@@ -803,6 +808,8 @@ impl Audio {
             amb_playing: [false; AMB_COUNT],
             mix: Mix::default(),
             cooldown: [0.0; SFX_COUNT],
+            sfx_vol: [0.0; SFX_COUNT],
+            sfx_applied: (Mix::default().sfx_volume, false),
         }
     }
 
@@ -901,6 +908,7 @@ impl Audio {
                     volume: v,
                 },
             );
+            self.sfx_vol[i] = volume;
         }
     }
 
@@ -946,6 +954,12 @@ impl Audio {
             *c = (*c - dt).max(0.0);
         }
         self.mix.step(dt, ducked);
+        // a train still pulling in (10 s) follows the slider / `M` too, not only the next one
+        for (i, g) in retuned_sfx(&self.mix, &mut self.sfx_applied, &self.sfx_vol) {
+            if let Some(s) = &self.sfx[i] {
+                set_sound_volume(s, g);
+            }
+        }
         self.mix.amb_want = [0.0; AMB_COUNT];
         for a in AmbLoop::ALL {
             let i = a as usize;
@@ -1051,6 +1065,27 @@ enum QuietTrack {
     Silence,
 }
 
+/// One-shots keep the volume they started at, so when the sound volume or the mute changed
+/// since `applied`, the ones that may still ring (`last`: the volume each last started at,
+/// 0 = never played) get their level at the new settings — `(index into Sfx::ALL, gain)`.
+/// Empty when nothing changed; `applied` moves to the current settings.
+fn retuned_sfx(
+    mix: &Mix,
+    applied: &mut (f32, bool),
+    last: &[f32; SFX_COUNT],
+) -> Vec<(usize, f32)> {
+    let now = (mix.sfx_volume, mix.muted);
+    if *applied == now {
+        return Vec::new();
+    }
+    *applied = now;
+    Sfx::ALL
+        .into_iter()
+        .filter(|s| last[*s as usize] > 0.0)
+        .map(|s| (s as usize, mix.sfx_gain(s, last[s as usize])))
+        .collect()
+}
+
 fn quiet_track(level: f32, muted: bool) -> QuietTrack {
     if level <= 0.0 || muted {
         QuietTrack::Stop
@@ -1085,6 +1120,69 @@ mod tests {
         );
         assert_eq!(quiet_track(0.0, false), QuietTrack::Stop);
         assert_eq!(quiet_track(1.0, true), QuietTrack::Stop);
+    }
+
+    /// A one-shot still ringing (the 10 s train) follows the sound slider and `M` at once,
+    /// once per change.
+    #[test]
+    fn ringing_one_shots_follow_the_sound_volume_and_mute() {
+        let mut m = Mix::default();
+        let mut applied = (m.sfx_volume, m.muted);
+        let mut last = [0.0; SFX_COUNT];
+        last[Sfx::TrainArrive as usize] = 0.9;
+        assert!(retuned_sfx(&m, &mut applied, &last).is_empty(), "nothing changed");
+        m.sfx_volume = 0.3;
+        let r = retuned_sfx(&m, &mut applied, &last);
+        let want = m.sfx_gain(Sfx::TrainArrive, 0.9);
+        assert_eq!(r, vec![(Sfx::TrainArrive as usize, want)], "only what played");
+        assert!(want > 0.001, "lowered, not silenced");
+        assert!(retuned_sfx(&m, &mut applied, &last).is_empty(), "once per change");
+        m.muted = true;
+        assert_eq!(
+            retuned_sfx(&m, &mut applied, &last),
+            vec![(Sfx::TrainArrive as usize, 0.0)]
+        );
+        m.muted = false;
+        assert_eq!(
+            retuned_sfx(&m, &mut applied, &last),
+            vec![(Sfx::TrainArrive as usize, want)],
+            "unmuted: back at the slider's level"
+        );
+    }
+
+    /// Lowering a slider (not to zero) mid-night turns down what is playing on the very next
+    /// mix — music, ambience loops, the mini-game loops and the rain — with no fade or track
+    /// change in between.
+    #[test]
+    fn lowering_the_volumes_applies_on_the_next_frame() {
+        let mut a = Audio::silent();
+        a.set_volumes(0.8, 0.8);
+        a.set_music(Some(Track::Calm));
+        a.set_rain(true);
+        a.set_loops(1.0, 1.0);
+        for _ in 0..200 {
+            a.want_amb(AmbLoop::Soup, 1.0);
+            a.update(0.05, false);
+        }
+        let m = &a.mix;
+        let before = (
+            m.music_gain(Track::Calm),
+            m.amb_gain(AmbLoop::Soup),
+            m.loop_gain(0),
+            m.rain_gain(),
+            m.sfx_gain(Sfx::DoorBell, 1.0),
+        );
+        assert!(before.0 > 0.0 && before.1 > 0.0 && before.2 > 0.0 && before.3 > 0.0);
+        a.set_volumes(0.4, 0.4);
+        a.want_amb(AmbLoop::Soup, 1.0);
+        a.update(1.0 / 60.0, false);
+        let m = &a.mix;
+        let half = |now: f32, was: f32| (now - was * 0.5).abs() < 1e-4;
+        assert!(half(m.music_gain(Track::Calm), before.0));
+        assert!(half(m.amb_gain(AmbLoop::Soup), before.1));
+        assert!(half(m.loop_gain(0), before.2));
+        assert!(half(m.rain_gain(), before.3));
+        assert!(half(m.sfx_gain(Sfx::DoorBell, 1.0), before.4));
     }
 
     fn one_hot(t: Track) -> [f32; TRACKS] {
