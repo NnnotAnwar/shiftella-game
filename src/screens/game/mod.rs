@@ -1660,7 +1660,8 @@ impl GameScreen {
         for e in events_before {
             self.handle_event(content, e, Some(&loc));
         }
-        // WASD steers Karolina at night (sim::steer): the held direction goes in before the ticks
+        // WASD steers Karolina at night (sim::steer; the arrows are the camera's): the held
+        // direction goes in before the ticks
         let keyboard =
             !ui.wants_keyboard() && !(self.panel == Some(Panel::Crew) && crew_ui::arrows_held());
         steer_ui::input(self, content, keyboard, dt);
@@ -1744,7 +1745,13 @@ impl GameScreen {
         } else {
             let wants_mouse = ui.wants_mouse();
             // the mini-game owns WASD / arrows / the wheel while it is open
-            if !wants_mouse
+            if let Some(dir) = steer_ui::fake_pan(self, dt) {
+                // screenshot runs: a pan held by fake keys (SHIFTELLA_PAN)
+                let moved = self.cam.pan(dir, dt);
+                self.cam.panned = moved;
+                self.follow_frame(moved, dt);
+                steer_ui::camera(self, moved, dt);
+            } else if !wants_mouse
                 && self.pause.is_none()
                 && !self.automation
                 && self.hands.minigame.is_none()
@@ -1752,13 +1759,15 @@ impl GameScreen {
                 && !ui.wants_keyboard()
                 && !(self.panel == Some(Panel::Crew) && crew_ui::arrows_held())
             {
-                // (WASD steers her at night; Shift + WASD and a drag stay the camera's)
-                let keys = steer_ui::camera_keys(self, ui);
-                let moved = self.cam.update_keys(keys);
+                // (WASD walks her at night; the arrows, Shift + WASD and a drag move the camera)
+                let dir = steer_ui::camera_dir(self, ui);
+                let moved = self.cam.update_keys(dir);
                 self.follow_frame(moved, dt);
                 let panned = self.cam.panned;
                 steer_ui::camera(self, panned, dt);
             } else {
+                // (a key pan's glide still settles)
+                self.cam.pan(Vec2::ZERO, dt);
                 self.follow_frame(false, dt);
                 steer_ui::camera(self, false, dt);
             }

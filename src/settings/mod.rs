@@ -447,6 +447,46 @@ mod tests {
     }
 
     #[test]
+    fn a_0_3_7_settings_file_walks_with_wasd_and_pans_with_the_arrows() {
+        // a whole settings file of 0.3.7 (WASD and the arrows both walked her then)
+        let s = Settings::from_ron(
+            r#"(
+    language: Some(Cs),
+    music_volume: 0.4,
+    sfx_volume: 0.8,
+    ui_scale: 1.1,
+    text_speed: Normal,
+    auto_advance: false,
+    fullscreen: false,
+    pause_on_events: false,
+    show_tutorial: false,
+    relaxed_minigames: false,
+    text_size: Large,
+    colorblind_markers: true,
+    keys: {"crew": "N", "follow_cam": "Y"},
+    minigame_guides: ["tea_steep"],
+    ritual_hints: [],
+    challenge_records: {},
+)"#,
+        )
+        .unwrap();
+        use keys::{Action, MOVE, PAN};
+        use macroquad::prelude::KeyCode::*;
+        assert_eq!(MOVE.map(|a| s.keys.key(a)), [W, A, S, D]);
+        assert_eq!(PAN.map(|a| s.keys.key(a)), [Up, Left, Down, Right]);
+        assert_eq!(s.keys.key(Action::Crew), N);
+        assert_eq!(s.keys.key(Action::FollowCam), Y);
+        assert!(s.keys.conflicts().is_empty());
+        // and it saves back without the defaults spelled out
+        let again = s.to_ron();
+        assert!(
+            !again.contains("move_") && !again.contains("pan_"),
+            "{again}"
+        );
+        assert_eq!(Settings::from_ron(&again).unwrap(), s);
+    }
+
+    #[test]
     fn text_sizes() {
         let scales: Vec<f32> = TextSize::ALL.iter().map(|t| t.scale()).collect();
         assert_eq!(scales, vec![1.0, 1.15, 1.3]);

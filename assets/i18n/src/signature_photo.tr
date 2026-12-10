@@ -448,10 +448,10 @@ uk Сфотографувати кав'ярню для щоденника
 ru Сфотографировать кафе для дневника
 
 photo.hint
-cs Klik — vyfotit · kolečko — blíž · tah / WASD — posunout · Esc — schovat
-en Click — take it · wheel — closer · drag / WASD — move · Esc — put it away
-uk Клік — знімок · коліщатко — ближче · тягни / WASD — зсунути · Esc — сховати
-ru Клик — снимок · колёсико — ближе · тяни / WASD — сдвинуть · Esc — убрать
+cs Klik — vyfotit · kolečko — blíž · tah / {key.pan} — posunout · Esc — schovat
+en Click — take it · wheel — closer · drag / {key.pan} — move · Esc — put it away
+uk Клік — знімок · коліщатко — ближче · тягни / {key.pan} — зсунути · Esc — сховати
+ru Клик — снимок · колёсико — ближе · тяни / {key.pan} — сдвинуть · Esc — убрать
 
 photo.film
 cs Film: {n} z {max}

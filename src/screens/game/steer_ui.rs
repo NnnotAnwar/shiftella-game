@@ -1,14 +1,18 @@
-//! Walking as Karolina (`sim::steer`) in the café: at night **WASD / the arrows** steer her
-//! and the camera follows her; **E** does the thing beside her, with a small "E · Take the
-//! order" prompt over it. The free camera keeps the right / middle drag, the wheel and
-//! **Shift + WASD**; moving it lets her go off-screen until she is steered again, Home shows
-//! the whole café (and stops the follow the same way), and the follow key (default **Z**)
-//! turns the follow off / on. By day, in build mode, cutscenes, the walk home and the menus
-//! WASD stays the camera.
+//! Walking as Karolina (`sim::steer`) in the café: at night **WASD** (Settings → Controls,
+//! the walking row) steer her and the camera follows her; **E** does the thing beside her,
+//! with a small "E · Take the order" prompt over it. The **arrows** (the camera row) only
+//! ever move the camera, as do the right / middle drag, the wheel and **Shift + WASD**: a pan
+//! lets her walk out of view until she sets off again (then the camera eases back to her),
+//! Home shows the whole café (and stops the follow the same way), and the follow key (default
+//! **Z**) turns the follow off / on. By day, in build mode, with a panel open, in cutscenes,
+//! the walk home and the menus she can't walk: WASD moves the camera too then. Whatever reads
+//! the arrows itself (a panel's grid, a list, the dialogue choices, the mini-games) keeps them
+//! — the camera leaves them alone meanwhile ([`crate::ui::Ui::key_wanted`]).
 
 use macroquad::prelude::*;
 
 use super::*;
+use crate::settings::keys;
 use crate::sim::{NearKind, Nearby};
 use crate::ui::{Align, Glass, RectExt, Weight};
 
@@ -28,9 +32,12 @@ pub struct SteerUi {
     pub last: (i8, i8),
     /// Screenshot runs: zoom the camera in this much once (the follow is visible then).
     pub zoom: Option<f32>,
+    /// Screenshot runs (`SHIFTELLA_PAN`): a camera pan held by fake keys — (direction, real
+    /// seconds before it starts, seconds held).
+    pub fake_pan: Option<((i8, i8), f32, f32)>,
 }
 
-/// WASD / the arrows are hers now (else they are the camera's).
+/// The walking keys (WASD) are hers now (else they move the camera too).
 pub fn keys_are_hers(g: &GameScreen) -> bool {
     g.world.phase() == Phase::Night
         && g.world.karolina().is_some_and(|k| k.on_duty())
@@ -55,31 +62,41 @@ fn shift() -> bool {
     is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift)
 }
 
-/// The direction the keys hold now (Shift + WASD is the camera's). Needs the window.
+/// The direction the walking keys hold now (Shift + WASD is the camera's). Needs the window.
 pub fn held() -> (i8, i8) {
     if shift() {
         return (0, 0);
     }
-    let k = |a: KeyCode, b: KeyCode| is_key_down(a) || is_key_down(b);
-    let mut d = (0i8, 0i8);
-    if k(KeyCode::W, KeyCode::Up) {
-        d.1 -= 1;
-    }
-    if k(KeyCode::S, KeyCode::Down) {
-        d.1 += 1;
-    }
-    if k(KeyCode::A, KeyCode::Left) {
-        d.0 -= 1;
-    }
-    if k(KeyCode::D, KeyCode::Right) {
-        d.0 += 1;
-    }
-    d
+    keys::held(&keys::MOVE, is_key_down)
 }
 
-/// Does the camera take WASD this frame? (Not while they steer her.)
-pub fn camera_keys(g: &GameScreen, ui: &Ui) -> bool {
-    !(keys_are_hers(g) && !ui.wants_keyboard() && !g.automation) || shift()
+/// The camera's key direction this frame (x right, y down): the camera keys (the arrows)
+/// always, the walking keys too while they aren't hers (or with Shift). A key some panel or
+/// list reads itself stays theirs ([`Ui::key_wanted`]). Needs the window.
+pub fn camera_dir(g: &GameScreen, ui: &Ui) -> Vec2 {
+    let down = |k: KeyCode| is_key_down(k) && !ui.key_wanted(k);
+    let mut d = keys::held(&keys::PAN, down);
+    if !(keys_are_hers(g) && !ui.wants_keyboard() && !g.automation) || shift() {
+        let m = keys::held(&keys::MOVE, down);
+        d = ((d.0 + m.0).clamp(-1, 1), (d.1 + m.1).clamp(-1, 1));
+    }
+    vec2(d.0 as f32, d.1 as f32)
+}
+
+/// Screenshot runs: the staged camera pan's direction this frame (`None` = none staged or it
+/// is over; the camera glides out then).
+pub fn fake_pan(g: &mut GameScreen, dt: f32) -> Option<Vec2> {
+    let (d, wait, left) = g.hands.steer.fake_pan.as_mut()?;
+    if *wait > 0.0 {
+        *wait -= dt;
+        return Some(Vec2::ZERO);
+    }
+    *left -= dt;
+    if *left <= 0.0 {
+        g.hands.steer.fake_pan = None;
+        return None;
+    }
+    Some(vec2(d.0 as f32, d.1 as f32))
 }
 
 /// Sends the held direction to the sim (before the frame's ticks). `keyboard` = nothing else
@@ -128,6 +145,8 @@ pub fn camera(g: &mut GameScreen, moved: bool, dt: f32) {
     {
         return;
     }
+    // following her: a key pan's glide doesn't fight the follow
+    g.cam.stop_pan();
     let Some(k) = g.world.karolina().map(|k| k.id) else {
         return;
     };
@@ -141,6 +160,7 @@ pub fn camera(g: &mut GameScreen, moved: bool, dt: f32) {
 /// Home: the whole café, and the camera stays there until she is steered again.
 pub fn home(g: &mut GameScreen) {
     g.hands.steer.cam_free = true;
+    g.cam.stop_pan();
 }
 
 /// The follow key: the camera follows her steps / stays put.
@@ -164,7 +184,7 @@ pub fn offer(g: &GameScreen, content: &Content) -> Option<Nearby> {
 }
 
 /// E: the thing beside her. False = nothing in reach (the old "nearest chore" goes then).
-/// `keys_down` = a WASD / arrow key is still held (it waits for a fresh press).
+/// `keys_down` = a walking key is still held (it waits for a fresh press).
 pub fn interact(g: &mut GameScreen, content: &Content, keys_down: bool) -> bool {
     let Some(n) = g.world.nearby(content) else {
         return false;
@@ -466,6 +486,18 @@ impl GameScreen {
                 .and_then(|s| s.parse::<f32>().ok())
                 .unwrap_or(2.2),
         );
+        // SHIFTELLA_PAN=x,y: once she has stopped, the camera keys pan that way for
+        // SHIFTELLA_PAN_T seconds (default 0.8) — the camera leaves her where she stands
+        if let Some((x, y)) = std::env::var("SHIFTELLA_PAN").ok().and_then(|p| {
+            let (x, y) = p.split_once(',')?;
+            Some((x.trim().parse::<i8>().ok()?, y.trim().parse::<i8>().ok()?))
+        }) {
+            let held = std::env::var("SHIFTELLA_PAN_T")
+                .ok()
+                .and_then(|s| s.parse::<f32>().ok())
+                .unwrap_or(0.8);
+            self.hands.steer.fake_pan = Some(((x.clamp(-1, 1), y.clamp(-1, 1)), secs + 0.5, held));
+        }
         self.speed = 1;
     }
 }
@@ -596,5 +628,46 @@ mod tests {
         g.hands.steer.fake = Some(((0, 1), 5.0));
         input(&mut g, &c, false, 0.1);
         assert!(!g.hands.steer.cam_free);
+    }
+
+    #[test]
+    fn a_pan_while_she_walks_lets_her_go_and_the_next_walk_brings_the_camera_back() {
+        let c = content();
+        let mut g = night(&c);
+        let dt = 1.0 / 60.0;
+        // she walks: the camera follows
+        g.hands.steer.fake = Some(((1, 0), 5.0));
+        input(&mut g, &c, false, dt);
+        camera(&mut g, false, dt);
+        assert!(!g.hands.steer.cam_free);
+        // the camera keys pan while she walks on: the follow lets go
+        assert!(g.cam.pan(vec2(0.0, 1.0), dt));
+        camera(&mut g, true, dt);
+        assert!(g.hands.steer.cam_free);
+        let parked = g.cam.center;
+        input(&mut g, &c, false, dt);
+        camera(&mut g, false, dt);
+        assert_eq!(g.cam.center, parked, "the camera stays where they put it");
+        // she stops, then sets off again: the camera eases back to her, the glide dropped
+        g.hands.steer.fake = None;
+        input(&mut g, &c, false, dt);
+        g.hands.steer.fake = Some(((-1, 0), 5.0));
+        input(&mut g, &c, false, dt);
+        assert!(!g.hands.steer.cam_free);
+        camera(&mut g, false, dt);
+        assert!(!g.cam.panning());
+    }
+
+    #[test]
+    fn the_staged_pan_waits_holds_and_ends() {
+        let c = content();
+        let mut g = night(&c);
+        g.hands.steer.fake_pan = Some(((1, 0), 0.5, 0.3));
+        assert_eq!(fake_pan(&mut g, 0.4), Some(Vec2::ZERO), "still waiting");
+        assert_eq!(fake_pan(&mut g, 0.2), Some(Vec2::ZERO));
+        assert_eq!(fake_pan(&mut g, 0.1), Some(vec2(1.0, 0.0)));
+        assert_eq!(fake_pan(&mut g, 0.1), Some(vec2(1.0, 0.0)));
+        assert_eq!(fake_pan(&mut g, 0.2), None, "over");
+        assert!(g.hands.steer.fake_pan.is_none());
     }
 }

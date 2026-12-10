@@ -1,5 +1,6 @@
 # Walking as Karolina (sim::steer, screens/game/steer_ui): the prompt over the thing beside her
-# ("E · Take the order") and the follow camera toast. Short verbs: the chip is small.
+# ("E · Take the order"), the follow camera toast and the Controls rows for walking / the camera.
+# Short verbs: the chip is small.
 
 # --- E prompt -------------------------------------------------------------------------------------
 
@@ -82,3 +83,65 @@ cs Kamera jde s ní
 en Camera follows her
 uk Камера йде за нею
 ru Камера идёт за ней
+
+# --- walking and the camera in Settings → Controls (0.3.8: WASD walks, the arrows move the camera)
+
+access.group.move
+cs Chůze
+en Walk
+uk Ходьба
+ru Ходьба
+
+access.group.pan
+cs Kamera
+en Pan camera
+uk Камера
+ru Камера
+
+access.action.move_up
+cs Jít nahoru
+en Walk up
+uk Іти вгору
+ru Идти вверх
+
+access.action.move_left
+cs Jít doleva
+en Walk left
+uk Іти ліворуч
+ru Идти влево
+
+access.action.move_down
+cs Jít dolů
+en Walk down
+uk Іти вниз
+ru Идти вниз
+
+access.action.move_right
+cs Jít doprava
+en Walk right
+uk Іти праворуч
+ru Идти вправо
+
+access.action.pan_up
+cs Kamera nahoru
+en Camera up
+uk Камера вгору
+ru Камера вверх
+
+access.action.pan_left
+cs Kamera doleva
+en Camera left
+uk Камера ліворуч
+ru Камера влево
+
+access.action.pan_down
+cs Kamera dolů
+en Camera down
+uk Камера вниз
+ru Камера вниз
+
+access.action.pan_right
+cs Kamera doprava
+en Camera right
+uk Камера праворуч
+ru Камера вправо

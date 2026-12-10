@@ -16,7 +16,8 @@
 //!   equipment|guest_names|walk_home|walk_home_snow|walk_home_rain|backstep|backstep_snow|
 //!   story_marker|story_card|storm|storm_talk|auto_pause|hands_ux|walk` (`walk`: Karolina walked
 //!   up to `SHIFTELLA_WALK_TO=guest|table|sink` by the WASD keys, the camera following, the E
-//!   prompt; `SHIFTELLA_WALK_T=<s>` how long the keys are held, `SHIFTELLA_WALK_ZOOM=<k>`)
+//!   prompt; `SHIFTELLA_WALK_T=<s>` how long the keys are held, `SHIFTELLA_WALK_ZOOM=<k>`;
+//!   `SHIFTELLA_PAN=x,y` then the camera keys pan that way for `SHIFTELLA_PAN_T=<s>`, 0.8)
 //!   (`auto_pause`: the night paused
 //!   itself for `SHIFTELLA_EVENT=<id>`, default `storm`, and shows why) (`SHIFTELLA_HUX=checklist|rituals|
 //!   queue|follow|gesture|closing|closing_app`: the checklist states, the queue strip with 8 acts,
