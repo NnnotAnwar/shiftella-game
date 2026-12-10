@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NnnotAnwar/shiftella-game/releases/latest"><b>Download for macOS</b></a> ·
+  <a href="https://github.com/NnnotAnwar/shiftella-game/releases/latest"><b>Download for Windows &amp; macOS</b></a> ·
   <a href="docs/PLAYING.md">How to play</a> ·
   CZ · EN · UA · RU
 </p>
@@ -74,19 +74,20 @@ out why she never switched off the light in the window.
 |---|---|
 | ![Order card](docs/screenshots/03-order-card.png) | ![Masala chai mini-game](docs/screenshots/04-minigame-chai.png) |
 | *A passenger's order: brew it by hand or quickly* | *Masala chai — spices in the card's order, steep to colour, milk to the mark* |
-| ![Counting the float](docs/screenshots/05-ritual.png) | ![Recipe book](docs/screenshots/06-recipe-book.png) |
-| *Opening rituals by hand: count the float before the doors open* | *Grandma's recipe book, with her notes in the margins* |
+| ![Latte art](docs/screenshots/05-latte-art.png) | ![Recipe book](docs/screenshots/06-recipe-book.png) |
+| *Latte art by hand: a crescent moon for a passenger's oat flat white* | *Grandma's recipe book, with her notes in the margins* |
 | ![Morning summary](docs/screenshots/07-morning.png) | ![The Shiftella app](docs/screenshots/08-shiftella-app.png) |
 | *The morning after: the night's polaroid and what the café gave you* | *The in-game Shiftella app — the weekly rozpis* |
 | ![Crew card](docs/screenshots/09-crew-card.png) | ![Build mode](docs/screenshots/10-build.png) |
-| *A helper's card: duties, mood, what they're doing right now* | *Build mode: a reading nook and a listening corner form* |
+| *A helper's card: duties, mood, what they're doing right now* | *Build mode in the day: furniture, appliances and decor, with the price and what each piece gives* |
 | ![Snowed in](docs/screenshots/11-storm-night.png) | ![Walk home](docs/screenshots/12-walk-home.png) |
 | *The storm night: the line is closed, everyone stays till morning* | *Walking home at dawn along the snowy embankment* |
 
-![The clock waits for you at 21:59](docs/screenshots/13-doors-wait.png)
-*21:59 — the café is ready and the clock waits until you open the doors.*
+![Grandma's jukebox](docs/screenshots/13-jukebox.png)
+*Grandma's jukebox: pick tonight's record — the music really changes.*
 
 ![An Advent night in the café](docs/screenshots/14-advent-night.png)
+*December: a Christmas box marked «Vánoce — L.» turns up on the counter, and hot chocolate by hand.*
 
 ## Features
 
@@ -104,9 +105,17 @@ out why she never switched off the light in the window.
 
 ## Download & play
 
-**macOS (Apple Silicon & Intel):** download `Shiftella-macos.zip` from the
-[latest release](https://github.com/NnnotAnwar/shiftella-game/releases/latest), unzip, and open
-`Shiftella.app`. The app is not notarized yet: on first launch, right-click → **Open** → **Open**.
+Get the zips from the [latest release](https://github.com/NnnotAnwar/shiftella-game/releases/latest).
+
+**Windows 10/11 (64-bit):** download `Shiftella-windows.zip`, unzip the whole folder and run
+`Shiftella.exe` (keep it next to its `assets` folder). The exe isn't code-signed yet, so on first
+launch Windows may say «Windows protected your PC»: click **More info → Run anyway**. Every
+Windows build is scanned with Microsoft Defender before release.
+
+**macOS 12+ (Apple Silicon):** download `Shiftella-macos.zip`, unzip, and open `Shiftella.app`.
+The app is not notarized yet: on first launch, right-click → **Open** → **Open**.
+
+A Steam release is being prepared (store page kit in [`store/steam/`](store/steam/)).
 
 How to play, all controls and tips: **[docs/PLAYING.md](docs/PLAYING.md)**.
 
@@ -120,6 +129,10 @@ cargo test                   # content, i18n, simulation, saves, the game flow (
 cargo clippy --all-targets
 scripts/package-macos.sh     # dist/Shiftella.app + dist/Shiftella-macos.zip
 ```
+
+The Windows exe is built and tested by GitHub Actions (`.github/workflows/windows.yml`: tests,
+icon/version resources, a Defender scan); `scripts/package-windows.sh <exe>` turns the downloaded
+artifact into `dist/Shiftella-windows.zip`.
 
 **Most audio is not in this repository.** The music and most sound effects were generated with
 [ElevenLabs](https://elevenlabs.io), whose licence allows them in the game but not redistributed on
