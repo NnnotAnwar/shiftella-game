@@ -574,9 +574,15 @@ impl MainMenu {
             }
             let on = self.lang_sel == i;
             let hk = ui.ease_value(id.with("on"), if on { 1.0 } else { 0.0 }, 0.07);
+            // The card's opaque region is its resting rect (= its hit rect), not the lifted
+            // one it is drawn at: `Ui` only lets a widget through a region of the same rect,
+            // so a region 4 pt higher blocked the highlighted card's own hover and click —
+            // and hovering highlights a card, so no card could be clicked.
+            ui.region(r);
             let r = r.translate(vec2(0.0, -hk * 4.0));
             // raised, opaque glass: the lit sign behind must not show through the text
-            ui.glass(
+            crate::ui::draw_glass(
+                &ui.theme,
                 r,
                 &Glass::card()
                     .solid()

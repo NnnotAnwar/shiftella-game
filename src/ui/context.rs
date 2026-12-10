@@ -288,6 +288,18 @@ impl Ui {
         self.pressed = is_mouse_button_pressed(MouseButton::Left);
         self.released = is_mouse_button_released(MouseButton::Left);
         self.rpressed = is_mouse_button_pressed(MouseButton::Right);
+        // screenshots: `SHIFTELLA_CLICK=n` presses the left button on UI frame n and releases
+        // it on frame n + 1 (at the `SHIFTELLA_HOVER` point): a real click through the widgets
+        static CLICK: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        if let Some(n) =
+            *CLICK.get_or_init(|| std::env::var("SHIFTELLA_CLICK").ok()?.trim().parse().ok())
+        {
+            if self.frame == n {
+                (self.down, self.pressed) = (true, true);
+            } else if self.frame == n + 1 {
+                (self.down, self.released) = (false, true);
+            }
+        }
         let (wx, wy) = mouse_wheel();
         self.wheel = vec2(wx, wy);
         self.chars.clear();
@@ -801,6 +813,25 @@ mod tests {
         ));
         // without a clip nothing changes
         assert_eq!(clipped(card, None), card);
+    }
+
+    /// The first-launch language cards: each is hit-tested at its resting rect, then drawn
+    /// lifted (4 pt) once highlighted. Its opaque region must be the resting rect — a
+    /// region at the lifted rect blocked the highlighted card's own hover and click.
+    #[test]
+    fn a_lifted_card_does_not_block_its_own_clicks() {
+        let card = Rect::new(251.0, 336.0, 184.0, 128.0);
+        let lifted = card.translate(vec2(0.0, -4.0));
+        let p = card.center();
+        // the card is interacted with on layer 1; its glass registers layer 2
+        assert!(
+            blocked_by(&[(lifted, 2)], 1, p, card, None),
+            "the old bug: a region at the drawn (lifted) rect"
+        );
+        assert!(!blocked_by(&[(card, 2)], 1, p, card, None));
+        // the next card's region still blocks nothing outside it
+        let next = card.translate(vec2(198.0, 0.0));
+        assert!(!blocked_by(&[(card, 2), (next, 3)], 1, p, card, None));
     }
 
     #[test]
