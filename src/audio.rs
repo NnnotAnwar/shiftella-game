@@ -986,9 +986,15 @@ impl Audio {
                 } else {
                     set_sound_volume(s, g);
                 }
-            } else if self.playing[i] && (self.mix.level[i] <= 0.0 || self.mix.muted) {
-                stop_sound(s);
-                self.playing[i] = false;
+            } else if self.playing[i] {
+                match quiet_track(self.mix.level[i], self.mix.muted) {
+                    QuietTrack::Stop => {
+                        stop_sound(s);
+                        self.playing[i] = false;
+                    }
+                    // the music slider at zero mid-night: silent now, not at the next track
+                    QuietTrack::Silence => set_sound_volume(s, 0.0),
+                }
             }
         }
         for i in 0..2 {
@@ -1035,9 +1041,51 @@ impl Audio {
     }
 }
 
+/// A playing music track whose gain dropped to (near) zero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum QuietTrack {
+    /// Faded out, or everything muted: stop it.
+    Stop,
+    /// Still the house track, only the music volume is at zero: keep it running, silent
+    /// (it comes back where it is when the slider goes up again).
+    Silence,
+}
+
+fn quiet_track(level: f32, muted: bool) -> QuietTrack {
+    if level <= 0.0 || muted {
+        QuietTrack::Stop
+    } else {
+        QuietTrack::Silence
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Turning the music off in the settings mid-night silences the playing track at once
+    /// (it used to keep its old volume until the next track, i.e. the end of the night).
+    #[test]
+    fn music_off_in_the_settings_silences_the_playing_track_now() {
+        let mut m = Mix {
+            target: Some(Track::Calm),
+            ..Default::default()
+        };
+        for _ in 0..200 {
+            m.step(0.05, false);
+        }
+        assert!(m.music_gain(Track::Calm) > 0.001);
+        m.music_volume = 0.0;
+        m.step(0.05, false);
+        let g = m.music_gain(Track::Calm);
+        assert!(g <= 0.001);
+        assert_eq!(
+            quiet_track(m.level[Track::Calm.index()], m.muted),
+            QuietTrack::Silence
+        );
+        assert_eq!(quiet_track(0.0, false), QuietTrack::Stop);
+        assert_eq!(quiet_track(1.0, true), QuietTrack::Stop);
+    }
 
     fn one_hot(t: Track) -> [f32; TRACKS] {
         let mut l = [0.0; TRACKS];
