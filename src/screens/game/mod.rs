@@ -1591,10 +1591,12 @@ impl GameScreen {
             if let CutsceneStatus::Finished { id, choices } = self.player.update(ui, &loc, dt) {
                 finished = Some((id, choices.iter().map(|c| c.index).collect::<Vec<_>>()));
             }
-            for a in self.player.drain_audio_requests() {
-                cx.audio.request(&a);
-            }
             let _ = self.player.drain_effects();
+        }
+        // (also after a scene finished at once, `finish_cutscene_now`: its loops let go now,
+        // not when the next scene starts)
+        for a in self.player.drain_audio_requests() {
+            cx.audio.request(&a);
         }
         if let Some((id, choices)) = finished {
             self.cutscene_finished(content, id, choices);

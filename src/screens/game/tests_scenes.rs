@@ -572,3 +572,349 @@ fn the_window_lamp_has_its_name_in_every_language() {
         );
     }
 }
+
+/// Plays scene `id` over a new story's café (story `vars` / `flags` set) to its end with
+/// `picks`, and returns every sound it asked for.
+fn scene_audio(
+    c: &Rc<Content>,
+    loc: &Locale,
+    id: &str,
+    vars: &[(&str, &str)],
+    flags: &[&str],
+    picks: &[usize],
+) -> Vec<crate::cutscene::AudioRequest> {
+    let mut g = GameScreen::new_story(c, "cozy", true);
+    for (k, v) in vars {
+        g.world.debug_set_var(k, v);
+    }
+    for f in flags {
+        g.world.debug_set_flag(f);
+    }
+    if g.world.signed_franchise() {
+        if id == "franchise_moves_in" || flags.contains(&"signed_last_morning") {
+            g.world.debug_signed_tonight();
+        } else {
+            g.world.debug_franchise_moved_in(c);
+        }
+    }
+    g.stage_cutscene_at(c, loc, id, 0.0);
+    let mut out = g.player.drain_audio_requests();
+    let mut guard = 0;
+    while g.player.is_playing() && guard < 6000 {
+        g.player.fast_forward_with(loc, 0.25, picks);
+        out.extend(g.player.drain_audio_requests());
+        guard += 1;
+    }
+    assert!(!g.player.is_playing(), "{id} finishes");
+    out
+}
+
+fn music_asked(reqs: &[crate::cutscene::AudioRequest]) -> Vec<Option<String>> {
+    reqs.iter()
+        .filter_map(|r| match r {
+            crate::cutscene::AudioRequest::Music { track } => Some(track.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn sounds_asked(reqs: &[crate::cutscene::AudioRequest]) -> Vec<String> {
+    reqs.iter()
+        .filter_map(|r| match r {
+            crate::cutscene::AudioRequest::Sfx { id, volume } if *volume > 0.0 => Some(id.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The story's music and sounds (2026-12-10): the endings play their own themes to the end
+/// (the train, the platform and the train's interior under the epilogues), the stranger at
+/// 3:33 his cue and the train that stops for him, Šindelář his cold synth (the installers'
+/// van, ladder, screwdriver and the sign switching on), the storm and the power cut theirs;
+/// a scene's held loops let go when it ends. Every id is one the mixer knows.
+#[test]
+fn story_scenes_play_their_music_and_sounds() {
+    use crate::audio::{AmbLoop, Sfx, Track};
+    use crate::cutscene::AudioRequest;
+    let c = content();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let i = load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let good: &[&str] = &[
+        "arc.mirek.good",
+        "arc.hana.good",
+        "arc.vera.good",
+        "arc.filip.good",
+    ];
+    // (scene, vars, flags, picks, its music, sounds it must ask for, sounds it must not)
+    type Case = (
+        &'static str,
+        &'static [(&'static str, &'static str)],
+        &'static [&'static str],
+        &'static [usize],
+        &'static str,
+        &'static [&'static str],
+        &'static [&'static str],
+    );
+    let train_stops: &[&str] = &[
+        "sfx_station_gong",
+        "sfx_train_arrive",
+        "sfx_train_doors",
+        "sfx_train_depart",
+    ];
+    let cases: Vec<Case> = vec![
+        (
+            "ending_light",
+            &[("letter", "delivered")],
+            &[],
+            &[],
+            "mus_ending_light",
+            &["amb_platform_evening", "sfx_train_depart"],
+            &["amb_train_interior"],
+        ),
+        (
+            "ending_light",
+            &[("letter", "burned")],
+            &[],
+            &[],
+            "mus_ending_light",
+            &["amb_platform_evening", "sfx_train_depart"],
+            &[],
+        ),
+        (
+            "ending_last_train",
+            &[("offer", "rejected"), ("letter", "burned")],
+            &[],
+            &[],
+            "mus_ending_last_train",
+            &[
+                "sfx_station_gong",
+                "sfx_train_arrive",
+                "sfx_train_doors",
+                "sfx_train_depart",
+                "amb_train_interior",
+            ],
+            &["sfx_drill", "amb_platform_evening"],
+        ),
+        (
+            "ending_last_train",
+            &[("offer", "accepted"), ("letter", "bench")],
+            &["signed_last_morning"],
+            &[],
+            "mus_ending_last_train",
+            &["amb_train_interior", "sfx_drill"],
+            &[],
+        ),
+        (
+            "last_333",
+            &[("letter", "with_player")],
+            &[],
+            &[1],
+            "mus_stranger_333",
+            train_stops,
+            &[],
+        ),
+        (
+            "last_333",
+            &[("letter", "with_player")],
+            &[],
+            &[0],
+            "mus_stranger_333",
+            train_stops,
+            &[],
+        ),
+        (
+            "last_333_sold",
+            &[("offer", "accepted"), ("letter", "bench")],
+            &[],
+            &[],
+            "mus_stranger_333",
+            &[],
+            &[],
+        ),
+        (
+            "guest333_first",
+            &[],
+            &[],
+            &[],
+            "mus_stranger_333",
+            &[],
+            &[],
+        ),
+        (
+            "guest333_question",
+            &[],
+            &[],
+            &[],
+            "mus_stranger_333",
+            &[],
+            &[],
+        ),
+        (
+            "answer",
+            &[("letter", "delivered")],
+            &[],
+            &[],
+            "mus_night_calm_loop",
+            train_stops,
+            &[],
+        ),
+        (
+            "franchise_visit",
+            &[],
+            &[],
+            &[],
+            "mus_franchise_nonstop",
+            &[],
+            &[],
+        ),
+        (
+            "franchise_decision",
+            &[("offer", "pending")],
+            &[],
+            &[1],
+            "mus_franchise_nonstop",
+            &[],
+            &[],
+        ),
+        (
+            "franchise_last",
+            &[("offer", "pending"), ("letter", "hidden")],
+            &[],
+            &[1],
+            "mus_franchise_nonstop",
+            &[],
+            &[],
+        ),
+        (
+            "franchise_moves_in",
+            &[("offer", "accepted")],
+            &[],
+            &[],
+            "mus_franchise_nonstop",
+            &["sfx_van_arrive", "sfx_ladder", "sfx_drill", "sfx_neon_on"],
+            &[],
+        ),
+        (
+            "act4_storm",
+            &[],
+            &[],
+            &[],
+            "mus_storm_night",
+            &["sfx_power_outage"],
+            &[],
+        ),
+        (
+            "sindelar_storm",
+            &[("offer", "pending")],
+            &[],
+            &[],
+            "mus_storm_night",
+            &[],
+            &[],
+        ),
+        (
+            "lamp_battery",
+            &[],
+            &[],
+            &[],
+            "mus_storm_night",
+            &["sfx_battery_click"],
+            &[],
+        ),
+    ];
+    for (id, vars, flags, picks, music, want, never) in cases {
+        let flags: Vec<&str> = if id.starts_with("ending_light") {
+            good.iter().chain(flags.iter()).copied().collect()
+        } else {
+            flags.to_vec()
+        };
+        let reqs = scene_audio(&c, &loc, id, vars, &flags, picks);
+        let what = format!("{id} {vars:?} {flags:?} {picks:?}");
+        // the scene's music is the last it asks for (the café's comes back after it)
+        let tracks = music_asked(&reqs);
+        assert!(
+            tracks.contains(&Some(music.to_string())),
+            "{what}: no {music} in {tracks:?}"
+        );
+        if id.starts_with("ending_") {
+            assert_eq!(
+                tracks.last(),
+                Some(&Some(music.to_string())),
+                "{what}: the theme plays to the end"
+            );
+        }
+        let sounds = sounds_asked(&reqs);
+        for s in want {
+            assert!(
+                sounds.iter().any(|x| x == s),
+                "{what}: no {s} in {sounds:?}"
+            );
+        }
+        for s in never {
+            assert!(!sounds.iter().any(|x| x == s), "{what}: {s} in {sounds:?}");
+        }
+        // every id is one the mixer knows; every loop it held is let go at the end
+        for r in &reqs {
+            match r {
+                AudioRequest::Music { track: Some(t) } => {
+                    assert!(Track::from_id(t).is_some(), "{what}: music {t}")
+                }
+                AudioRequest::Sfx { id: s, .. } => assert!(
+                    s == "amb_rain_window_loop"
+                        || Sfx::from_id(s).is_some()
+                        || AmbLoop::from_id(s).is_some(),
+                    "{what}: sound {s}"
+                ),
+                _ => {}
+            }
+        }
+        if sounds.iter().any(|s| AmbLoop::from_id(s).is_some()) {
+            assert_eq!(reqs.last(), Some(&AudioRequest::ReleaseLoops), "{what}");
+        }
+    }
+}
+
+/// Skipping a scene (hold Esc) keeps its music (the last it asks for) but plays none of the
+/// one-shots it skips over, and still lets its loops go.
+#[test]
+fn a_skipped_ending_keeps_its_theme_and_lets_its_loops_go() {
+    use crate::cutscene::{AudioRequest, StepInput};
+    let c = content();
+    let root = env!("CARGO_MANIFEST_DIR");
+    let i = load_i18n(&format!("{root}/assets/i18n")).expect("i18n");
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.world.debug_set_var("offer", "rejected");
+    g.world.debug_set_var("letter", "burned");
+    // play into the train-window epilogue (its interior loop held), then skip the rest
+    g.stage_cutscene_at(&c, &loc, "ending_last_train", 0.0);
+    let mut guard = 0;
+    while g.player.exterior().is_none() && guard < 6000 {
+        g.player.fast_forward_with(&loc, 0.25, &[]);
+        guard += 1;
+    }
+    assert!(g.player.exterior().is_some(), "in the epilogue");
+    let before = g.player.drain_audio_requests();
+    assert!(before.contains(&AudioRequest::Sfx {
+        id: "amb_train_interior".into(),
+        volume: 0.9
+    }));
+    g.player.step(
+        &loc,
+        0.1,
+        StepInput {
+            skip: true,
+            ..Default::default()
+        },
+    );
+    assert!(!g.player.is_playing());
+    let after = g.player.drain_audio_requests();
+    assert!(
+        !after
+            .iter()
+            .any(|r| matches!(r, AudioRequest::Sfx { volume, .. } if *volume > 0.0)),
+        "no one-shot on skip: {after:?}"
+    );
+    assert_eq!(after.last(), Some(&AudioRequest::ReleaseLoops));
+}

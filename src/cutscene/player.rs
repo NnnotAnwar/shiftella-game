@@ -29,6 +29,8 @@ pub enum AudioRequest {
     Music { track: Option<String> },
     /// One-shot or ambience (`amb_*` ids loop). Ids from `content::SFX_IDS`.
     Sfx { id: String, volume: f32 },
+    /// The scene is over: every ambience loop it held fades out.
+    ReleaseLoops,
 }
 
 /// One answered choice.
@@ -181,6 +183,8 @@ pub struct CutscenePlayer {
     local_vars: HashMap<String, String>,
     host_check: Option<ConditionCheck>,
     audio: Vec<AudioRequest>,
+    /// The scene held an ambience loop (`Sfx` with an `amb_` id): let go when it ends.
+    holds_loops: bool,
     effects: Vec<Effect>,
     pub actors: Vec<Actor>,
     hand_light: HashSet<String>,
@@ -323,6 +327,7 @@ impl CutscenePlayer {
             local_vars: HashMap::new(),
             host_check: None,
             audio: Vec::new(),
+            holds_loops: false,
             effects: Vec::new(),
             actors: Vec::new(),
             hand_light: HashSet::new(),
@@ -575,6 +580,7 @@ impl CutscenePlayer {
 
     /// Starts (or restarts) a scene. The stage is reset: lights on, no actors.
     pub fn start(&mut self, def: &CutsceneDef) {
+        self.release_loops();
         self.id = def.id.clone();
         self.skippable = def.skippable;
         self.queue = staging::expand(&def.id, &def.steps, true).into();
@@ -937,12 +943,31 @@ impl CutscenePlayer {
     }
 
     fn finish(&mut self) {
+        self.release_loops();
         self.playing = false;
         self.bars_target = 0.0;
         self.letter = None;
         self.active = None;
         for a in &mut self.actors {
             a.hand_light = false;
+        }
+    }
+
+    /// A sound request (an `amb_` id held by the scene until it ends).
+    fn sound(&mut self, id: &str, volume: f32) {
+        if id.starts_with("amb_") && volume > 0.0 {
+            self.holds_loops = true;
+        }
+        self.audio.push(AudioRequest::Sfx {
+            id: id.to_string(),
+            volume,
+        });
+    }
+
+    /// The loops this scene held fade out (it ended, or another one starts).
+    fn release_loops(&mut self) {
+        if std::mem::take(&mut self.holds_loops) {
+            self.audio.push(AudioRequest::ReleaseLoops);
         }
     }
 
@@ -1446,7 +1471,7 @@ impl CutscenePlayer {
                 }
             }
             CutsceneStep::Music { track } => self.audio.push(AudioRequest::Music { track }),
-            CutsceneStep::Sfx { id } => self.audio.push(AudioRequest::Sfx { id, volume: 1.0 }),
+            CutsceneStep::Sfx { id, volume } => self.sound(&id, volume),
             CutsceneStep::TrainPass => {
                 self.train = Some(TrainAnim {
                     phase: TrainPhase::Pass,
@@ -1517,16 +1542,16 @@ impl CutscenePlayer {
                     t: 0.0,
                     p: 0.0,
                 });
-                self.audio.push(AudioRequest::Sfx {
-                    id: "amb_train_pass_far".into(),
-                    volume: 0.8,
-                });
+                // a regional train braking to a stop (it used to be the far pass)
+                self.sound("sfx_train_arrive", 1.0);
                 self.active = Some(Active::Train);
             }
             Stage::TrainDepart => {
                 if let Some(tr) = &mut self.train {
                     tr.phase = TrainPhase::Departing;
                     tr.t = 0.0;
+                    // the doors' beeps, then it pulls away
+                    self.sound("sfx_train_depart", 1.0);
                 }
             }
             Stage::Appear {
@@ -1611,6 +1636,8 @@ impl CutscenePlayer {
                 }
             }
             Stage::Board { actor, from } => {
+                // the doors slide open for them
+                self.sound("sfx_train_doors", 0.9);
                 let suitcase = actor == "player";
                 let door = staging::TRAIN_DOOR;
                 let a = self.spawn(&actor, from);
@@ -1737,6 +1764,7 @@ impl CutscenePlayer {
                     Stage::Phone { .. }
                     | Stage::Pause(_)
                     | Stage::TrainArrive
+                    | Stage::TrainDepart
                     | Stage::BackToLive { .. }
                     | Stage::TrainGone
                     | Stage::OnPlatform { .. },
@@ -2087,6 +2115,7 @@ mod tests {
                 CutsceneStep::Wait { seconds: 1.0 },
                 CutsceneStep::Sfx {
                     id: "sfx_door_bell".into(),
+                    volume: 1.0,
                 },
                 CutsceneStep::Camera {
                     focus: Focus::Overview,

@@ -36,6 +36,13 @@ pub const MUSIC_TRACKS: &[&str] = &[
     "jukebox_folk_lullaby",
     "jukebox_synth_2039",
     "jukebox_cafe_waltz",
+    // the story's cues (second batch, 2026-12-10)
+    "mus_ending_light",
+    "mus_ending_last_train",
+    "mus_storm_night",
+    "mus_stranger_333",
+    "mus_franchise_nonstop",
+    "mus_dawn_walk",
 ];
 
 /// Sound ids usable in cutscenes (files in `assets/audio/sfx/` — the generated pack, not in
@@ -87,6 +94,22 @@ pub const SFX_IDS: &[&str] = &[
     "amb_storm",
     "amb_cat_purr",
     "amb_wet_steps",
+    // generated, second batch (2026-12-10; not in the repository)
+    "sfx_train_arrive",
+    "sfx_train_depart",
+    "sfx_train_doors",
+    "sfx_station_gong",
+    "sfx_van_arrive",
+    "sfx_drill",
+    "sfx_ladder",
+    "sfx_neon_on",
+    "sfx_battery_click",
+    "sfx_pour",
+    "sfx_tea_pour",
+    "sfx_mg_success",
+    "ui_star",
+    "amb_train_interior",
+    "amb_platform_evening",
 ];
 
 /// Everything in `assets/data`.

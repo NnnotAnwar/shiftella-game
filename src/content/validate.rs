@@ -777,8 +777,13 @@ pub(super) fn validate(c: &Content, i18n: &I18n) -> Vec<String> {
             CutsceneStep::Music { track: Some(t) } if !MUSIC_TRACKS.contains(&t.as_str()) => {
                 out.push(format!("{ctx}: unknown music `{t}`"))
             }
-            CutsceneStep::Sfx { id } if !SFX_IDS.contains(&id.as_str()) => {
-                out.push(format!("{ctx}: unknown sfx `{id}`"))
+            CutsceneStep::Sfx { id, volume } => {
+                if !SFX_IDS.contains(&id.as_str()) {
+                    out.push(format!("{ctx}: unknown sfx `{id}`"));
+                }
+                if !(0.0..=1.0).contains(volume) {
+                    out.push(format!("{ctx}: sfx `{id}` volume {volume} not in 0..1"));
+                }
             }
             CutsceneStep::ShowNote { note_id } => {
                 ix.check(Ref::Note(note_id), i18n, &ctx, &mut out)

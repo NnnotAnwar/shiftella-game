@@ -1,5 +1,8 @@
-//! Stage directions: purely visual beats woven around the data-driven steps of a few
-//! cutscenes (the content only says *what* happens; this says how it looks). Today only
+//! Stage directions: visual beats woven around the data-driven steps of a few cutscenes,
+//! and the sounds tied to them (the content only says *what* happens; this says how it looks
+//! and sounds: a staged train brakes, opens its doors and pulls away — `CutscenePlayer` plays
+//! those with the train's stages — the installers' ladder and screwdriver, NONSTOP 24
+//! switching on, the evening platform and the train's interior under the epilogues). Today only
 //! the opening is staged: the train stops at Praha-Holešovice, you step out with a suitcase, walk to the
 //! dark café, grandma's letter is written on a paper card, you go in with a warm light,
 //! switch the lamps on one by one, and Shiftella greets you on the phone.
@@ -195,6 +198,14 @@ fn plain(steps: &[CutsceneStep]) -> Vec<Op> {
     steps.iter().cloned().map(Op::Step).collect()
 }
 
+/// A sound step (`content::SFX_IDS`; an `amb_` loop is held until the scene ends).
+fn sfx(id: &str, volume: f32) -> Op {
+    Op::Step(CutsceneStep::Sfx {
+        id: id.into(),
+        volume,
+    })
+}
+
 fn camera(focus: Focus, zoom: f32) -> Op {
     Op::Step(CutsceneStep::Camera { focus, zoom })
 }
@@ -270,7 +281,7 @@ fn storm(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
             }));
         }
         out.push(Op::Step(step.clone()));
-        if matches!(step, CutsceneStep::Sfx { id } if id == "sfx_power_outage") {
+        if matches!(step, CutsceneStep::Sfx { id, .. } if id == "sfx_power_outage") {
             out.push(Op::Stage(Stage::CityDark { on: true }));
             out.push(Op::Stage(Stage::LightsOutButWindow { seconds: 2.4 }));
             out.push(Op::Stage(Stage::Pause(0.5)));
@@ -295,6 +306,8 @@ fn last_333(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
             }
             Op::Step(s) if top && is_text(s, "scene.last_333.01") => {
                 out.push(op);
+                // the doors open and he steps out
+                out.push(sfx("sfx_train_doors", 0.9));
                 out.push(Op::Stage(Stage::OnPlatform {
                     actor: guest(),
                     at: TRAIN_DOOR,
@@ -304,9 +317,7 @@ fn last_333(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                     actor: guest(),
                     to: PLATFORM_END,
                 }));
-                out.push(Op::Step(CutsceneStep::Sfx {
-                    id: "sfx_door_bell".into(),
-                }));
+                out.push(sfx("sfx_door_bell", 1.0));
                 continue;
             }
             // he stays till morning: the train leaves empty
@@ -372,7 +383,10 @@ fn ending_light(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
             out.push(Op::Stage(Stage::Exterior {
                 kind: Some(ExteriorKind::Platform),
             }));
+            // the evening platform under the epilogue; the train pulls away in front of it
+            out.push(sfx("amb_platform_evening", 0.85));
             out.push(Op::Stage(Stage::ExteriorTrain));
+            out.push(sfx("sfx_train_depart", 0.8));
             out.push(Op::Step(CutsceneStep::Fade {
                 to_black: false,
                 seconds: 2.2,
@@ -411,6 +425,8 @@ fn ending_last_train(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                 out.push(Op::Stage(Stage::Exterior {
                     kind: Some(ExteriorKind::TrainWindow),
                 }));
+                // inside the moving train: the wheels' clack under the epilogue
+                out.push(sfx("amb_train_interior", 0.9));
                 out.push(pan(view::SIGN, 5.0));
                 out.push(op);
                 after_17 = true;
@@ -455,7 +471,10 @@ fn franchise_moves_in(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                     suitcase: false,
                 }));
             }
+            // a ladder against the wall, the screwdriver at the old sign's bracket
+            out.push(sfx("sfx_ladder", 0.8));
             out.push(Op::Stage(Stage::Pause(0.5)));
+            out.push(sfx("sfx_drill", 0.8));
         }
         if top && matches!(step, CutsceneStep::Letterbox { on: false }) {
             for (i, id) in installers.iter().enumerate() {
@@ -483,6 +502,8 @@ fn franchise_moves_in(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         if is_text(step, "scene.franchise_moves_in.05") {
             out.push(Op::Stage(Stage::Pause(0.4)));
             out.push(Op::Stage(Stage::Sold { on: true }));
+            // NONSTOP 24 lights: a click and a buzz
+            out.push(sfx("sfx_neon_on", 1.0));
             out.push(Op::Stage(Stage::Pause(0.6)));
         }
     }
@@ -516,9 +537,7 @@ fn lori_platform(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                 actor: lori(),
                 to_tile: crate::content::Place::Tile(SINGER_OFF.0, SINGER_OFF.1),
             }));
-            out.push(Op::Step(CutsceneStep::Sfx {
-                id: "sfx_door_bell".into(),
-            }));
+            out.push(sfx("sfx_door_bell", 1.0));
         }
         out.push(Op::Step(step.clone()));
     }
@@ -543,7 +562,7 @@ fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
                 to: vec2(6.4, -2.15) * TILE,
             }));
         }
-        if matches!(step, CutsceneStep::Sfx { id } if id == "sfx_door_bell") {
+        if matches!(step, CutsceneStep::Sfx { id, .. } if id == "sfx_door_bell") {
             out.push(Op::Stage(Stage::Hide { actor: player() }));
             out.push(Op::Stage(Stage::HandLight {
                 actor: player(),
@@ -562,6 +581,7 @@ fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         if matches!(step, CutsceneStep::TrainPass) && !train_done {
             train_done = true;
             out.push(Op::Stage(Stage::TrainArrive));
+            out.push(sfx("sfx_train_doors", 0.9));
             out.push(Op::Stage(Stage::Pause(0.5)));
             out.push(Op::Stage(Stage::Appear {
                 actor: player(),

@@ -448,8 +448,13 @@ pub enum CutsceneStep {
     Music {
         track: Option<String>,
     },
+    /// A sound by id (`content::SFX_IDS`) at `volume` (0..1, default 1). An `amb_` id is a
+    /// loop: the scene holds it at `volume` until it asks again (`0` lets it fade out) or
+    /// ends (the player lets every loop it held go).
     Sfx {
         id: String,
+        #[serde(default = "full_volume")]
+        volume: f32,
     },
     /// A train passes the windows (light sweep + `amb_train_pass_far`).
     TrainPass,
@@ -502,6 +507,10 @@ pub struct CutsceneDef {
 
 fn yes() -> bool {
     true
+}
+
+fn full_volume() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Deserialize)]

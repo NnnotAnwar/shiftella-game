@@ -112,7 +112,7 @@
             skippable: false,
             steps: [
                 Letterbox(on: true),
-                Music(track: None),
+                Music(track: Some("mus_stranger_333")),
                 Camera(focus: Spot("window_table"), zoom: 1.6),
                 Narration(text_key: "scene.guest333_first.01"),
                 Narration(text_key: "scene.guest333_first.02"),
@@ -302,7 +302,7 @@
             skippable: false,
             steps: [
                 Letterbox(on: true),
-                Music(track: None),
+                Music(track: Some("mus_stranger_333")),
                 Camera(focus: Actor("guest_333"), zoom: 1.7),
                 Narration(text_key: "scene.guest333_question.01"),
                 Line(speaker: "guest_333", expression: Thinking, text_key: "scene.guest333_question.02"),
@@ -334,6 +334,7 @@
                 Letterbox(on: true),
                 Camera(focus: Spot("entrance"), zoom: 1.3),
                 Narration(text_key: "scene.franchise_visit.01"),
+                Music(track: Some("mus_franchise_nonstop")),
                 ActorEnter(actor: "sindelar", to_tile: Spot("center")),
                 Line(speaker: "sindelar", expression: Smile, text_key: "scene.franchise_visit.02"),
                 // K3: he knows her from the Brno hub; the offer becomes "come back"
@@ -445,6 +446,7 @@
             skippable: false,
             steps: [
                 Letterbox(on: true),
+                Music(track: Some("mus_franchise_nonstop")),
                 ActorEnter(actor: "sindelar", to_tile: Spot("center")),
                 Camera(focus: Actor("sindelar"), zoom: 1.4),
                 Line(speaker: "sindelar", expression: Smile, text_key: "scene.franchise_decision.01"),
@@ -470,7 +472,10 @@
             skippable: true,
             steps: [
                 Letterbox(on: true),
+                Music(track: Some("mus_franchise_nonstop")),
                 Camera(focus: Spot("facade"), zoom: 2.0),
+                // the installers' van pulls up (staging: their ladder, the screwdriver, the sign)
+                Sfx(id: "sfx_van_arrive"),
                 Narration(text_key: "scene.franchise_moves_in.01"),
                 Sfx(id: "sfx_door_bell"),
                 ActorEnter(actor: "sindelar", to_tile: Spot("window_spot")),
@@ -498,7 +503,10 @@
             skippable: true,
             steps: [
                 Letterbox(on: true),
+                Music(track: Some("mus_storm_night")),
                 Camera(focus: Spot("window_lamp"), zoom: 1.8),
+                // the battery under the sill takes over: a relay, a faint hum
+                Sfx(id: "sfx_battery_click"),
                 Narration(text_key: "scene.lamp_battery.01"),
                 If(conditions: [RegularPresent("vera")], then: [Camera(focus: Actor("vera"), zoom: 1.6), Line(speaker: "vera", expression: Neutral, text_key: "scene.lamp_battery.02"), Line(speaker: "vera", expression: Smile, text_key: "scene.lamp_battery.03")], otherwise: [If(conditions: [RegularPresent("mirek")], then: [Camera(focus: Actor("mirek"), zoom: 1.6), Line(speaker: "mirek", expression: Thinking, text_key: "scene.lamp_battery.04")], otherwise: [Line(speaker: "player", expression: Thinking, text_key: "scene.lamp_battery.05")])]),
                 Letterbox(on: false),
@@ -547,6 +555,8 @@
                 Letterbox(on: true),
                 Camera(focus: Spot("facade"), zoom: 2.0),
                 Narration(text_key: "scene.act4_storm.01"),
+                // the café's music goes with the power; the storm night's comes in by candlelight
+                Music(track: Some("mus_storm_night")),
                 Sfx(id: "sfx_power_outage"),
                 Narration(text_key: "scene.act4_storm.02"),
                 // after the sale the lamp is on Šindelář's windowsill: the promo screen dies too
@@ -589,6 +599,7 @@
             skippable: true,
             steps: [
                 Letterbox(on: true),
+                Music(track: Some("mus_storm_night")),
                 Camera(focus: Spot("entrance"), zoom: 1.3),
                 Narration(text_key: "scene.sindelar_storm.01"),
                 Sfx(id: "sfx_door_bell"),
@@ -663,6 +674,7 @@
             steps: [
                 Letterbox(on: true),
                 Camera(focus: Spot("entrance"), zoom: 1.3),
+                Music(track: Some("mus_franchise_nonstop")),
                 ActorEnter(actor: "sindelar", to_tile: Spot("center")),
                 Camera(focus: Actor("sindelar"), zoom: 1.4),
                 Line(speaker: "sindelar", expression: Neutral, text_key: "scene.franchise_again.01"),
@@ -713,8 +725,10 @@
             skippable: false,
             steps: [
                 Letterbox(on: true),
-                Music(track: None),
+                Music(track: Some("mus_stranger_333")),
                 Camera(focus: Spot("platform"), zoom: 1.3),
+                // the station's chime: at 3:33 a train stops (staging: it brakes, the doors open)
+                Sfx(id: "sfx_station_gong"),
                 TrainPass,
                 Narration(text_key: "scene.last_333.01"),
                 ActorEnter(actor: "guest_333", to_tile: Spot("window_chair")),
@@ -745,7 +759,7 @@
             skippable: true,
             steps: [
                 Letterbox(on: true),
-                Music(track: None),
+                Music(track: Some("mus_stranger_333")),
                 Camera(focus: Spot("facade"), zoom: 2.0),
                 Narration(text_key: "scene.last_333_sold.01"),
                 Camera(focus: Spot("platform"), zoom: 1.4),
@@ -772,6 +786,7 @@
                 ActorMove(actor: "player", to_tile: Spot("bar")),
                 Camera(focus: Spot("entrance"), zoom: 1.3),
                 Narration(text_key: "scene.franchise_last.01"),
+                Music(track: Some("mus_franchise_nonstop")),
                 ActorEnter(actor: "sindelar", to_tile: Spot("bar_front")),
                 Camera(focus: Actor("sindelar"), zoom: 1.4),
                 Line(speaker: "sindelar", expression: Neutral, text_key: "scene.franchise_last.02"),
@@ -808,6 +823,8 @@
                 Line(speaker: "landlord", expression: Smile, text_key: "scene.ending_light.04"),
                 Line(speaker: "landlord", expression: Smile, text_key: "scene.ending_light.20"),
                 ActorExit(actor: "landlord", to_tile: Spot("door")),
+                // the regulars gather: the ending's own theme to the end (and on in the credits)
+                Music(track: Some("mus_ending_light")),
                 Camera(focus: Overview, zoom: 1.0),
                 If(conditions: [Flag("arc.mirek.good")], then: [ActorEnter(actor: "mirek", to_tile: Spot("bar_front")), Camera(focus: Actor("mirek"), zoom: 1.6), Line(speaker: "mirek", expression: Smile, text_key: "scene.ending_light.05")]),
                 If(conditions: [Flag("arc.hana.good")], then: [ActorEnter(actor: "hana", to_tile: Spot("bar_front")), Camera(focus: Actor("hana"), zoom: 1.6), Line(speaker: "hana", expression: Smile, text_key: "scene.ending_light.06")]),
@@ -822,6 +839,9 @@
                 If(conditions: [ArcsGoodAtLeast(3), ReputationAtLeast(50.0)], then: [Narration(text_key: "scene.ending_light.12")], otherwise: [Narration(text_key: "scene.ending_light.13")]),
                 // the letter's fate, right before the window: the answer, or a coda
                 If(conditions: [Any([VarIs("letter", "delivered"), VarIs("letter", "delivered_by_mirek")])], then: [Call(cutscene: "answer")], otherwise: [Call(cutscene: "letter_coda")]),
+                // (the answer goes quiet for the letter and hands back the calm night: the theme
+                // returns for the window; after the coda it simply plays on)
+                Music(track: Some("mus_ending_light")),
                 ActorMove(actor: "player", to_tile: Spot("window_lamp")),
                 Camera(focus: Spot("window_lamp"), zoom: 1.9),
                 Narration(text_key: "scene.ending_light.14"),
@@ -863,7 +883,8 @@
                 Camera(focus: Overview, zoom: 1.0),
                 // the letter's fate (signing on the last morning comes after 3:33: the answer still plays)
                 If(conditions: [Any([VarIs("letter", "delivered"), VarIs("letter", "delivered_by_mirek")])], then: [Call(cutscene: "answer")], otherwise: [Call(cutscene: "letter_coda")]),
-                // the photo off the wall
+                // the photo off the wall: the ending's own theme to the end (and on in the credits)
+                Music(track: Some("mus_ending_last_train")),
                 ActorMove(actor: "player", to_tile: Spot("photo")),
                 Camera(focus: Spot("photo"), zoom: 1.8),
                 Narration(text_key: "scene.ending_last_train.14"),
@@ -874,10 +895,12 @@
                 // out of the door with the suitcase, onto the 06:12 (staging: the train stops)
                 ActorExit(actor: "player", to_tile: Spot("platform")),
                 Camera(focus: Spot("platform"), zoom: 1.4),
+                // the 06:12: the station's chime (staging: it brakes, the doors, it pulls out)
+                Sfx(id: "sfx_station_gong"),
                 TrainPass,
                 // the epilogue through the train window (staging): the café slides past
                 Narration(text_key: "scene.ending_last_train.17"),
-                If(conditions: [VarIs("offer", "accepted"), Flag("signed_last_morning")], then: [Narration(text_key: "scene.ending_last_train.27")], otherwise: [If(conditions: [VarIs("offer", "accepted")], then: [Narration(text_key: "scene.ending_last_train.28")], otherwise: [Narration(text_key: "scene.ending_last_train.29")])]),
+                If(conditions: [VarIs("offer", "accepted"), Flag("signed_last_morning")], then: [Sfx(id: "sfx_drill", volume: 0.5), Narration(text_key: "scene.ending_last_train.27")], otherwise: [If(conditions: [VarIs("offer", "accepted")], then: [Narration(text_key: "scene.ending_last_train.28")], otherwise: [Narration(text_key: "scene.ending_last_train.29")])]),
                 Narration(text_key: "scene.ending_last_train.30"),
                 Narration(text_key: "scene.ending_last_train.18"),
                 Line(speaker: "player", expression: Thinking, text_key: "scene.ending_last_train.19"),
@@ -923,6 +946,7 @@
                 Line(speaker: "guest_333", expression: Smile, text_key: "scene.answer.09"),
                 ActorExit(actor: "guest_333", to_tile: Spot("platform")),
                 Camera(focus: Spot("platform"), zoom: 1.4),
+                Sfx(id: "sfx_station_gong"),
                 TrainPass,
                 Narration(text_key: "scene.answer.10"),
                 Narration(text_key: "scene.answer.11"),

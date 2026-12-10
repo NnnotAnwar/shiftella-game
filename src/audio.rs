@@ -4,13 +4,16 @@
 //! ([`crate::cutscene::AudioRequest`]), UI sounds ([`crate::ui::UiSound`]).
 //! Missing files are not fatal: a warning is printed and that sound stays silent.
 //!
-//! * Music: nine looping tracks (menu, calm night, rush and grandma's six jukebox records)
-//!   that **crossfade** (2.5 s); the game plays what the sim's `World::music_track` says
-//!   ([`Audio::set_music_vol`]). Ducked while dialogue runs.
-//! * Ambience: the rain-on-the-window loop ([`Audio::set_rain`]) and the CC0 loops ([`AmbLoop`]:
-//!   the soup pot, rain on the awning, the storm wind, the cat's purr, wet steps). A loop plays
-//!   while someone asks for it each frame ([`Audio::want_amb`]) or a cutscene holds it
-//!   ([`Audio::hold_amb`]); it fades in and out, and each one plays once however many ask.
+//! * Music: fifteen looping tracks (menu, calm night, rush, grandma's six jukebox records and
+//!   the story's six cues: the two endings, the storm night, the stranger at 3:33, the
+//!   franchise and the walk home at dawn) that **crossfade** (2.5 s); the game plays what the
+//!   sim's `World::music_track` says ([`Audio::set_music_vol`]), cutscenes ask for their own.
+//!   Ducked while dialogue runs.
+//! * Ambience: the rain-on-the-window loop ([`Audio::set_rain`]) and the [`AmbLoop`]s (CC0: the
+//!   soup pot, rain on the awning, the storm wind, the cat's purr, wet steps; generated: inside
+//!   the train, the evening platform). A loop plays while someone asks for it each frame
+//!   ([`Audio::want_amb`]) or a cutscene holds it ([`Audio::hold_amb`]); it fades in and out,
+//!   and each one plays once however many ask.
 //! * Mini-game loops (design §14): steam (`sfx_coffee_machine` looped) and a soft pour
 //!   trickle (a second `amb_rain_window_loop` instance), see [`Audio::set_loops`].
 //! * One-shots: [`Sfx`] by enum or by content id (`content::SFX_IDS`).
@@ -37,7 +40,7 @@ const SFX_BASE: f32 = 0.85;
 /// Seconds for a full crossfade (design §10.3: 2.5 s).
 const FADE_SECONDS: f32 = 2.5;
 /// Number of music tracks.
-pub const TRACKS: usize = 9;
+pub const TRACKS: usize = 15;
 /// Music level while a dialogue line is on screen.
 const DUCK: f32 = 0.33;
 /// Ambience (rain) under dialogue: a little lower, still clearly audible.
@@ -58,6 +61,18 @@ pub enum Track {
     FolkLullaby,
     Synth2039,
     CafeWaltz,
+    /// «Light in the Window»: the regulars gather, the lamp, the platform epilogue, the credits.
+    EndingLight,
+    /// «The Last Train»: the photo off the wall, the 06:12, the train window, the credits.
+    EndingLastTrain,
+    /// The storm / a power cut at night: sparse, candlelit (quiet under a blackout).
+    StormNight,
+    /// The stranger in the grey coat at 3:33.
+    Stranger333,
+    /// Šindelář and NONSTOP 24 (played softly, [`Track::gain`]).
+    Franchise,
+    /// The morning summary and the walk home at dawn.
+    DawnWalk,
 }
 
 impl Track {
@@ -71,6 +86,12 @@ impl Track {
         Track::FolkLullaby,
         Track::Synth2039,
         Track::CafeWaltz,
+        Track::EndingLight,
+        Track::EndingLastTrain,
+        Track::StormNight,
+        Track::Stranger333,
+        Track::Franchise,
+        Track::DawnWalk,
     ];
 
     pub fn id(self) -> &'static str {
@@ -84,6 +105,31 @@ impl Track {
             Track::FolkLullaby => "jukebox_folk_lullaby",
             Track::Synth2039 => "jukebox_synth_2039",
             Track::CafeWaltz => "jukebox_cafe_waltz",
+            Track::EndingLight => "mus_ending_light",
+            Track::EndingLastTrain => "mus_ending_last_train",
+            Track::StormNight => "mus_storm_night",
+            Track::Stranger333 => "mus_stranger_333",
+            Track::Franchise => "mus_franchise_nonstop",
+            Track::DawnWalk => "mus_dawn_walk",
+        }
+    }
+
+    /// Per-track mix (all files are cut to -18 LUFS): the franchise's cold synth sits back.
+    fn gain(self) -> f32 {
+        match self {
+            Track::Franchise => 0.7,
+            Track::Stranger333 => 0.9,
+            _ => 1.0,
+        }
+    }
+
+    /// The closing theme the credits keep playing after `ending` (story endings), else the
+    /// calm night.
+    pub fn for_credits(ending: Option<&str>) -> Track {
+        match ending {
+            Some("light") => Track::EndingLight,
+            Some("last_train") => Track::EndingLastTrain,
+            _ => Track::Calm,
         }
     }
 
@@ -97,7 +143,7 @@ impl Track {
 }
 
 /// Number of [`Sfx`] sounds.
-pub const SFX_COUNT: usize = 38;
+pub const SFX_COUNT: usize = 51;
 
 /// Short sounds. The number is the index into `Audio::sfx`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -172,6 +218,33 @@ pub enum Sfx {
     PhotoShutter,
     /// A polaroid's print coming out (the morning pick; ready for photo mode).
     PhotoEject,
+    // ── generated, second batch (2026-12-10; not in the repository) ──
+    /// A regional train braking to a stop at the platform (a scene's train stops).
+    TrainArrive,
+    /// Door-closing beeps, then the train pulls away.
+    TrainDepart,
+    /// The train's sliding doors open with a hiss and a chime.
+    TrainDoors,
+    /// The station's PA chime (no voice).
+    StationGong,
+    /// A small van pulls up, engine off, a door slams (the installers).
+    VanArrive,
+    /// A cordless screwdriver into a sign bracket.
+    Drill,
+    /// An aluminium ladder set against a wall.
+    Ladder,
+    /// An LED shop sign switching on: a click and a buzz (NONSTOP 24).
+    NeonOn,
+    /// A relay clicks in under the sill and a faint hum: the window lamp's battery.
+    BatteryClick,
+    /// Milk / coffee poured from a small jug (the mini-games).
+    Pour,
+    /// Hot water poured from the kettle (the mini-games).
+    TeaPour,
+    /// A cozy three-note jingle: a mini-game's cup is done.
+    MgSuccess,
+    /// One soft sparkle: a star lit on a mini-game's live star bar.
+    Star,
 }
 
 impl Sfx {
@@ -214,6 +287,19 @@ impl Sfx {
         Sfx::Chalk,
         Sfx::PhotoShutter,
         Sfx::PhotoEject,
+        Sfx::TrainArrive,
+        Sfx::TrainDepart,
+        Sfx::TrainDoors,
+        Sfx::StationGong,
+        Sfx::VanArrive,
+        Sfx::Drill,
+        Sfx::Ladder,
+        Sfx::NeonOn,
+        Sfx::BatteryClick,
+        Sfx::Pour,
+        Sfx::TeaPour,
+        Sfx::MgSuccess,
+        Sfx::Star,
     ];
 
     /// Content id (`content::SFX_IDS`).
@@ -257,12 +343,78 @@ impl Sfx {
             Sfx::Chalk => "sfx_chalk",
             Sfx::PhotoShutter => "photo_shutter",
             Sfx::PhotoEject => "photo_eject",
+            Sfx::TrainArrive => "sfx_train_arrive",
+            Sfx::TrainDepart => "sfx_train_depart",
+            Sfx::TrainDoors => "sfx_train_doors",
+            Sfx::StationGong => "sfx_station_gong",
+            Sfx::VanArrive => "sfx_van_arrive",
+            Sfx::Drill => "sfx_drill",
+            Sfx::Ladder => "sfx_ladder",
+            Sfx::NeonOn => "sfx_neon_on",
+            Sfx::BatteryClick => "sfx_battery_click",
+            Sfx::Pour => "sfx_pour",
+            Sfx::TeaPour => "sfx_tea_pour",
+            Sfx::MgSuccess => "sfx_mg_success",
+            Sfx::Star => "ui_star",
         }
     }
 
     /// A CC0 sound shipped in the repository (`assets/audio/cc0/`), not the generated pack.
+    /// Every sound is listed (no catch-all): a new one has to say where it comes from.
     pub fn is_cc0(self) -> bool {
-        self as usize >= Sfx::MachineHiss as usize
+        match self {
+            Sfx::DoorBell
+            | Sfx::CashRegister
+            | Sfx::CoffeeMachine
+            | Sfx::CupSaucer
+            | Sfx::Footsteps
+            | Sfx::PowerOutage
+            | Sfx::UiClick
+            | Sfx::EventAlert
+            | Sfx::TrainPass
+            | Sfx::TrainArrive
+            | Sfx::TrainDepart
+            | Sfx::TrainDoors
+            | Sfx::StationGong
+            | Sfx::VanArrive
+            | Sfx::Drill
+            | Sfx::Ladder
+            | Sfx::NeonOn
+            | Sfx::BatteryClick
+            | Sfx::Pour
+            | Sfx::TeaPour
+            | Sfx::MgSuccess
+            | Sfx::Star => false,
+            Sfx::MachineHiss
+            | Sfx::MachinePurge
+            | Sfx::MachineSputter
+            | Sfx::ShotPull
+            | Sfx::GroupClean
+            | Sfx::KnockBox
+            | Sfx::PotLid
+            | Sfx::PotStir
+            | Sfx::OvenDing
+            | Sfx::OvenDoor
+            | Sfx::FridgeDoor
+            | Sfx::BottleClink
+            | Sfx::TillCoins
+            | Sfx::TrashBag
+            | Sfx::DoorOutside
+            | Sfx::LampSwitch
+            | Sfx::KeysLock
+            | Sfx::Pigeons
+            | Sfx::TramBell
+            | Sfx::TramPass
+            | Sfx::DoorCreak
+            | Sfx::PhoneBuzz
+            | Sfx::CatMeow
+            | Sfx::BookOpen
+            | Sfx::PageFlip
+            | Sfx::Blanket
+            | Sfx::Chalk
+            | Sfx::PhotoShutter
+            | Sfx::PhotoEject => true,
+        }
     }
 
     pub fn from_id(id: &str) -> Option<Sfx> {
@@ -307,6 +459,16 @@ impl Sfx {
             Sfx::Blanket => 0.45,
             Sfx::Chalk => 0.4,
             Sfx::PhotoShutter | Sfx::PhotoEject => 0.55,
+            // the second batch is cut louder (-16…-20 LUFS): the trains, the van and the tools
+            // sit well under the music, the pours and the star are small UI-level sounds
+            Sfx::TrainArrive | Sfx::TrainDepart | Sfx::VanArrive => 0.33,
+            Sfx::TrainDoors | Sfx::StationGong => 0.36,
+            Sfx::Drill | Sfx::Ladder => 0.34,
+            Sfx::NeonOn | Sfx::BatteryClick => 0.47,
+            Sfx::Pour => 0.38,
+            Sfx::TeaPour => 0.43,
+            Sfx::MgSuccess => 0.45,
+            Sfx::Star => 0.3,
         }
     }
 }
@@ -332,11 +494,12 @@ pub fn sound_paths(id: &str) -> Vec<String> {
 pub const CC0_DIR: &str = "assets/audio/cc0";
 
 /// Number of [`AmbLoop`]s.
-pub const AMB_COUNT: usize = 5;
+pub const AMB_COUNT: usize = 7;
 
-/// The CC0 ambience loops (`assets/audio/cc0/<id>.ogg`). Each plays at most once, at the
-/// loudest level asked for this frame ([`Audio::want_amb`]) or held by a cutscene
-/// ([`Audio::hold_amb`]), and fades in and out.
+/// The ambience loops: CC0 (`assets/audio/cc0/<id>.ogg`) and generated (`assets/audio/sfx/`,
+/// not in the repository). Each plays at most once, at the loudest level asked for this
+/// frame ([`Audio::want_amb`]) or held by a cutscene ([`Audio::hold_amb`]), and fades in and
+/// out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AmbLoop {
     /// A pot of soup simmering on the stove.
@@ -349,6 +512,10 @@ pub enum AmbLoop {
     CatPurr,
     /// Steps on the wet pavement (the walk home).
     WetSteps,
+    /// Inside a moving train at night, the wheels' clack (generated; «The Last Train»).
+    TrainInterior,
+    /// A quiet platform in the evening, light drizzle (generated; «Light in the Window»).
+    PlatformEvening,
 }
 
 impl AmbLoop {
@@ -358,6 +525,8 @@ impl AmbLoop {
         AmbLoop::Storm,
         AmbLoop::CatPurr,
         AmbLoop::WetSteps,
+        AmbLoop::TrainInterior,
+        AmbLoop::PlatformEvening,
     ];
 
     pub fn id(self) -> &'static str {
@@ -367,6 +536,20 @@ impl AmbLoop {
             AmbLoop::Storm => "amb_storm",
             AmbLoop::CatPurr => "amb_cat_purr",
             AmbLoop::WetSteps => "amb_wet_steps",
+            AmbLoop::TrainInterior => "amb_train_interior",
+            AmbLoop::PlatformEvening => "amb_platform_evening",
+        }
+    }
+
+    /// Shipped in the repository (`assets/audio/cc0/`), not the generated pack.
+    pub fn is_cc0(self) -> bool {
+        match self {
+            AmbLoop::Soup
+            | AmbLoop::RainAwning
+            | AmbLoop::Storm
+            | AmbLoop::CatPurr
+            | AmbLoop::WetSteps => true,
+            AmbLoop::TrainInterior | AmbLoop::PlatformEvening => false,
         }
     }
 
@@ -382,6 +565,8 @@ impl AmbLoop {
             AmbLoop::Storm => 1.3,
             AmbLoop::CatPurr => 1.6,
             AmbLoop::WetSteps => 1.2,
+            AmbLoop::TrainInterior => 1.1,
+            AmbLoop::PlatformEvening => 1.2,
         }
     }
 }
@@ -393,8 +578,11 @@ pub struct Mix {
     pub level: [f32; TRACKS],
     /// Wanted track (`None` = silence).
     pub target: Option<Track>,
-    /// Volume of each track while it plays (the quiet-hour piano runs at 0.7).
+    /// Volume of each track while it plays (the quiet-hour piano runs at 0.7)…
     pub track_volume: [f32; TRACKS],
+    /// …and the volume it is at now: a playing track glides to a new one (the storm music
+    /// a scene played at full goes quiet under the blackout after it), a silent one jumps.
+    pub track_vol_now: [f32; TRACKS],
     /// Mini-game loops: wanted and current level (steam, trickle).
     pub loop_target: [f32; 2],
     pub loop_level: [f32; 2],
@@ -407,7 +595,7 @@ pub struct Mix {
     pub muted: bool,
     pub rain: bool,
     pub rain_level: f32,
-    /// CC0 loops: asked for this frame (cleared by [`Audio::update`]), held by a cutscene,
+    /// Ambience loops: asked for this frame (cleared by [`Audio::update`]), held by a cutscene,
     /// and the current (fading) level.
     pub amb_want: [f32; AMB_COUNT],
     pub amb_hold: [f32; AMB_COUNT],
@@ -420,6 +608,7 @@ impl Default for Mix {
             level: [0.0; TRACKS],
             target: None,
             track_volume: [1.0; TRACKS],
+            track_vol_now: [1.0; TRACKS],
             loop_target: [0.0; 2],
             loop_level: [0.0; 2],
             duck: 1.0,
@@ -441,6 +630,14 @@ impl Mix {
     pub fn step(&mut self, dt: f32, ducked: bool) {
         let k = dt / FADE_SECONDS;
         for t in Track::ALL {
+            let (v, to) = (self.track_vol_now[t.index()], self.track_volume[t.index()]);
+            self.track_vol_now[t.index()] = if self.level[t.index()] <= 0.0 {
+                to
+            } else if v < to {
+                (v + k).min(to)
+            } else {
+                (v - k).max(to)
+            };
             let want = if self.target == Some(t) { 1.0 } else { 0.0 };
             let l = &mut self.level[t.index()];
             *l = if *l < want {
@@ -475,7 +672,7 @@ impl Mix {
         } else {
             (self.rain_level - dt / 2.0).max(0.0)
         };
-        // CC0 loops: in over 1.2 s, out over 1.6 s (never an abrupt cut)
+        // ambience loops: in over 1.2 s, out over 1.6 s (never an abrupt cut)
         for i in 0..AMB_COUNT {
             let want = self.amb_want[i].max(self.amb_hold[i]).clamp(0.0, 1.0);
             let l = self.amb_level[i];
@@ -492,7 +689,7 @@ impl Mix {
         AMBIENCE_BASE * self.sfx_volume * self.amb_duck * a.gain()
     }
 
-    /// Volume of a CC0 ambience loop.
+    /// Volume of an ambience loop.
     pub fn amb_gain(&self, a: AmbLoop) -> f32 {
         if self.muted {
             return 0.0;
@@ -509,7 +706,8 @@ impl Mix {
             * self.music_volume
             * self.duck
             * self.level[t.index()]
-            * self.track_volume[t.index()]
+            * self.track_vol_now[t.index()]
+            * t.gain()
     }
 
     /// Volume of a mini-game loop (0 = steam, 1 = trickle).
@@ -660,14 +858,14 @@ impl Audio {
         self.mix.rain = on;
     }
 
-    /// Asks for a CC0 loop this frame at `level` (0..1); call every frame it should play. The
+    /// Asks for an ambience loop this frame at `level` (0..1); call every frame it should play. The
     /// loudest ask wins, so several pots on the stove are still one soup loop.
     pub fn want_amb(&mut self, a: AmbLoop, level: f32) {
         let w = &mut self.mix.amb_want[a as usize];
         *w = w.max(level.clamp(0.0, 1.0));
     }
 
-    /// Holds a CC0 loop at `level` until it is set again (`0` = let it fade out) — cutscenes.
+    /// Holds an ambience loop at `level` until it is set again (`0` = let it fade out) — cutscenes.
     pub fn hold_amb(&mut self, a: AmbLoop, level: f32) {
         self.mix.amb_hold[a as usize] = level.clamp(0.0, 1.0);
     }
@@ -710,7 +908,12 @@ impl Audio {
     pub fn request(&mut self, r: &AudioRequest) {
         match r {
             AudioRequest::Music { track } => {
-                self.set_music(track.as_deref().and_then(Track::from_id));
+                let t = track.as_deref().and_then(Track::from_id);
+                // the track already on keeps its level (the storm music quiet in a blackout
+                // doesn't jump up when the storm's scene asks for it)
+                if t.is_none() || t != self.mix.target {
+                    self.set_music(t);
+                }
             }
             AudioRequest::Sfx { id, volume } => {
                 if id == "amb_rain_window_loop" {
@@ -721,6 +924,8 @@ impl Audio {
                     self.play_sfx_vol(s, *volume);
                 }
             }
+            // the scene is over: its loops fade out (the café asks for its own every frame)
+            AudioRequest::ReleaseLoops => self.mix.amb_hold = [0.0; AMB_COUNT],
         }
     }
 
@@ -834,6 +1039,12 @@ impl Audio {
 mod tests {
     use super::*;
 
+    fn one_hot(t: Track) -> [f32; TRACKS] {
+        let mut l = [0.0; TRACKS];
+        l[t.index()] = 1.0;
+        l
+    }
+
     #[test]
     fn crossfade_moves_between_tracks() {
         let mut m = Mix {
@@ -859,7 +1070,7 @@ mod tests {
     fn mute_and_duck() {
         let mut m = Mix {
             target: Some(Track::Menu),
-            level: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            level: one_hot(Track::Menu),
             ..Default::default()
         };
         let full = m.music_gain(Track::Menu);
@@ -876,7 +1087,7 @@ mod tests {
     fn dialogue_ducks_music_smoothly_and_comes_back() {
         let mut m = Mix {
             target: Some(Track::Calm),
-            level: [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            level: one_hot(Track::Calm),
             rain: true,
             rain_level: 1.0,
             ..Default::default()
@@ -907,7 +1118,7 @@ mod tests {
     fn jukebox_record_crossfades_at_its_volume() {
         let mut m = Mix {
             target: Some(Track::Calm),
-            level: [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            level: one_hot(Track::Calm),
             ..Default::default()
         };
         m.target = Some(Track::PianoTrio);
@@ -966,7 +1177,7 @@ mod tests {
             .iter()
             .filter(|s| s.is_cc0())
             .map(|s| s.id())
-            .chain(AmbLoop::ALL.iter().map(|a| a.id()))
+            .chain(AmbLoop::ALL.iter().filter(|a| a.is_cc0()).map(|a| a.id()))
             .collect();
         assert!(ids.len() >= 30);
         for id in &ids {
@@ -992,8 +1203,120 @@ mod tests {
             let stem = name.rsplit_once('.').map_or(name.as_str(), |(s, _)| s);
             assert!(ids.contains(&stem), "{name}: no Sfx / AmbLoop uses it");
         }
-        // the original sounds stay in the generated pack
+        // the original sounds and the second batch stay in the generated pack
         assert!(!Sfx::DoorBell.is_cc0() && !Sfx::TrainPass.is_cc0());
+        for s in [Sfx::TrainArrive, Sfx::Pour, Sfx::Star] {
+            assert!(!s.is_cc0(), "{s:?}");
+        }
+        assert!(!AmbLoop::TrainInterior.is_cc0() && !AmbLoop::PlatformEvening.is_cc0());
+    }
+
+    /// The second batch (2026-12-10) is registered: tracks, one-shots, loops, content ids.
+    #[test]
+    fn second_batch_is_registered() {
+        for id in [
+            "mus_ending_light",
+            "mus_ending_last_train",
+            "mus_storm_night",
+            "mus_stranger_333",
+            "mus_franchise_nonstop",
+            "mus_dawn_walk",
+        ] {
+            let t = Track::from_id(id).unwrap_or_else(|| panic!("{id}: no Track"));
+            assert!(crate::content::MUSIC_TRACKS.contains(&id), "{id}");
+            assert_eq!(Track::ALL[t.index()], t);
+        }
+        for id in [
+            "sfx_train_arrive",
+            "sfx_train_depart",
+            "sfx_train_doors",
+            "sfx_station_gong",
+            "sfx_van_arrive",
+            "sfx_drill",
+            "sfx_ladder",
+            "sfx_neon_on",
+            "sfx_battery_click",
+            "sfx_pour",
+            "sfx_tea_pour",
+            "sfx_mg_success",
+            "ui_star",
+        ] {
+            let s = Sfx::from_id(id).unwrap_or_else(|| panic!("{id}: no Sfx"));
+            assert!(!s.is_cc0(), "{id} is generated");
+            assert!(crate::content::SFX_IDS.contains(&id), "{id}");
+            // a one-shot: never louder than a full-volume door bell
+            assert!(s.gain() > 0.0 && s.gain() <= Sfx::DoorBell.gain(), "{id}");
+        }
+        for id in ["amb_train_interior", "amb_platform_evening"] {
+            let a = AmbLoop::from_id(id).unwrap_or_else(|| panic!("{id}: no AmbLoop"));
+            assert!(!a.is_cc0());
+            assert!(crate::content::SFX_IDS.contains(&id), "{id}");
+            assert_eq!(sound_paths(id)[0], format!("assets/audio/sfx/{id}.ogg"));
+        }
+        // the big ones sit under the music, the UI-level ones lower still
+        let m = Mix::default();
+        for s in [Sfx::TrainArrive, Sfx::TrainDepart, Sfx::VanArrive] {
+            assert!(s.gain() < Sfx::TrainPass.gain() * 0.5, "{s:?}");
+        }
+        assert!(Sfx::Star.gain() <= Sfx::Pour.gain());
+        assert!(m.sfx_gain(Sfx::Star, 1.0) > 0.0);
+        assert_eq!(Audio::FILES, TRACKS + 3 + SFX_COUNT + AMB_COUNT);
+    }
+
+    #[test]
+    fn franchise_music_plays_softly_and_credits_keep_the_ending() {
+        let mut m = Mix {
+            target: Some(Track::Franchise),
+            level: one_hot(Track::Franchise),
+            ..Default::default()
+        };
+        let soft = m.music_gain(Track::Franchise);
+        m.target = Some(Track::Calm);
+        m.level = one_hot(Track::Calm);
+        assert!(soft < m.music_gain(Track::Calm) * 0.8);
+        assert_eq!(Track::for_credits(Some("light")), Track::EndingLight);
+        assert_eq!(
+            Track::for_credits(Some("last_train")),
+            Track::EndingLastTrain
+        );
+        assert_eq!(Track::for_credits(Some("closed")), Track::Calm);
+        assert_eq!(Track::for_credits(None), Track::Calm);
+    }
+
+    #[test]
+    fn a_playing_track_glides_to_a_new_volume() {
+        let mut m = Mix {
+            target: Some(Track::StormNight),
+            level: one_hot(Track::StormNight),
+            ..Default::default()
+        };
+        let full = m.music_gain(Track::StormNight);
+        // the storm's scene is over: the blackout plays it quietly — no jump
+        m.track_volume[Track::StormNight.index()] = 0.6;
+        m.step(0.1, false);
+        let g = m.music_gain(Track::StormNight);
+        assert!(g < full && g > full * 0.9, "{g} vs {full}");
+        for _ in 0..120 {
+            m.step(1.0 / 60.0, false);
+        }
+        assert!((m.music_gain(Track::StormNight) - full * 0.6).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_cutscene_asking_for_the_track_on_keeps_its_level() {
+        let mut a = Audio::silent();
+        a.set_music_vol(Some(Track::StormNight), 0.55);
+        a.request(&AudioRequest::Music {
+            track: Some("mus_storm_night".into()),
+        });
+        assert_eq!(a.mix.track_volume[Track::StormNight.index()], 0.55);
+        a.request(&AudioRequest::Music {
+            track: Some("mus_stranger_333".into()),
+        });
+        assert_eq!(a.music(), Some(Track::Stranger333));
+        assert_eq!(a.mix.track_volume[Track::Stranger333.index()], 1.0);
+        a.request(&AudioRequest::Music { track: None });
+        assert_eq!(a.music(), None);
     }
 
     #[test]
@@ -1064,5 +1387,17 @@ mod tests {
             volume: 0.0,
         });
         assert_eq!(a.mix.amb_hold[AmbLoop::Storm as usize], 0.0);
+        // a scene's end lets every loop it held go
+        a.request(&AudioRequest::Sfx {
+            id: "amb_train_interior".into(),
+            volume: 0.8,
+        });
+        a.request(&AudioRequest::Sfx {
+            id: "amb_platform_evening".into(),
+            volume: 0.6,
+        });
+        assert_eq!(a.mix.amb_hold[AmbLoop::TrainInterior as usize], 0.8);
+        a.request(&AudioRequest::ReleaseLoops);
+        assert_eq!(a.mix.amb_hold, [0.0; AMB_COUNT]);
     }
 }
