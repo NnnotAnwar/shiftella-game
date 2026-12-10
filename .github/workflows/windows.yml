@@ -1,0 +1,32 @@
+# Builds and tests the game on a real Windows machine and keeps the .exe as an artifact.
+# The release zip is laid out on the Mac with scripts/package-windows.sh (the generated
+# ElevenLabs audio is not in git, so CI cannot bundle it).
+name: windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    branches: [master, "feat/windows"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      SHIFTELLA_HIDDEN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --release
+      - name: Build (release)
+        run: cargo build --release --bin shiftella-game
+      - name: Build (dev)
+        run: cargo build --release --bin shiftella-game --features dev --target-dir target-dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiftella-windows-exe
+          path: |
+            target/release/shiftella-game.exe
+            target-dev/release/shiftella-game.exe

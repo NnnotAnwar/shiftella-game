@@ -1,3 +1,7 @@
+// Windows: a release build opens no console window next to the game (the dev build keeps it
+// for its logs).
+#![cfg_attr(all(windows, not(feature = "dev")), windows_subsystem = "windows")]
+
 //! Shiftella — entry point. The game itself lives in the library (`src/lib.rs`):
 //! [`shiftella_game::app::run`] boots, shows the menu and runs the state machine.
 
@@ -41,6 +45,7 @@ const WINDOW_TITLE: &str = "Shiftella";
 const WINDOW_TITLE: &str = "Shiftella Dev";
 
 fn window_conf() -> macroquad::conf::Conf {
+    find_assets();
     // screenshot / autoplay / QA runs: no window, no Dock icon, no focus steal
     shiftella_game::platform::hide_for_automation();
     let (window_width, window_height) = window_size();
@@ -96,6 +101,22 @@ fn accept_first_mouse() {
                 c"c@:@".as_ptr(),
             );
         }
+    }
+}
+
+/// The game reads its files by relative paths (`assets/…`). A double-clicked `.exe` (or a
+/// launcher such as Steam) may start it elsewhere: then work from the executable's folder.
+/// (The macOS bundle's launcher already `cd`s into `Contents/Resources`.)
+fn find_assets() {
+    if std::path::Path::new("assets").is_dir() {
+        return;
+    }
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+        .filter(|d| d.join("assets").is_dir())
+    {
+        let _ = std::env::set_current_dir(dir);
     }
 }
 
