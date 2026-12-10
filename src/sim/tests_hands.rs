@@ -969,10 +969,16 @@ fn records_change_the_music_and_the_hall_mood() {
     .unwrap();
     assert_eq!(w.music().source, MusicSource::House);
     assert_eq!(w.hall_mood(&c), None);
-    // a blackout silences it
+    // a blackout silences the jukebox: the storm music plays quietly instead (2026-12-10)
     w.debug_fire_event(&c, "power_outage");
     assert!(w.blackout());
-    assert_eq!(w.music_track(&c), None);
+    let house = &c.handson.records.house;
+    assert_eq!(
+        w.music_track(&c),
+        Some((house.blackout.clone(), house.blackout_volume))
+    );
+    assert_eq!(house.blackout, "mus_storm_night");
+    assert!(house.blackout_volume < 1.0, "quietly");
     assert_eq!(
         w.apply(
             &c,

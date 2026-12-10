@@ -470,7 +470,8 @@ yet (`encore`, `svarak`, `chai` …) fall back to its defaults.
 `RecordDef { id, mood: HallMood, track (∈ MUSIC_TRACKS), seconds (ffprobe), unlock, sandbox_night,
 liked_by, disliked_by, sleeve { color, motif } }` — keys `record.<id>.title/.artist`, non-starters
 `.hint/.source`, bubbles `record.<id>.liked.<regular>` / `.disliked.<regular>`. `house { calm, rush,
-quiet, quiet_volume, day }`, `rules { like_minutes, like_trust, request_trust, dislike_satisfaction,
+quiet, quiet_volume, day, blackout, blackout_volume }` (`blackout`: a power cut at night, played at
+`blackout_volume`), `rules { like_minutes, like_trust, request_trust, dislike_satisfaction,
 archetype_like, archetype_dislike, crossfade_s, needle_volume, sandbox_nights }`,
 `moods [MoodEffect { mood, tips_mul, helper_speed_mul, stay_mul, coziness, wish_mul, satisfaction,
 patience, moment_weight, elder_trust }]`. `HallMood { Lively, Calm, Dreamy, Tender, Nostalgic }`

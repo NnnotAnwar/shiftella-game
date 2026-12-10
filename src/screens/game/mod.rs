@@ -77,6 +77,8 @@ use world_view::{self as wv, sim};
 /// Real seconds per sim tick at ×1 by default (10 ticks = 1 game minute → a night ≈ 12 min).
 /// The live value comes from `World::real_seconds_per_tick` (`handson.ron`).
 pub const TICK_SECONDS: f32 = sim::REAL_SECONDS_PER_TICK_X1;
+/// Real seconds after `sfx_power_outage` that the window lamp's battery clicks in.
+const BATTERY_CLICK_AFTER: f32 = 0.9;
 
 /// Everything a game frame needs from the app.
 pub struct Ctx<'a> {
@@ -298,6 +300,9 @@ pub struct GameScreen {
     deferred: Vec<SimEvent>,
     /// Real seconds the 3:33 clock stop still holds the sim.
     clock_stop: f32,
+    /// Real seconds until the window lamp's battery clicks in after the power went (a
+    /// blackout with Lida's lamp lit; `lamp_battery` plays it in its own scene).
+    battery_click: Option<f32>,
     /// Last game minute a footstep / coffee ambience sound was considered.
     last_ambience_minute: u32,
     /// Timings of the last frame (debug overlay).
@@ -404,6 +409,7 @@ impl GameScreen {
             last_ambience_minute: u32::MAX,
             deferred: Vec::new(),
             clock_stop: 0.0,
+            battery_click: None,
             times: FrameTimes::default(),
             anchors: Vec::new(),
             automation: std::env::var("SHIFTELLA_SHOT").is_ok(),
@@ -1246,7 +1252,9 @@ impl GameScreen {
     }
 
     /// Music from the sim (house calm / rush / quiet hour, grandma's records, the day
-    /// theme; silence in a blackout), rain by weather.
+    /// theme; the storm music, quietly, in a blackout), rain by weather. Over the sim: the
+    /// morning summary and the walk home play the dawn walk; once an ending is reached its
+    /// scene's theme plays on (to the credits).
     fn update_audio(&mut self, content: &Content, audio: &mut Audio) {
         if self.cutscene_playing() {
             return;
@@ -1258,10 +1266,16 @@ impl GameScreen {
             .radio()
             .filter(|_| !self.world.blackout())
             .and_then(|(id, vol)| Track::from_id(id).map(|t| (t, vol)));
-        match (radio, self.world.music_track(content)) {
-            (Some((t, vol)), _) => audio.set_music_vol(Some(t), vol),
-            (None, Some((id, vol))) => audio.set_music_vol(Track::from_id(&id), vol),
-            (None, None) => audio.set_music(None),
+        if self.ending.is_some() {
+            // the ending's theme (or what the last night played) carries on to the credits
+        } else if self.dawn_music() {
+            audio.set_music(Some(Track::DawnWalk));
+        } else {
+            match (radio, self.world.music_track(content)) {
+                (Some((t, vol)), _) => audio.set_music_vol(Some(t), vol),
+                (None, Some((id, vol))) => audio.set_music_vol(Track::from_id(&id), vol),
+                (None, None) => audio.set_music(None),
+            }
         }
         audio.set_rain(self.world.weather().is_wet());
         self.ambience_loops(audio, night);
@@ -1274,6 +1288,35 @@ impl GameScreen {
                 if n > 3 && m.is_multiple_of(7) {
                     audio.play_sfx_vol(Sfx::Footsteps, 0.6);
                 }
+            }
+        }
+    }
+
+    /// The shift is over: the morning summary and the walk home through dawn Holešovice
+    /// (not the back step, which is in the middle of the night).
+    pub(crate) fn dawn_music(&self) -> bool {
+        self.summary.is_some() || self.walk.walking()
+    }
+
+    /// A power cut with Lida's lamp lit: its battery clicks in a moment after the power goes.
+    fn watch_power_cut(&mut self, content: &Content, e: &SimEvent) {
+        if matches!(e, SimEvent::Blackout { on: true }) && self.world.window_light_on(content) {
+            self.battery_click = Some(BATTERY_CLICK_AFTER);
+        }
+    }
+
+    /// Plays the lamp's battery click when it is due. A scene on screen takes it over (the
+    /// first power cut with the lamp lit plays `lamp_battery`, which has the click itself).
+    fn battery_click_tick(&mut self, audio: &mut Audio, dt: f32) {
+        if self.cutscene_playing() || self.world.playing_cutscene().is_some() {
+            self.battery_click = None;
+            return;
+        }
+        if let Some(t) = &mut self.battery_click {
+            *t -= dt;
+            if *t <= 0.0 {
+                self.battery_click = None;
+                audio.play_sfx_vol(Sfx::BatteryClick, 0.9);
             }
         }
     }
@@ -1612,6 +1655,7 @@ impl GameScreen {
         let events_before = self.world.drain_events();
         for e in &events_before {
             Self::event_audio(cx.audio, e);
+            self.watch_power_cut(content, e);
         }
         for e in events_before {
             self.handle_event(content, e, Some(&loc));
@@ -1635,6 +1679,7 @@ impl GameScreen {
                 let evs = self.world.drain_events();
                 for e in &evs {
                     Self::event_audio(cx.audio, e);
+                    self.watch_power_cut(content, e);
                 }
                 for e in evs {
                     self.handle_event(content, e, Some(&loc));
@@ -1665,6 +1710,7 @@ impl GameScreen {
         }
         self.autosave_if_due(content, cx.store);
         self.update_audio(content, cx.audio);
+        self.battery_click_tick(cx.audio, dt);
         drop(p_hands);
         let p_refresh = profile::span(profile::Sec::Refresh);
         let anim_dt = if self.frozen() && !self.cutscene_playing() {

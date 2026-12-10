@@ -277,15 +277,16 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
     }
 }
 
-/// The track the café should play now and its volume (`None` = silence: a blackout, or no
-/// jukebox at night).
+/// The track the café should play now and its volume: the house playlist, a record, or in a
+/// blackout at night the quiet storm music (`house.blackout`: the jukebox and the radio are
+/// dead, the night goes on by candlelight).
 pub(crate) fn track(w: &World, content: &Content) -> Option<(String, f32)> {
     let house = &content.handson.records.house;
     if w.phase == Phase::Day {
         return Some((house.day.clone(), 1.0));
     }
     if w.blackout_until.is_some() {
-        return None;
+        return Some((house.blackout.clone(), house.blackout_volume));
     }
     if let Some(id) = current_record(w)
         && let Some(r) = content.handson.record(id)

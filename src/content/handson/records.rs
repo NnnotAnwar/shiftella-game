@@ -164,6 +164,10 @@ pub struct HouseMusic {
     pub quiet_volume: f32,
     /// Day phase.
     pub day: String,
+    /// A power cut at night (the jukebox and the radio are dead): played quietly, as if by
+    /// candlelight.
+    pub blackout: String,
+    pub blackout_volume: f32,
 }
 
 /// Likes, dislikes and presentation rules.

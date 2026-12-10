@@ -5,7 +5,7 @@
 #![enable(implicit_some)]
 (
     house: (calm: "mus_night_calm_loop", rush: "mus_rush_loop", quiet: "jukebox_piano_trio", quiet_volume: 0.7,
-            day: "mus_menu_theme"),
+            day: "mus_menu_theme", blackout: "mus_storm_night", blackout_volume: 0.55),
     rules: (
         like_minutes: 5, like_trust: 2.0, request_trust: 3.0,
         dislike_satisfaction: -2.0, archetype_like: 2.0, archetype_dislike: -1.0,

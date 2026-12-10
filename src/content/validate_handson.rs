@@ -691,9 +691,18 @@ fn records(v: &mut Ctx, c: &Content) {
         &rf.house.rush,
         &rf.house.quiet,
         &rf.house.day,
+        &rf.house.blackout,
     ] {
         if !MUSIC_TRACKS.contains(&t.as_str()) {
             v.push(format!("{ctx}: unknown house track `{t}`"));
+        }
+    }
+    for (what, vol) in [
+        ("quiet_volume", rf.house.quiet_volume),
+        ("blackout_volume", rf.house.blackout_volume),
+    ] {
+        if !(0.0..=1.0).contains(&vol) {
+            v.push(format!("{ctx}: house {what} {vol} not in 0..1"));
         }
     }
     let moods: Vec<HallMood> = rf.moods.iter().map(|m| m.mood).collect();

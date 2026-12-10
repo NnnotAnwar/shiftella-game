@@ -1369,7 +1369,9 @@ impl App {
                     Screen::Game(g) => g.world.challenge_report(),
                     _ => None,
                 };
-                self.audio.set_music(Some(Track::Calm));
+                // a story ending's closing theme plays on under the credits
+                self.audio
+                    .set_music(Some(Track::for_credits(ending.as_deref())));
                 let mut credits = Credits::new(&self.ui, ending, variant, epilogue);
                 if let Some(r) = report {
                     let best = self.settings.record_challenge(r.seed, r.seasons_survived);

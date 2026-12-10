@@ -1214,3 +1214,100 @@ fn journal_shows_a_riddle_for_an_unfound_note() {
         }
     }
 }
+
+/// The café's music over the sim (2026-12-10): a blackout at night plays the storm music
+/// quietly (the jukebox is dead) and the lamp's battery clicks in after the power cut — not
+/// on top of `lamp_battery`, which has the click itself; the morning summary plays the dawn
+/// walk; once an ending is reached its scene's theme is left playing for the credits.
+#[test]
+fn cafe_music_blackout_battery_dawn_and_ending() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    let mut a = Audio::silent();
+    let settle = |g: &mut GameScreen| {
+        for _ in 0..8 {
+            g.finish_cutscene_now(&c, &loc);
+            crate::sim::bot::finish_cutscenes(&mut g.world, &c);
+            g.drain_and_handle(&c, Some(&loc));
+        }
+    };
+    g.start_night(&c);
+    settle(&mut g);
+    g.update_audio(&c, &mut a);
+    assert_ne!(
+        a.music(),
+        Some(Track::StormNight),
+        "no storm before the power cut"
+    );
+
+    // grandma's lamp lit, the power goes
+    let lamp = g.world.lida_lamp().expect("grandma's lamp");
+    g.world
+        .apply(
+            &c,
+            sim::Command::SetFurnitureOn {
+                uid: lamp,
+                on: true,
+            },
+        )
+        .unwrap();
+    g.world.debug_fire_event(&c, "power_outage");
+    assert!(g.world.blackout() && g.world.window_light_on(&c));
+    for e in g.world.drain_events() {
+        g.watch_power_cut(&c, &e);
+        g.handle_event(&c, e, Some(&loc));
+    }
+    assert!(g.battery_click.is_some(), "the battery is due to click in");
+    // the first one is `lamp_battery`'s: the scene plays the click, the café doesn't
+    assert!(g.cutscene_playing() || g.world.playing_cutscene().is_some());
+    g.battery_click_tick(&mut a, 0.1);
+    assert_eq!(g.battery_click, None);
+    settle(&mut g);
+    g.update_audio(&c, &mut a);
+    assert_eq!(a.music(), Some(Track::StormNight));
+    let vol = a.mix.track_volume[Track::StormNight as usize];
+    assert_eq!(vol, c.handson.records.house.blackout_volume);
+    assert!(vol < 1.0, "quietly");
+    // a later power cut (no scene): the click comes a moment after the outage
+    g.watch_power_cut(&c, &SimEvent::Blackout { on: true });
+    g.battery_click_tick(&mut a, BATTERY_CLICK_AFTER * 0.5);
+    assert!(g.battery_click.is_some(), "not at once");
+    g.battery_click_tick(&mut a, BATTERY_CLICK_AFTER);
+    assert_eq!(g.battery_click, None, "clicked");
+    // the lamp off: nothing to click
+    g.world
+        .apply(
+            &c,
+            sim::Command::SetFurnitureOn {
+                uid: lamp,
+                on: false,
+            },
+        )
+        .unwrap();
+    g.watch_power_cut(&c, &SimEvent::Blackout { on: true });
+    assert_eq!(g.battery_click, None);
+
+    // the shift is over: the summary plays the dawn walk
+    let mut guard = 0;
+    while g.summary.is_none() && guard < 20_000 {
+        settle(&mut g);
+        g.advance(&c, TICK_SECONDS * 3.0, Some(&loc));
+        guard += 1;
+    }
+    assert!(g.summary.is_some());
+    assert!(g.dawn_music());
+    g.update_audio(&c, &mut a);
+    assert_eq!(a.music(), Some(Track::DawnWalk));
+    // the day planning after it: the day theme again
+    g.summary = None;
+    g.update_audio(&c, &mut a);
+    assert_eq!(a.music(), Some(Track::Menu));
+
+    // an ending reached: the café no longer overrides the scene's theme
+    a.set_music(Some(Track::EndingLight));
+    g.ending = Some("light".into());
+    g.update_audio(&c, &mut a);
+    assert_eq!(a.music(), Some(Track::EndingLight));
+}
