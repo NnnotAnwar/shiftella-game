@@ -514,3 +514,153 @@ fn a_chair_is_never_put_under_somebody() {
     );
     assert!(place(&mut w, &c, "chair", (8, 6)).is_ok());
 }
+
+/// 0.3.5 chaos find: a table walled in by its own seated guests — its one free side a nook
+/// whose way in is a chair somebody sits on — sent Karolina over that guest into the nook
+/// (the last fallbacks of `station_access` took any side), and out again with the dishes
+/// over another one. Nobody of the crew stands on a seated guest's chair; the table waits.
+#[test]
+fn a_table_walled_in_by_its_seated_guests_is_not_cleared_over_them() {
+    let c = content();
+    let mut w = night(&c, 3);
+    // the north-east corner: the table at (27,1), a chair either side of it — (26,1) and
+    // (28,2), the way into the nook (28,1) behind it — the rest pieces
+    place(&mut w, &c, "table_round", (27, 1)).unwrap();
+    place(&mut w, &c, "table_round", (27, 2)).unwrap();
+    place(&mut w, &c, "table_round", (26, 2)).unwrap();
+    place(&mut w, &c, "chair", (26, 1)).unwrap();
+    place(&mut w, &c, "chair", (28, 2)).unwrap();
+    assert_eq!(w.grid.nook_gates((28, 1)), vec![(28, 2)]);
+    let chairs = [(26, 1), (28, 2)];
+    // guests on both chairs
+    let seat_of = |w: &World, t: (i32, i32)| {
+        w.guests
+            .iter()
+            .find(|g| g.seat.and_then(|(u, k)| guests::seat_tile(w, u, k)) == Some(t))
+            .map(|g| g.id)
+    };
+    let mut n = 0;
+    while chairs.iter().any(|&t| seat_of(&w, t).is_none()) {
+        guests::spawn_party(&mut w, &c, "students", 1, None, 1.0, 1.0, &[], None, true);
+        n += 1;
+        assert!(n < 60, "nobody took the chairs");
+    }
+    for t in chairs {
+        let gid = seat_of(&w, t).unwrap();
+        let g = w.guests.iter_mut().find(|g| g.id == gid).unwrap();
+        g.pos = grid::tile_center(t);
+        g.path.clear();
+        g.goal = Some(t);
+        g.pose = Pose::Idle;
+    }
+    w.tick(&c);
+    for t in chairs {
+        assert!(w.grid.is_taken(t.0, t.1), "nobody sits on {t:?}");
+    }
+    assert!(!staff::nook_open(&w, (28, 1)));
+    let table = w
+        .furniture
+        .iter()
+        .find(|f| (f.x, f.y) == (27, 1))
+        .unwrap()
+        .uid;
+    w.furniture
+        .iter_mut()
+        .find(|f| f.uid == table)
+        .unwrap()
+        .dishes = 2;
+    assert_eq!(
+        staff::station_access(&w, &c, table),
+        None,
+        "a side over a guest"
+    );
+    w.apply(
+        &c,
+        Command::PlayerQueue {
+            act: PlayerAct::ClearTable { table },
+            front: true,
+        },
+    )
+    .unwrap();
+    for _ in 0..600 {
+        w.tick(&c);
+        for g in w.guests.iter().filter(|g| !g.gone && g.pose == Pose::Sit) {
+            for s in w.staff.iter().filter(|s| s.present()) {
+                assert_ne!(
+                    s.tile(),
+                    g.tile(),
+                    "staff {} stands on the chair guest {} sits on (tick {})",
+                    s.id,
+                    g.id,
+                    w.tick
+                );
+            }
+        }
+    }
+}
+
+/// …and once somebody is in such a corner after all, the way out crosses as few seated
+/// guests as it must: one, not every chair on a straight line to the sink.
+#[test]
+fn a_way_over_a_taken_chair_crosses_no_more_of_them_than_it_must() {
+    let c = content();
+    let mut next = 1;
+    // the nook (1,1) behind the chair (1,2); a row of chairs along the way east
+    let (mut g, f) = grid::parse_layout(
+        "########\n#.######\n#hhhhh.#\n#......#\n########",
+        &c,
+        &mut next,
+    );
+    g.rebuild(&f, &c);
+    g.set_taken(vec![(1, 2), (2, 2), (3, 2), (4, 2), (5, 2)]);
+    let p = grid::find_path(&g, (1, 1), (6, 2), false).expect("a way out");
+    let over: Vec<_> = p.iter().filter(|t| g.is_taken(t.0, t.1)).collect();
+    assert_eq!(over, vec![&(1, 2)], "{p:?}");
+}
+
+/// 0.3.5 chaos find: a piece put down at night beside Karolina, who stood by a seated
+/// guest's chair, walled her in — that chair her only way out, she walked over the guest.
+/// Such a build is refused; with the chair free it's fine (nobody picks the way out of a
+/// nook one of the crew is in — `gates_in_use`).
+#[test]
+fn a_night_build_never_walls_the_crew_in_behind_a_seated_guest() {
+    let c = content();
+    let mut w = night(&c, 3);
+    place(&mut w, &c, "table_round", (27, 2)).unwrap();
+    place(&mut w, &c, "chair", (28, 2)).unwrap();
+    let k = karolina(&w);
+    w.staff[k].path.clear();
+    w.staff[k].pos = grid::tile_center((28, 1));
+    // the chair free: she may be walled in behind it
+    let mut free = w.clone();
+    assert_eq!(place(&mut free, &c, "table_round", (27, 1)), Ok(()));
+    assert_eq!(free.grid.nook_gates((28, 1)), vec![(28, 2)]);
+    // a guest on it: refused
+    let mut n = 0;
+    let gid = loop {
+        if let Some(g) = w
+            .guests
+            .iter()
+            .find(|g| g.seat.and_then(|(u, k)| guests::seat_tile(&w, u, k)) == Some((28, 2)))
+        {
+            break g.id;
+        }
+        guests::spawn_party(&mut w, &c, "students", 1, None, 1.0, 1.0, &[], None, true);
+        n += 1;
+        assert!(n < 60, "nobody took the chair");
+    };
+    let g = w.guests.iter_mut().find(|g| g.id == gid).unwrap();
+    g.pos = grid::tile_center((28, 2));
+    g.path.clear();
+    g.goal = Some((28, 2));
+    g.pose = Pose::Idle;
+    w.tick(&c);
+    assert!(w.grid.is_taken(28, 2), "the guest sits");
+    let k = karolina(&w);
+    w.staff[k].path.clear();
+    w.staff[k].pos = grid::tile_center((28, 1));
+    assert_eq!(
+        place(&mut w, &c, "table_round", (27, 1)),
+        Err(CommandError::BlocksPath)
+    );
+}

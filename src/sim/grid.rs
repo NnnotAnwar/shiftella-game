@@ -798,11 +798,17 @@ pub fn find_path(
 ) -> Option<Vec<(i32, i32)>> {
     // around the chairs (someone may sit there) when there is a way; across a free chair
     // otherwise; over someone's chair only when nothing else leads there (an old layout
-    // where a chair is reached through another — new builds can't do that)
+    // where a chair is reached through another — new builds can't do that), and then over
+    // as few of them as there is a way (0.3.5 chaos find: walled in behind a seated guest,
+    // her way out to the sink went on across another seated guest she could have passed)
     find_path_in(grid, from, to, guest, 2)
         .or_else(|| find_path_in(grid, from, to, guest, 1))
         .or_else(|| find_path_in(grid, from, to, guest, 0))
 }
+
+/// The extra cost of a step over someone's chair in the last-resort search: more than any
+/// way around it.
+const TAKEN_STEP: u32 = 100_000;
 
 fn find_path_in(
     grid: &Grid,
@@ -874,7 +880,10 @@ fn find_path_in(
             if diag && (!pass(cx + dx, cy) || !pass(cx, cy + dy)) {
                 continue;
             }
-            let step = if diag { 14 } else { 10 };
+            let mut step = if diag { 14 } else { 10 };
+            if avoid == 0 && (nx, ny) != to && grid.is_taken(nx, ny) {
+                step += TAKEN_STEP;
+            }
             let ng = cost + step;
             if ng < g[ni] {
                 g[ni] = ng;

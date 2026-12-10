@@ -634,10 +634,15 @@ pub(crate) fn station_access(w: &World, content: &Content, uid: u32) -> Option<(
     let p = w.furniture_by_uid(uid)?;
     let d = content.furniture_def(&p.def)?;
     // never a chair somebody sits on (chaos find: a helper walked onto a seated guest's
-    // chair to clear the table it stands by)
+    // chair to clear the table it stands by), nor a nook while somebody sits or is headed
+    // to sit on its way in (0.2.4 chaos find: she cleared a table in a nook behind two
+    // chairs, a guest sat down on one, and she climbed out over them; 0.3.5 chaos find: a
+    // table walled in by its seated guests sent her over one of them into the nook behind
+    // it — the last fallbacks took any side). While she's in there, guests leave those
+    // chairs alone (`gates_in_use`). No side left: the piece waits (None).
     let tiles: Vec<(i32, i32)> = grid::access_tiles(&w.grid, d, p)
         .into_iter()
-        .filter(|t| !w.grid.is_taken(t.0, t.1))
+        .filter(|t| !w.grid.is_taken(t.0, t.1) && nook_open(w, *t))
         .collect();
     // a side one can get to: a front tile walled in by other pieces (grandma's bookcase and
     // bench around her marble table) sent every helper after it and back, all night — and
@@ -655,11 +660,6 @@ pub(crate) fn station_access(w: &World, content: &Content, uid: u32) -> Option<(
             .filter_map(|&t| pick(t))
             .min_by_key(|t| (t.1, t.0))
     };
-    // a nook's spot only while nobody sits or is headed to sit on its way in (0.2.4 chaos
-    // find: she cleared a table in a nook behind two chairs, a guest sat down on one, and
-    // she climbed out over them); while she's in there, guests leave those chairs alone
-    // (`gates_in_use`)
-    let open = |t: &&(i32, i32)| nook_open(w, **t);
     tiles
         .iter()
         .filter(clear)
@@ -667,15 +667,6 @@ pub(crate) fn station_access(w: &World, content: &Content, uid: u32) -> Option<(
         .or(tiles.iter().find(clear))
         .copied()
         .or_else(|| corner(&|t| stand_next_to_clear(w, t, from)))
-        .or_else(|| {
-            tiles
-                .iter()
-                .filter(reached)
-                .filter(open)
-                .find(staff)
-                .or(tiles.iter().filter(reached).find(open))
-                .copied()
-        })
         .or_else(|| {
             tiles
                 .iter()
@@ -690,7 +681,7 @@ pub(crate) fn station_access(w: &World, content: &Content, uid: u32) -> Option<(
 }
 
 /// The seat tiles guests sit on or walk to.
-fn claimed_seats(w: &World) -> Vec<(i32, i32)> {
+pub(crate) fn claimed_seats(w: &World) -> Vec<(i32, i32)> {
     w.guests
         .iter()
         .filter_map(|g| g.seat)
@@ -805,9 +796,12 @@ fn stand_next_to_in(
     let mut best: Option<(i32, i32)> = None;
     for (dx, dy) in NEXT_TO {
         let n = (t.0 + dx, t.1 + dy);
+        // (nor in a nook while somebody sits or is headed to sit on its way in: she'd
+        // climb over them — see `station_access`)
         if !w.grid.walkable(n.0, n.1)
             || !w.grid.reached(n.0, n.1)
             || (avoid_seats && w.grid.is_seat(n.0, n.1))
+            || !nook_open(w, n)
         {
             continue;
         }
