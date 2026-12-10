@@ -54,11 +54,14 @@ Related files:
 | **Calm night** | 22:00–01:00 and any time with few guests | Lo-fi beat, Rhodes, lots of room for the rain | ~72 BPM, A minor / dorian | 90–120 s, loop | `mus_night_calm_loop.ogg` | generated (first batch) |
 | **Rush** | A queue, or the hall is nearly full | Jazz-hop: swinging drums, walking bass, vibraphone, trumpet. Lively, but cozy | ~96 BPM | 60–90 s, loop | `mus_rush_loop.ogg` | generated (first batch) |
 | **Deep night** | 03:00–05:00 | Sparse: solo piano and pad, the drums almost disappear. Silence is part of the music | ~64 BPM, minor | 90–120 s, loop | `mus_late_night_loop.ogg` | P1 |
-| **3:33 — the strange guest** | At exactly 03:33 (story) | The music doesn't change, it "spoils": slows by 3–5 %, the tape wobbles, the clock stops. A separate short stinger and a bed | — | stinger 3–5 s + a 20–30 s bed loop | `stg_333_arrival.ogg`, `amb_333_bed_loop.ogg` | P1 |
-| **Dawn** | 05:00–06:00 | Warmth returns: clarinet or accordion, birds, the first tram | ~70 BPM, major | 60 s, loop or once | `mus_dawn.ogg` | P2 |
+| **3:33 — the strange guest** | The stranger's scenes at 03:33 (`guest333_first`, `guest333_question`, `last_333`, `last_333_sold`) | Celesta and glass harmonica, a suspended motif, a faint tick; still, gently uncanny, ends unresolved | ~60 BPM | 45 s, repeats while the scene lasts | `mus_stranger_333.ogg` | generated (second batch) |
+| **Dawn walk** | The morning summary and the walk home (not the back step) | Fingerpicked guitar, felt piano, upright bass, brushes: tired but content | ~76 BPM, G major | 75 s, repeats | `mus_dawn_walk.ogg` | generated (second batch) |
+| **Storm / power cut** | The storm night's scenes (`act4_storm`, `sindelar_storm`), `lamp_battery`, and any blackout at night (quietly, `records.ron` → `house.blackout_volume`: the jukebox and the radio are dead) | Sparse and candlelit: cello drone, slow piano, a music-box motif; a little tense | ~60 BPM | 75 s, loop | `mus_storm_night.ogg` | generated (second batch) |
+| **Šindelář / the franchise** | His scenes: `franchise_visit`, `franchise_decision`, `franchise_again`, `franchise_last`, `franchise_moves_in` (played softly, −3 dB) | Cold, sleek corporate synth, glassy bells, a very soft pulse — the 24-hour shop against the café's warm acoustic sound | ~110 BPM | 60 s, loop | `mus_franchise_nonstop.ogg` | generated (second batch) |
 | **Shift summary** | The results screen | A short jingle: a good night — a warm cadence, a bad one — a gentle minor | — | 4–8 s | `stg_shift_good.ogg`, `stg_shift_bad.ogg` | P1 |
 | **Key story moments** | Night 1 (the inheritance, the first shift), grandma's notes, the regulars' stories, night 30 | Grandma's leitmotif (a simple 4-bar clarinet or piano melody). It returns in variations in the menu, at dawn and in the finale | — | 30–60 s, once | `mus_story_grandma_theme.ogg`, `mus_story_night01.ogg` … | P2 |
-| **Finale** | After night 30 («Light in the Window» or «Last Train») | The full version of the leitmotif: piano, strings, clarinet. Bittersweet, without pathos | ~70 BPM | 2–3 min | `mus_ending.ogg` | P2 |
+| **Finale: «Light in the Window»** | `ending_light` from the moment the regulars gather (again after the stranger's answer, for the window) through the platform epilogue, the last summary and the credits | Felt piano, Rhodes, then strings; D minor resolving to D major, a long ringing chord | ~72 BPM | 90 s, repeats | `mus_ending_light.ogg` | generated (second batch) |
+| **Finale: «The Last Train»** | `ending_last_train` from the photo off the wall through the 06:12, the train-window epilogue, the last summary and the credits | Nylon guitar and felt piano over a soft train-wheel pulse, a muted cello; fades out | ~80 BPM | 90 s, repeats | `mus_ending_last_train.ogg` | generated (second batch) |
 
 **Leitmotifs:**
 1. *Grandma / the café* — a 4-bar melody. A hint of it in the menu, the whole thing in the finale.
@@ -114,7 +117,7 @@ The sound is built from three independent layers, each with its own volume.
 
 ## 4. The full SFX list
 
-Priority: **P0** — the first batch (in `prompts.json`, generated), **P1** — needed for a vertical slice, **P2** — later.
+Priority: **P0** — the first batch (in `prompts.json`, generated), **P1** — needed for a vertical slice, **P2** — later. The second batch (2026-12-10, generated) is listed in §4.7.
 
 ### 4.1 Café and service
 | File | Game event | Description | Length | Loop | Var. | Prio. |
@@ -199,6 +202,29 @@ Priority: **P0** — the first batch (in `prompts.json`, generated), **P1** — 
 | `ui_speed_change.wav` | Pause / ×1 / ×2 / ×3 | A switch click | 0.2 s | 1 | P1 |
 
 UI sounds are 6 dB quieter than game SFX. Repeat at most once per 80 ms, so hover doesn't "crackle".
+
+### 4.7 The story's scenes and the mini-games (second batch, generated 2026-12-10)
+One-shots normalised to −16…−20 LUFS (−1.5 dBTP), loops to −24 LUFS; the mix in `audio::Sfx::gain`
+keeps the trains, the van and the tools well under the music and the pours and the star at UI level.
+A scene's `amb_` loop is held until the scene ends (the player then lets it go); skipping a scene
+plays none of the one-shots it skips.
+
+| File | Where it plays | Description | Length | Loop |
+|---|---|---|---|---|
+| `sfx_station_gong.wav` | Before a train stops in a scene: `last_333`, `answer`, the 06:12 in `ending_last_train` | The station's PA chime, no voice | 3 s | — |
+| `sfx_train_arrive.wav` | Every staged train that stops (`Stage::TrainArrive`): the opening, 3:33, the answer, the 06:12 | A regional train braking to a stop | 10 s | — |
+| `sfx_train_doors.wav` | Someone steps off (the opening, the stranger at 3:33) or boards (`Stage::Board`) | Sliding doors, a hiss and a chime | 3 s | — |
+| `sfx_train_depart.wav` | The standing train leaves (`Stage::TrainDepart`); the train gliding out of the «Light in the Window» platform shot | Door beeps, then it pulls away | 10 s | — |
+| `amb_train_interior.ogg` | Under the «Last Train» train-window epilogue | Inside a moving train at night | 20 s | yes |
+| `amb_platform_evening.ogg` | Under the «Light in the Window» platform epilogue | A quiet evening platform, light drizzle | 20 s | yes |
+| `sfx_van_arrive.wav` | `franchise_moves_in`: the installers' van pulls up | A van pulls up, engine off, a door slams | 6 s | — |
+| `sfx_ladder.wav`, `sfx_drill.wav` | `franchise_moves_in`: the installers at the sign; `sfx_drill` also from the train window when the sign is swapped the morning she signed | A ladder against the wall; a cordless screwdriver | 2 s, 3 s | — |
+| `sfx_neon_on.wav` | `franchise_moves_in`: NONSTOP 24 lights | An LED sign: a click and a buzz | 3 s | — |
+| `sfx_battery_click.wav` | `lamp_battery`; a later blackout at night with grandma's lamp lit, ~0.9 s after `sfx_power_outage` | A relay under the sill, a faint warm hum | 2 s | — |
+| `sfx_pour.wav` | Mini-games: a pour from a jug starts (the latte's milk, chai's warm milk) | Coffee from a small jug into a cup (trimmed) | 0.75 s | — |
+| `sfx_tea_pour.wav` | Mini-games: the kettle starts to pour (the pour-over) | Boiled water into a teapot (trimmed) | 1.75 s | — |
+| `sfx_mg_success.wav` | Mini-games: a played cup is done | Three soft rising notes | 2 s | — |
+| `ui_star.wav` | Mini-games: the live star bar lights its 2nd / 3rd star (once each per cup) | One soft sparkle | 1.2 s | — |
 
 ---
 
@@ -293,6 +319,7 @@ You need your own ElevenLabs account. The Music API works only on paid plans; ch
 
 ## 9. Next steps
 1. ~~Get a key and generate the first batch (3 tracks and 10 SFX), listen, adjust the prompts.~~ Done on 2026-11-25.
+   ~~The story's own music and scene sounds (6 tracks, 15 SFX).~~ Done on 2026-12-10 (§2, §4.7).
 2. Check the loop seams and trim on a bar boundary if needed.
 3. The P1 list: late night, day planning, the 3:33 and summary stingers, room tone, the murmur of voices, the UI set. The UI set could come from a CC0 pack (see `sources.md`) to save credits.
 4. Grandma's leitmotif: write the 4 bars in MIDI, then ask for variations (ElevenLabs Music can take an audio reference on paid plans) or commission a composer.

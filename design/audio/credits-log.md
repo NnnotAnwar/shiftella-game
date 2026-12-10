@@ -48,6 +48,44 @@ ffmpeg encodes to OGG Vorbis q6 stereo or 16-bit WAV, 44.1 kHz.
 - The documentation doesn't state the price of music (3 tracks, 4 min 15 s); the script tries to measure it from the subscription counter.
 - To save credits when you regenerate, start with `--kind sfx` or `--only menu_theme` and listen before generating the rest.
 
+## Second batch, 2026-12-10
+
+The story's own music and the sounds of its scenes: 6 music tracks + 15 SFX (21 files, all successful;
+`generation-log.jsonl` has the machine log, the full prompts are in `prompts.json`). Same endpoints,
+models and formats as the first batch. Afterwards the one-shots were normalised to −16…−20 LUFS with a
+−1.5 dBTP limiter (the loops stay at −24 LUFS, the music at −18 LUFS), and `sfx_pour` / `sfx_tea_pour`
+were trimmed to the pour itself (generated at 2 s and 3 s). Where each one plays: `sound-design.md` §2
+and §4.7.
+
+### Music (`music_v2_5`, instrumental)
+| id | File | Length | The prompt in brief |
+|---|---|---|---|
+| ending_light | `assets/audio/music/mus_ending_light.ogg` | 90.04 s | closing theme of «Light in the Window»: felt piano, Rhodes, then strings; D minor resolving to D major, ends on a long ringing chord |
+| ending_last_train | `assets/audio/music/mus_ending_last_train.ogg` | 90.04 s | closing theme of «The Last Train»: nylon guitar and felt piano over a soft train-wheel pulse, muted cello; fades out |
+| storm_night | `assets/audio/music/mus_storm_night.ogg` | 75.1 s | loopable, sparse, candlelit, slightly tense: cello drone, slow piano, a music-box motif (the power cut / storm night) |
+| stranger_333 | `assets/audio/music/mus_stranger_333.ogg` | 45.04 s | 3:33 and the stranger in the grey coat: celesta and glass harmonica, a faint tick; ends unresolved |
+| franchise_nonstop | `assets/audio/music/mus_franchise_nonstop.ogg` | 60.03 s | loopable, cold sleek corporate synth arpeggios, glassy bells, a very soft four-on-the-floor (Šindelář / NONSTOP 24) |
+| dawn_walk | `assets/audio/music/mus_dawn_walk.ogg` | 75.05 s | walking home at dawn after the shift: fingerpicked guitar, felt piano, upright bass, brushes; hopeful |
+
+### SFX (`eleven_text_to_sound_v2`)
+| id | File | Length | Loop | In brief |
+|---|---|---|---|---|
+| train_arrive | `assets/audio/sfx/sfx_train_arrive.wav` | 10 s | — | a regional train arriving and braking to a stop at the platform |
+| train_depart | `assets/audio/sfx/sfx_train_depart.wav` | 10 s | — | door-closing beeps, then the train pulls away |
+| train_doors | `assets/audio/sfx/sfx_train_doors.wav` | 3 s | — | sliding doors open with a hiss and a chime |
+| station_gong | `assets/audio/sfx/sfx_station_gong.wav` | 3 s | — | the station's PA chime, no voice |
+| train_interior | `assets/audio/sfx/amb_train_interior.ogg` | 20 s | yes | inside a moving train at night, the wheels' clack |
+| platform_evening | `assets/audio/sfx/amb_platform_evening.ogg` | 20 s | yes | a quiet platform in the evening, light drizzle, a distant murmur |
+| van_arrive | `assets/audio/sfx/sfx_van_arrive.wav` | 6 s | — | a small van pulls up, the engine stops, a door slams |
+| drill | `assets/audio/sfx/sfx_drill.wav` | 3 s | — | a cordless screwdriver into a sign bracket |
+| ladder | `assets/audio/sfx/sfx_ladder.wav` | 2 s | — | an aluminium ladder against a wall |
+| neon_on | `assets/audio/sfx/sfx_neon_on.wav` | 3 s | — | an LED shop sign switching on: a click and a buzz |
+| battery_click | `assets/audio/sfx/sfx_battery_click.wav` | 2 s | — | an old relay clicks in under the sill, a faint warm hum (the window lamp's battery) |
+| pour | `assets/audio/sfx/sfx_pour.wav` | 0.75 s (trimmed from 2 s) | — | coffee poured from a small jug into a cup |
+| tea_pour | `assets/audio/sfx/sfx_tea_pour.wav` | 1.75 s (trimmed from 3 s) | — | boiled water poured into a teapot |
+| mg_success | `assets/audio/sfx/sfx_mg_success.wav` | 2 s | — | a short cozy three-note success jingle |
+| ui_star | `assets/audio/sfx/ui_star.wav` | 1.2 s | — | one soft sparkle chime for earning a star |
+
 ## ElevenLabs licences (checked on 2026-11-25)
 
 Sources:
@@ -86,3 +124,4 @@ What matters for the game:
 |---|---|---|---|
 | 2026-11-25 | — | 0 | no key found yet; prompts and script prepared |
 | 2026-11-25 | first batch: 3 music + 10 SFX | see the dashboard | all 13 OK; the in-script counter lagged (see "Status") |
+| 2026-12-10 | second batch: 6 music + 15 SFX | see the dashboard | all 21 OK; one-shots normalised to −16…−20 LUFS, −1.5 dBTP; `sfx_pour` / `sfx_tea_pour` trimmed |
