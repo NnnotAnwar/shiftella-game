@@ -631,6 +631,87 @@ fn helpers_never_take_wishes_and_karolina_can_hand_one_off() {
     assert!(matches!(item.origin, ItemOrigin::Helper { quality } if quality <= 0.75));
 }
 
+/// A wish handed to the helpers is still hers to make while nobody has started it: the card
+/// stays open for that guest, so a brew from it must not be refused ("can't make it now").
+#[test]
+fn karolina_can_still_brew_a_wish_she_handed_off() {
+    let c = content();
+    let mut w = World::new_sandbox(&c, SandboxSetup::default());
+    let helper = helper_with(&mut w, &c, &[Duty::Bar]);
+    bot::finish_cutscenes(&mut w, &c);
+    w.start_night(&c);
+    w.skip_prep(&c);
+    quiet(&mut w);
+    let hi = w.staff.iter().position(|s| s.id == helper).unwrap();
+    w.staff[hi].status = StaffStatus::OnDuty;
+    let take = |w: &mut World| {
+        let pid = spawn(w, &c, "travelers", 1, true);
+        let leader = party(w, pid).leader().unwrap();
+        w.apply(&c, Command::PlayerTakeOrder { guest: leader }).unwrap();
+        let (ok, _) = tick_until(w, &c, 900, |e| {
+            matches!(e, SimEvent::PlayerOrderTaken { guest, .. } if *guest == leader)
+        });
+        assert!(ok, "she takes the order");
+        (pid, leader)
+    };
+
+    // 1. handed off after she took it: the helpers' ticket waits, nobody on it yet
+    let (pid, leader) = take(&mut w);
+    w.apply(&c, Command::PlayerHandOff { guest: leader }).unwrap();
+    assert!(party(&w, pid).handed_off && !party(&w, pid).wish_open);
+    let chips = w.best_matches(&c, leader);
+    assert!(!chips.is_empty(), "the card still offers recipes");
+    let recipe = chips[0].0.clone();
+    let supplies = w.econ.supplies;
+    let ticket = w.items.iter().find(|i| i.party == pid && i.wish).unwrap();
+    let ticket_cost = c.menu_item(&ticket.menu).unwrap().cost as i64;
+    w.apply(
+        &c,
+        Command::PlayerBrew {
+            guest: leader,
+            recipe: recipe.clone(),
+            quality: 0.9,
+            mode: BrewMode::ByHand,
+        },
+    )
+    .expect("she takes the handed-off wish back");
+    let mine: Vec<_> = w.items.iter().filter(|i| i.party == pid).collect();
+    assert_eq!(mine.len(), 1, "the helpers' ticket is gone, hers replaces it");
+    assert!(mine[0].wish && matches!(mine[0].origin, ItemOrigin::Player { .. }));
+    let cost = |r: &str| {
+        let r = c.handson.recipe(r).unwrap();
+        c.menu_item(&r.base_item).unwrap().cost as i64 + r.cost_add as i64
+    };
+    assert_eq!(
+        w.econ.supplies,
+        supplies + ticket_cost - cost(&recipe),
+        "the ticket's supplies come back, hers are spent"
+    );
+    let (ok, ev) = tick_until(&mut w, &c, 1500, |e| {
+        matches!(e, SimEvent::PlayerServed { guest, .. } if *guest == leader)
+    });
+    assert!(ok, "she brews and serves it");
+    assert!(!ev.iter().any(|e| matches!(e,
+        SimEvent::OrderServed { party, staff, .. } if *party == pid && *staff == helper)));
+
+    // 2. handed off, but nothing the helpers know fits: the wish stays open — and hers
+    let (pid, leader) = take(&mut w);
+    w.parties.iter_mut().find(|p| p.id == pid).unwrap().handed_off = true;
+    assert!(party(&w, pid).wish_open);
+    let recipe = w.best_matches(&c, leader)[0].0.clone();
+    w.apply(
+        &c,
+        Command::PlayerBrew {
+            guest: leader,
+            recipe,
+            quality: 0.9,
+            mode: BrewMode::Quick,
+        },
+    )
+    .expect("she answers a handed-off wish nobody could make");
+    assert!(!party(&w, pid).wish_open);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Waiting
 // ---------------------------------------------------------------------------------------------

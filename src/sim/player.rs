@@ -533,8 +533,11 @@ pub(crate) fn brew(
     let q = brew_quality(w, content, recipe, mode, quality);
     let leader = w.parties[pi].leader().unwrap_or(0);
     let party_id = w.parties[pi].id;
+    if w.parties[pi].state == PartyState::WaitFood && (guest == leader || guest == party_id) {
+        take_back_handed_off(w, content, pi);
+    }
+    // (a handed-off wish that is still open — nothing the helpers know fits — is hers too)
     let for_wish = w.parties[pi].wish_open
-        && !w.parties[pi].handed_off
         && w.parties[pi].state == PartyState::WaitFood
         && (guest == leader || guest == party_id);
     let share = if mode == BrewMode::ByHand {
@@ -712,6 +715,35 @@ fn drop_clashing_side(w: &mut World, content: &Content, party: u32, leader: u32,
         refund += m.cost as i64;
     }
     w.econ.supplies += refund;
+}
+
+/// She makes a wish she handed off herself after all: the helpers' ticket nobody has started
+/// goes (its supplies back) and the wish is open and hers again, answered by her brew.
+/// (The order card still opens for that guest, so the brew must not be refused.)
+fn take_back_handed_off(w: &mut World, content: &Content, pi: usize) {
+    let p = &w.parties[pi];
+    if !p.handed_off || p.wish_open {
+        return;
+    }
+    let party = p.id;
+    let Some(ii) = w.items.iter().position(|i| {
+        i.party == party
+            && i.wish
+            && i.state == ItemState::Pending
+            && i.by.is_none()
+            && matches!(i.origin, ItemOrigin::Unassigned)
+    }) else {
+        return;
+    };
+    let it = w.items.remove(ii);
+    if let Some(mi) = content.menu_item(&it.menu) {
+        w.econ.supplies += mi.cost as i64;
+    }
+    let p = &mut w.parties[pi];
+    p.items.retain(|x| *x != it.id);
+    p.wish_open = true;
+    // hers again: should she drop it, the helpers may be handed it anew
+    p.handed_off = false;
 }
 
 /// `Command::PlayerUsual`.
