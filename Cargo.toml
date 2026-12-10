@@ -13,6 +13,10 @@ macroquad = { version = "0.4", features = ["audio"] }
 ron = "0.10"
 serde = { version = "1.0.229", features = ["derive"] }
 
+[build-dependencies]
+# Icon, version info and manifest for the Windows .exe (build.rs; a no-op on other targets).
+winresource = "0.1.34"
+
 # Build dependencies (macroquad, the audio decoder) optimized even in the dev profile:
 # otherwise music loading and FPS in `cargo run` are much slower. Our own crate still builds fast.
 [profile.dev.package."*"]

@@ -1,13 +1,15 @@
 """Draws the Shiftella app icon: a warm coffee cup under a crescent moon.
 
 Usage:
-    python3 -I tools/make_icon.py <Inter-Bold.ttf> <out.png> [--rgba <dir>]
+    python3 -I tools/make_icon.py <Inter-Bold.ttf> <out.png> [--rgba <dir>] [--ico <file.ico>]
 
 `out.png` is a 1024x1024 macOS-style icon (used for the .icns in the app bundle).
 With `--rgba <dir>` it also writes `icon_16.rgba`, `icon_32.rgba` and `icon_64.rgba`
 (raw RGBA, row-major) — the window/Dock icon compiled into the game binary, so
 macroquad does not show its default icon while the game runs — and `mark_256.png`,
 the brand mark used in in-game titles.
+With `--ico <file.ico>` it also writes the Windows icon (16/24/32/48/64/128/256 px), which
+`build.rs` embeds into the Windows .exe (packaging/windows/shiftella.ico).
 """
 
 import math
@@ -109,13 +111,27 @@ def icon_image() -> Image.Image:
     return icon
 
 
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+
+
+def write_ico(path) -> None:
+    """The Windows .exe icon: like the small sizes, the tile without the macOS padding."""
+    tile = tile_image()
+    images = [tile.resize((s, s), Image.LANCZOS) for s in sorted(ICO_SIZES, reverse=True)]
+    images[0].save(path, format="ICO", sizes=[im.size for im in images], append_images=images[1:])
+
+
 def main(argv) -> None:
-    if len(argv) not in (3, 5) or (len(argv) == 5 and argv[3] != "--rgba"):
-        sys.exit("usage: make_icon.py <Inter-Bold.ttf> <out.png> [--rgba <dir>]")
+    usage = "usage: make_icon.py <Inter-Bold.ttf> <out.png> [--rgba <dir>] [--ico <file.ico>]"
+    if len(argv) < 3 or len(argv) % 2 == 0:
+        sys.exit(usage)
+    opts = dict(zip(argv[3::2], argv[4::2]))
+    if not set(opts) <= {"--rgba", "--ico"}:
+        sys.exit(usage)
     icon = icon_image()
     icon.save(argv[2])
-    if len(argv) == 5:
-        out_dir = argv[4]
+    if "--rgba" in opts:
+        out_dir = opts["--rgba"]
         os.makedirs(out_dir, exist_ok=True)
         # small sizes: use the tile without the outer padding so it stays legible
         tile = tile_image()
@@ -125,7 +141,8 @@ def main(argv) -> None:
                 f.write(im.tobytes())
         # the game's brand mark for in-game titles (main menu, credits)
         tile.resize((256, 256), Image.LANCZOS).save(os.path.join(out_dir, "mark_256.png"))
-
+    if "--ico" in opts:
+        write_ico(opts["--ico"])
 
 if __name__ == "__main__":
     main(sys.argv)

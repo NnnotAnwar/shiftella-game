@@ -24,9 +24,40 @@ jobs:
         run: cargo build --release --bin shiftella-game
       - name: Build (dev)
         run: cargo build --release --bin shiftella-game --features dev --target-dir target-dev
+      # Icon, version info and manifest from build.rs (an anonymous exe looks suspicious to AV)
+      - name: Check Windows resources
+        shell: pwsh
+        run: ./scripts/check-win-resources.ps1 target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
+      # Unsigned Rust GUI executables are prone to heuristic false positives: catch them here
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: ./scripts/defender-scan.ps1 target/release/shiftella-game.exe target-dev/release/shiftella-game.exe
       - uses: actions/upload-artifact@v4
         with:
           name: shiftella-windows-exe
           path: |
             target/release/shiftella-game.exe
             target-dev/release/shiftella-game.exe
+
+  # TEMPORARY (one-off): scan the already published v0.3.6 Windows release with Defender to get
+  # the detection name. Remove after the run.
+  scan-v0_3_6:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download v0.3.6 release zip
+        shell: pwsh
+        run: |
+          gh release download v0.3.6 -p Shiftella-windows.zip -R ${{ github.repository }} -D release
+          Get-ChildItem release | Format-List Name, Length | Out-String | Write-Host
+          Expand-Archive release/Shiftella-windows.zip -DestinationPath release/unzipped
+          Get-ChildItem -Recurse release/unzipped -Filter *.exe | Format-List FullName, Length | Out-String | Write-Host
+      - name: Resources of the v0.3.6 exe (expected to be missing)
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/check-win-resources.ps1 release/unzipped/Shiftella/Shiftella.exe
+      - name: Scan v0.3.6 with Microsoft Defender
+        shell: pwsh
+        run: ./scripts/defender-scan.ps1 release/unzipped/Shiftella/Shiftella.exe release/Shiftella-windows.zip
