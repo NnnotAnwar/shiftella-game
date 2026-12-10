@@ -45,6 +45,7 @@ INDIGO = (0x63, 0x66, 0xF1)
 
 
 def load_make_icon():
+    sys.dont_write_bytecode = True  # no tools/__pycache__ left behind
     spec = importlib.util.spec_from_file_location(
         "make_icon", os.path.join(ROOT, "tools", "make_icon.py"))
     mod = importlib.util.module_from_spec(spec)
