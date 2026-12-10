@@ -3,16 +3,21 @@
 //! The world is measured in world pixels: one tile = `map::TILE` (64).
 //! `zoom` = screen pixels per world pixel.
 //!
-//! Controls: WASD / arrows (Shift + WASD while they steer Karolina at night,
-//! `screens::game::steer_ui`) or right (middle) button drag to move, mouse wheel to zoom
-//! towards the cursor.
+//! Controls: the arrows (Settings → Controls, the camera row), WASD too while Karolina can't
+//! walk (by day, build mode; Shift + WASD at night — `screens::game::steer_ui` sorts the keys
+//! out and hands [`WorldCamera::update_keys`] a direction), right (middle) button drag to
+//! move, mouse wheel to zoom towards the cursor. A key pan eases in and glides out a little.
 
 use macroquad::prelude::*;
 
 const MIN_ZOOM: f32 = 0.2;
 const MAX_ZOOM: f32 = 3.0;
-/// Keyboard pan speed, in screen pixels per second.
+/// Keyboard pan speed, in screen pixels per second (the same on screen at every zoom: slower
+/// over the world when zoomed in, faster zoomed out).
 const PAN_SPEED: f32 = 900.0;
+/// How quickly a key pan reaches its speed / settles after the key is let go (seconds, the
+/// time constant of the ease).
+const PAN_EASE: f32 = 0.07;
 
 /// The window in pixels — a fixed 1280×720 in unit tests, which build screens headless (no
 /// macroquad context there: the dev build's tests open every screen).
@@ -35,6 +40,8 @@ pub struct WorldCamera {
     /// The last update panned it (keys or a drag — not the wheel): the walking follow stops
     /// for that, not for a zoom.
     pub panned: bool,
+    /// The key pan's velocity (screen px / s): eases towards the held direction.
+    pan_vel: Vec2,
 }
 
 impl WorldCamera {
@@ -45,6 +52,7 @@ impl WorldCamera {
             zoom: zoom.clamp(MIN_ZOOM, MAX_ZOOM),
             drag_last: None,
             panned: false,
+            pan_vel: Vec2::ZERO,
         }
     }
 
@@ -61,6 +69,7 @@ impl WorldCamera {
             zoom,
             drag_last: None,
             panned: false,
+            pan_vel: Vec2::ZERO,
         }
     }
 
@@ -84,35 +93,21 @@ impl WorldCamera {
         }
     }
 
-    /// Camera input. Works while paused too (uses real frame time). Returns whether the
-    /// player moved it (keys, a drag, the wheel) — that ends a follow.
+    /// Camera input with the live keys (walking and the camera keys both pan; the café's own
+    /// camera sorts the keys out itself and calls [`WorldCamera::update_keys`]). Works while
+    /// paused too (real frame time). Returns whether the player moved it (keys, a drag, the
+    /// wheel).
     pub fn update(&mut self) -> bool {
-        self.update_keys(true)
+        use crate::settings::keys;
+        let a = keys::held(&keys::PAN, is_key_down);
+        let m = keys::held(&keys::MOVE, is_key_down);
+        self.update_keys(vec2((a.0 + m.0) as f32, (a.1 + m.1) as f32))
     }
 
-    /// [`WorldCamera::update`]; `keys` = WASD / the arrows pan it (not while they steer
-    /// Karolina with them).
-    pub fn update_keys(&mut self, keys: bool) -> bool {
-        let mut moved = false;
-        let dt = get_frame_time();
-
-        // Keys
-        let mut dir = Vec2::ZERO;
-        let key = |a: KeyCode, b: KeyCode| keys && (is_key_down(a) || is_key_down(b));
-        if key(KeyCode::W, KeyCode::Up) {
-            dir.y -= 1.0;
-        }
-        if key(KeyCode::S, KeyCode::Down) {
-            dir.y += 1.0;
-        }
-        if key(KeyCode::A, KeyCode::Left) {
-            dir.x -= 1.0;
-        }
-        if key(KeyCode::D, KeyCode::Right) {
-            dir.x += 1.0;
-        }
-        self.center += dir.normalize_or_zero() * PAN_SPEED * dt / self.zoom;
-        moved |= dir != Vec2::ZERO;
+    /// [`WorldCamera::update`] with the key direction already read (`dir`: x right, y down;
+    /// zero = no pan key held). Returns whether the player moved it — that ends a follow.
+    pub fn update_keys(&mut self, dir: Vec2) -> bool {
+        let mut moved = self.pan(dir, get_frame_time());
         self.panned = moved;
 
         // Drag with the right or middle button
@@ -139,5 +134,99 @@ impl WorldCamera {
             moved = true;
         }
         moved
+    }
+
+    /// A key pan step: the velocity eases towards `dir` at [`PAN_SPEED`] (so a tap nudges,
+    /// a hold runs, a release glides to a stop in a few frames). Headless — no window needed.
+    /// True while a direction is held.
+    pub fn pan(&mut self, dir: Vec2, dt: f32) -> bool {
+        let dt = dt.clamp(0.0, 0.1);
+        let want = dir
+            .clamp(Vec2::splat(-1.0), Vec2::splat(1.0))
+            .normalize_or_zero()
+            * PAN_SPEED;
+        let k = 1.0 - (-dt / PAN_EASE).exp();
+        self.pan_vel = self.pan_vel.lerp(want, k);
+        if want == Vec2::ZERO && self.pan_vel.length() < 8.0 {
+            self.pan_vel = Vec2::ZERO;
+        }
+        self.center += self.pan_vel * dt / self.zoom.max(0.01);
+        want != Vec2::ZERO
+    }
+
+    /// Drops the key pan's glide (something else takes the camera: the follow, Home).
+    pub fn stop_pan(&mut self) {
+        self.pan_vel = Vec2::ZERO;
+    }
+
+    /// A key pan is still moving it (held or gliding out).
+    pub fn panning(&self) -> bool {
+        self.pan_vel != Vec2::ZERO
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_pan_eases_in_runs_and_glides_to_a_stop() {
+        let mut c = WorldCamera::at(vec2(500.0, 300.0), 1.0);
+        let dt = 1.0 / 60.0;
+        assert!(c.pan(vec2(1.0, 0.0), dt));
+        let first = c.center.x - 500.0;
+        assert!(
+            first > 0.0 && first < PAN_SPEED * dt * 0.5,
+            "eases in: {first}"
+        );
+        for _ in 0..30 {
+            c.pan(vec2(1.0, 0.0), dt);
+        }
+        let x = c.center.x;
+        c.pan(vec2(1.0, 0.0), dt);
+        let step = c.center.x - x;
+        assert!((step - PAN_SPEED * dt).abs() < 1.0, "full speed: {step}");
+        assert_eq!(c.center.y, 300.0);
+        // let go: a short glide, then still
+        assert!(!c.pan(Vec2::ZERO, dt));
+        let mut frames = 0;
+        while c.panning() && frames < 120 {
+            c.pan(Vec2::ZERO, dt);
+            frames += 1;
+        }
+        assert!(frames < 30, "settles in half a second: {frames}");
+        let rest = c.center;
+        c.pan(Vec2::ZERO, dt);
+        assert_eq!(c.center, rest);
+    }
+
+    #[test]
+    fn the_pan_keeps_its_screen_speed_at_any_zoom_and_diagonals_are_not_faster() {
+        let run = |zoom: f32, dir: Vec2| {
+            let mut c = WorldCamera::at(Vec2::ZERO, zoom);
+            for _ in 0..60 {
+                c.pan(dir, 1.0 / 60.0);
+            }
+            c.center * c.zoom
+        };
+        let near = run(2.0, vec2(1.0, 0.0));
+        let far = run(0.5, vec2(1.0, 0.0));
+        assert!((near.x - far.x).abs() < 1.0, "{near} {far}");
+        let diag = run(1.0, vec2(1.0, 1.0)).length();
+        let straight = run(1.0, vec2(0.0, 1.0)).length();
+        assert!((diag - straight).abs() < 1.0, "{diag} {straight}");
+    }
+
+    #[test]
+    fn stop_pan_drops_the_glide() {
+        let mut c = WorldCamera::at(Vec2::ZERO, 1.0);
+        for _ in 0..10 {
+            c.pan(vec2(0.0, -1.0), 1.0 / 60.0);
+        }
+        c.stop_pan();
+        assert!(!c.panning());
+        let at = c.center;
+        c.pan(Vec2::ZERO, 1.0 / 60.0);
+        assert_eq!(c.center, at);
     }
 }

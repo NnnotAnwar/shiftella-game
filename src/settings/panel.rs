@@ -44,8 +44,8 @@ thread_local! {
     static TAB: Cell<usize> = const { Cell::new(0) };
     /// Controls: the action waiting for its new key.
     static CAPTURE: Cell<Option<Action>> = const { Cell::new(None) };
-    /// Controls: the last refused key (shown under the list) and when.
-    static REFUSED: Cell<Option<(KeyCode, f64)>> = const { Cell::new(None) };
+    /// Controls: the last refused key (shown under the list), for which action, and when.
+    static REFUSED: Cell<Option<(Action, KeyCode, f64)>> = const { Cell::new(None) };
 }
 
 /// Opens the panel on a tab (`SHIFTELLA_SETTINGS_TAB` in screenshot runs).
@@ -399,7 +399,7 @@ fn controls_tab(
                 CAPTURE.with(|c| c.set(None));
                 REFUSED.with(|c| c.set(None));
             } else {
-                REFUSED.with(|c| c.set(Some((k, ui.time()))));
+                REFUSED.with(|c| c.set(Some((a, k, ui.time()))));
             }
         }
     }
@@ -414,14 +414,27 @@ fn controls_tab(
         Some(2),
     );
     *y += hh + 10.0;
-    // two columns of rows: label · keycap button
-    let n = Action::ALL.len();
+    // two columns of rows: label · keycap button; walking and the camera are one row each
+    // with their four keys (up, left, down, right)
+    let rows_of: Vec<ControlRow> = [
+        ControlRow::Group(&keys::MOVE),
+        ControlRow::Group(&keys::PAN),
+    ]
+    .into_iter()
+    .chain(
+        Action::ALL
+            .iter()
+            .filter(|a| !a.is_direction())
+            .map(|a| ControlRow::One(*a)),
+    )
+    .collect();
+    let n = rows_of.len();
     let per_col = n.div_ceil(2);
     let col_gap = 16.0;
     let col_w = (rows.w - col_gap) / 2.0;
     let row_h = (26.0 * rows.k).max(23.0).max(t.strong().line_h() + 6.0);
     let label_st = t.body();
-    for (i, a) in Action::ALL.iter().copied().enumerate() {
+    for (i, row) in rows_of.iter().enumerate() {
         let col = i / per_col;
         let rr = Rect::new(
             rows.x0 + col as f32 * (col_w + col_gap),
@@ -429,31 +442,70 @@ fn controls_tab(
             col_w,
             row_h,
         );
-        let key = s.keys.key(a);
-        let conflict = s.keys.conflict_of(a);
-        let waiting = capture == Some(a);
-        let label = if waiting {
-            loc.tr_owned("access.controls.press")
-        } else {
-            keys::badge(key)
+        let acts: &[Action] = match row {
+            ControlRow::One(a) => std::slice::from_ref(a),
+            ControlRow::Group(g) => &g[..],
         };
-        let mut b = Button::new(&label).secondary();
-        if waiting {
-            b = b.primary();
+        // the keycap buttons, right-aligned (a group's four share the room)
+        let mut bx = rr.right();
+        let mut any_conflict = false;
+        for a in acts.iter().rev().copied() {
+            let key = s.keys.key(a);
+            let conflict = s.keys.conflict_of(a);
+            any_conflict |= conflict.is_some();
+            let waiting = capture == Some(a);
+            let label = match (waiting, row) {
+                (true, ControlRow::One(_)) => loc.tr_owned("access.controls.press"),
+                (true, ControlRow::Group(_)) => "…".to_string(),
+                (false, _) => keys::badge(key),
+            };
+            let mut b = Button::new(&label).secondary();
+            if waiting {
+                b = b.primary();
+            }
+            // a group's button names its direction ("Walk left"); a conflict says with what
+            let conflict_tip = conflict.map(|o| {
+                loc.trf(
+                    "access.controls.conflict",
+                    &[("action", &loc.tr_owned(&o.label_key()))],
+                )
+            });
+            // (with its key: a long key name may not fit the small keycap)
+            let tip = match (row, conflict_tip) {
+                (ControlRow::One(_), t) => t,
+                (ControlRow::Group(_), c) => {
+                    let mut t = format!("{} · {}", loc.tr_owned(&a.label_key()), keys::badge(key));
+                    if let Some(c) = c {
+                        t = format!("{t} · {c}");
+                    }
+                    Some(t)
+                }
+            };
+            if let Some(tp) = &tip {
+                b = b.tooltip(tp);
+            }
+            let bw = match row {
+                ControlRow::One(_) => ui.button_width(&b).clamp(44.0, col_w * 0.5),
+                // a one-glyph keycap stays narrow, so the label keeps its room
+                ControlRow::Group(_) if label.chars().count() == 1 => {
+                    ui.button_width(&b).clamp(26.0, 34.0)
+                }
+                ControlRow::Group(_) => ui.button_width(&b).clamp(28.0, col_w * 0.2),
+            };
+            let br = Rect::new(bx - bw, rr.y + 1.0, bw, rr.h - 2.0);
+            bx -= bw + 3.0;
+            if ui.button(("set_key", a.id()), br, &b).clicked {
+                CAPTURE.with(|c| c.set(if waiting { None } else { Some(a) }));
+                REFUSED.with(|c| c.set(None));
+            }
         }
-        let tip = conflict.map(|o| {
-            loc.trf(
-                "access.controls.conflict",
-                &[("action", &loc.tr_owned(&o.label_key()))],
-            )
-        });
-        if let Some(tp) = &tip {
-            b = b.tooltip(tp);
-        }
-        let bw = ui.button_width(&b).clamp(44.0, col_w * 0.5);
-        let br = Rect::new(rr.right() - bw, rr.y + 1.0, bw, rr.h - 2.0);
-        let mut lr = Rect::new(rr.x, rr.y, rr.w - bw - 6.0, rr.h);
-        if conflict.is_some() {
+        let label = match row {
+            ControlRow::One(a) => loc.tr_owned(&a.label_key()),
+            ControlRow::Group(g) if g[0] == Action::MoveUp => loc.tr_owned("access.group.move"),
+            ControlRow::Group(_) => loc.tr_owned("access.group.pan"),
+        };
+        let mut lr = Rect::new(rr.x, rr.y, (bx + 3.0 - 6.0 - rr.x).max(0.0), rr.h);
+        if any_conflict {
             // a warning glyph (shape + colour) before the label
             crate::ui::draw_icon(
                 Icon::Warning,
@@ -464,24 +516,20 @@ fn controls_tab(
             lr = Rect::new(lr.x + 18.0, lr.y, lr.w - 18.0, lr.h);
         }
         ui.fonts.draw_fit(
-            &loc.tr_owned(&a.label_key()),
+            &label,
             lr,
-            &label_st.color(if conflict.is_some() { t.amber } else { t.text }),
+            &label_st.color(if any_conflict { t.amber } else { t.text }),
             Align::Left,
             0.85,
         );
-        if ui.button(("set_key", a.id()), br, &b).clicked {
-            CAPTURE.with(|c| c.set(if waiting { None } else { Some(a) }));
-            REFUSED.with(|c| c.set(None));
-        }
     }
     *y += per_col as f32 * (row_h + 2.0) + 6.0;
     // a refused key: why; else a word about conflicts
     let msg = REFUSED
         .with(Cell::get)
-        .filter(|(_, at)| ui.time() - at < 4.0)
-        .and_then(|(k, _)| {
-            keys::reserved_reason(k).map(|r| {
+        .filter(|(_, _, at)| ui.time() - at < 4.0)
+        .and_then(|(a, k, _)| {
+            keys::refusal(a, k).map(|r| {
                 loc.trf(
                     "access.controls.reserved",
                     &[("key", &keys::badge(k)), ("reason", &loc.tr_owned(r))],
@@ -511,6 +559,12 @@ fn controls_tab(
         );
     }
     *y += 30.0;
+}
+
+/// A row of the Controls list: one action, or a direction group's four keys.
+enum ControlRow {
+    One(Action),
+    Group(&'static [Action; 4]),
 }
 
 /// The first key pressed this frame (the one to bind), modifiers aside.

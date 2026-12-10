@@ -31,7 +31,8 @@ Mockups: `hud.svg`, `staff.svg`, `priorities.svg`, `schedule.svg`, `build.svg`, 
 | `Ctrl+Z` | undo (build, rozpis, priorities, demolish) | everywhere |
 | `R` · `X` | rotate · demolish mode | Build |
 | `Enter` | "Start the night" (day) · close the morning summary | planning / summary |
-| `WASD` / arrows, right-drag, wheel, `Home` | camera: pan, drag, zoom, frame the whole café | the world |
+| `WASD` | walk Karolina, the camera following (`Z` follow on / off); the camera when she can't walk (day, build, a panel open) | the world, at night |
+| arrows, right-drag, wheel, `Home` | camera: pan, drag, zoom, frame the whole café (a pan lets Karolina walk out of view until she sets off again); a panel / list that reads the arrows keeps them | the world |
 
 In cutscenes: click / `Space` — next line, `1–4` — choices, hold `Esc` — skip, `A` — auto-advance, hold `Ctrl` — faster.
 

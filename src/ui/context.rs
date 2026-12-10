@@ -132,6 +132,11 @@ pub struct Ui {
     z: u32,
     regions: Vec<(Rect, u32)>,
     prev_regions: Vec<(Rect, u32)>,
+    /// The keys something asked about this frame / last frame (a list's arrows, a grid, a
+    /// slider, the dialogue choices, the duties board's S): the world camera leaves those
+    /// alone ([`Ui::key_wanted`]).
+    keys_read: std::cell::RefCell<Vec<KeyCode>>,
+    prev_keys_read: Vec<KeyCode>,
     sounds: Vec<UiSound>,
     tooltip: Option<(String, Rect)>,
     clip: Vec<Rect>,
@@ -187,6 +192,8 @@ impl Ui {
             z: 0,
             regions: Vec::new(),
             prev_regions: Vec::new(),
+            keys_read: std::cell::RefCell::new(Vec::new()),
+            prev_keys_read: Vec::new(),
             sounds: Vec::new(),
             tooltip: None,
             clip: Vec::new(),
@@ -315,6 +322,7 @@ impl Ui {
         self.update_repeat();
 
         self.prev_regions = std::mem::take(&mut self.regions);
+        self.prev_keys_read = self.keys_read.replace(Vec::new());
         self.z = 0;
         self.hot = None;
         self.hot_kind = CursorIcon::Default;
@@ -636,16 +644,34 @@ impl Ui {
 
     /// Hotkey pressed this frame and not consumed / not typing into a text field.
     pub fn key(&self, k: KeyCode) -> bool {
+        self.note_key(k);
         self.focus.is_none() && !self.consumed.contains(&k) && is_key_pressed(k)
     }
 
     /// Like [`Ui::key`] but also fires on key repeat (arrows, Backspace).
     pub fn key_repeat(&self, k: KeyCode) -> bool {
+        self.note_key(k);
         self.focus.is_none() && !self.consumed.contains(&k) && self.repeat_fire.contains(&k)
     }
 
     pub(crate) fn raw_repeat(&self, k: KeyCode) -> bool {
+        self.note_key(k);
         self.repeat_fire.contains(&k)
+    }
+
+    fn note_key(&self, k: KeyCode) {
+        let mut v = self.keys_read.borrow_mut();
+        if !v.contains(&k) {
+            v.push(k);
+        }
+    }
+
+    /// Some widget or panel listens to `k` (it asked about it this frame or the last): the
+    /// world camera doesn't pan with it meanwhile, so a key never does two things at once
+    /// (the arrows in the duties grid, the recipe book, the journal, the crew strip, a menu;
+    /// the duties board's S).
+    pub fn key_wanted(&self, k: KeyCode) -> bool {
+        self.prev_keys_read.contains(&k) || self.keys_read.borrow().contains(&k)
     }
 
     /// Mark a key as used so later `key()` calls (e.g. game hotkeys) ignore it.

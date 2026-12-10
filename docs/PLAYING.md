@@ -77,6 +77,7 @@ record for that seed (kept in the settings).
 
 | Do this | Mouse | Keyboard |
 |---|---|---|
+| Walk somewhere | click what she should do (she goes by herself) | **WASD** — the camera follows her; **E** does the thing beside her |
 | Wave at someone who just came in | click them | **G** |
 | Take an order (a guest with **!**, once they sit down or stand in the line) | click them, or their ticket on the rail | **Enter** on the rail (**[ ]** move along it) |
 | Brew | the order card: **1–4** pick a recipe · **Q** Quick / By hand · **U** the usual · **H** hand off · **K** the book | same |
@@ -387,7 +388,7 @@ needed for the story.
 
 At night press **P** or the small camera under the atmosphere meter (the amber number is the
 film left tonight: 3 a night). The café holds still and a viewfinder frames part of it: move a
-little with **WASD** / right-drag, zoom with the wheel, then **click** (or **Enter** / **Space**)
+little with the **arrows** / **WASD** / right-drag, zoom with the wheel, then **click** (or **Enter** / **Space**)
 to take the photo. A soft flash, the print slides into the corner and develops — drag over it
 to shake it faster; click it to open the journal. **Esc** (or **P**) puts the camera away
 without a photo. The photos go into the journal as extra photos of that night: small prints
@@ -398,7 +399,8 @@ never replace the polaroid you keep in the morning.
 
 | Key | |
 |---|---|
-| **WASD / arrows**, right-drag, wheel | move / zoom the camera · **Home** — whole café |
+| **WASD** | walk Karolina (at night, on the floor); the camera follows her (**Z** — follow on / off). By day, in build mode or with a panel open WASD moves the camera instead |
+| **Arrows**, right-drag, wheel | move / zoom the camera — always the camera, never Karolina; at night it lets her walk out of view until she sets off again, then it eases back to her (also **Shift+WASD**) · **Home** — whole café. While a panel, list or mini-game uses the arrows itself (the crew strip, the duties grid, the recipe book, the journal, menus, choices) they stay with it |
 | **Space** | pause / resume (all of these can be rebound: Settings → Controls) |
 | **1 / 2 / 3** | speed ×1 / ×2 / ×3 (also the buttons on the clock card) |
 | **C** | crew — the character card (Karolina, each helper, hiring); **arrows** step through the crew |
@@ -421,12 +423,16 @@ never replace the polaroid you keep in the morning.
 In cutscenes: click / **Space** — next line, **1–4** — choices, hold **Esc** — skip,
 **A** — auto-advance, hold **Ctrl** — faster.
 
-These are the default keys. **Settings → Controls** rebinds the main actions (the panels C / H /
-T / B / L / K / J, the camera P, the jukebox V, the nearest moment F, the chore E, the wave G, the queue Q,
-pause, the three speeds, How to play and mute): click an action, press its new key (**Esc**
-cancels). Two actions on one key are marked with a warning sign; keys with a fixed meaning (Esc,
-Enter, the camera's WASD / arrows / Home, the rail's [ ] and Backspace, build mode's R / X / Tab,
-the modifiers) can't be taken. **Reset keys** brings the defaults back. Every key hint in the game
+These are the default keys. **Settings → Controls** rebinds the main actions (walking — the four
+WASD keys — and the camera — the four arrows — each one row with four keycaps, the panels C / H /
+T / B / L / K / J, the photo camera P, the jukebox V, the nearest moment F, the chore E, the wave G,
+the queue Q, pause, the three speeds, How to play and mute): click an action, press its new key
+(**Esc** cancels). Two actions on one key are marked with a warning sign (swap walking to the arrows
+and the camera to WASD, say, and both rows warn until the second one is done); keys with a fixed
+meaning (Esc, Enter, Home, the rail's [ ] and Backspace, build mode's R / X / Tab, the modifiers)
+can't be taken, and WASD / the arrows are only for walking and the camera. A settings file from
+0.3.7 or older (when the arrows walked her too) simply gets WASD for walking and the arrows for the
+camera, its other changes kept. **Reset keys** brings the defaults back. Every key hint in the game
 follows: the keycaps on the dock and the panels, the speed tooltips, How to play and the tutorial
 lines. The old **P** for the duties board keeps working by day while P belongs to the camera.
 
