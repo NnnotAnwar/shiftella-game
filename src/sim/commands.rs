@@ -115,6 +115,56 @@ pub(super) fn people_in_the_way(
     Ok(())
 }
 
+/// The crew on the floor who can walk to the door without crossing a chair somebody sits
+/// on or is headed to (their ids). A night build that takes that from one of them is
+/// refused (`BlocksPath`, see [`crew_walled_in`]).
+pub(super) fn crew_out(w: &World) -> Vec<u32> {
+    let mut held = super::staff::claimed_seats(w);
+    held.extend(
+        w.guests
+            .iter()
+            .filter(|g| !g.gone && g.pose == Pose::Sit)
+            .map(|g| g.tile()),
+    );
+    let mut seen = vec![false; w.grid.tiles.len()];
+    let start = w.grid.entrance();
+    let mut stack = vec![start];
+    if let Some(i) = w.grid.idx(start.0, start.1) {
+        seen[i] = true;
+    }
+    while let Some((x, y)) = stack.pop() {
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let t = (x + dx, y + dy);
+            if let Some(i) = w.grid.idx(t.0, t.1)
+                && !seen[i]
+                && w.grid.walkable(t.0, t.1)
+                && !held.contains(&t)
+            {
+                seen[i] = true;
+                stack.push(t);
+            }
+        }
+    }
+    w.staff
+        .iter()
+        .filter(|s| s.present())
+        .filter(|s| {
+            let t = s.tile();
+            w.grid.idx(t.0, t.1).is_some_and(|i| seen[i])
+        })
+        .map(|s| s.id)
+        .collect()
+}
+
+/// One of the crew who could walk out before the build (`before`, from [`crew_out`]) now
+/// stands walled in behind a seated guest: their only way anywhere is over that guest
+/// (0.3.5 chaos find: a grinder put down beside Karolina, who stood taking an order by a
+/// chair, left the seated guest's chair her only way out).
+pub(super) fn crew_walled_in(w: &World, before: &[u32]) -> bool {
+    let after = crew_out(w);
+    before.iter().any(|id| !after.contains(id))
+}
+
 /// Every seat can be reached without climbing over another chair (someone may sit there).
 /// A build that breaks it is refused (`BlocksPath`); a layout that already broke it (an old
 /// save) isn't held against new builds.
@@ -144,10 +194,14 @@ pub(crate) fn place_piece(
     grid::can_place(&w.grid, d, piece.x, piece.y, piece.rot, None)?;
     people_in_the_way(w, d, piece.x, piece.y, piece.rot)?;
     let seats_before = seat_access_ok(w, content);
+    let crew_before = crew_out(w);
     occupy(w, d, &piece, true);
     w.furniture.push(piece.clone());
     w.grid.rebuild(&w.furniture, content);
-    if !connectivity_ok(w, content) || seats_before && !seat_access_ok(w, content) {
+    if !connectivity_ok(w, content)
+        || seats_before && !seat_access_ok(w, content)
+        || crew_walled_in(w, &crew_before)
+    {
         w.furniture.pop();
         occupy(w, d, &piece, false);
         w.grid.rebuild(&w.furniture, content);
@@ -1018,6 +1072,7 @@ impl World {
         grid::can_place(&self.grid, d, x, y, rot, Some(uid))?;
         people_in_the_way(self, d, x, y, rot)?;
         let seats_before = seat_access_ok(self, content);
+        let crew_before = crew_out(self);
         let old = self.furniture[i].clone();
         occupy(self, d, &old, false);
         let mut new = old.clone();
@@ -1027,7 +1082,10 @@ impl World {
         occupy(self, d, &new, true);
         self.furniture[i] = new;
         self.grid.rebuild(&self.furniture, content);
-        if !connectivity_ok(self, content) || seats_before && !seat_access_ok(self, content) {
+        if !connectivity_ok(self, content)
+            || seats_before && !seat_access_ok(self, content)
+            || crew_walled_in(self, &crew_before)
+        {
             let cur = self.furniture[i].clone();
             occupy(self, d, &cur, false);
             occupy(self, d, &old, true);

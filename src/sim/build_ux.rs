@@ -61,6 +61,7 @@ pub(crate) fn move_pieces(
     let saved_furniture = w.furniture.clone();
     let saved_objects = w.grid.objects.clone();
     let seats_before = super::commands::seat_access_ok(w, content);
+    let crew_before = super::commands::crew_out(w);
     let saved_rugs = w.grid.rugs.clone();
     let restore = |w: &mut World| {
         w.furniture = saved_furniture.clone();
@@ -114,6 +115,7 @@ pub(crate) fn move_pieces(
     w.grid.rebuild(&w.furniture, content);
     if !super::commands::connectivity_ok(w, content)
         || seats_before && !super::commands::seat_access_ok(w, content)
+        || super::commands::crew_walled_in(w, &crew_before)
     {
         restore(w);
         return Err(CommandError::BlocksPath);
