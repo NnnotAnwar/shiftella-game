@@ -27,7 +27,7 @@ ru Когда я была здесь в последний раз, прилав�
 
 scene.opening.05
 cs Vedle nádraží jedno tmavé okno. Nad ním holografický nápis s prasklým písmenem: CAFÉ NOCTURNE — kavárna u nádraží.
-en Beside the station, one dark window. Above it, a holo sign with a cracked letter: CAFÉ NOCTURNE — kavárna u nádraží.
+en Beside the station, one dark window. Above it, a holo sign with a cracked letter: CAFÉ NOCTURNE — kavárna u nádraží, the café by the station.
 uk Поруч із вокзалом — одне темне вікно. Над ним голографічна вивіска з тріснутою літерою: CAFÉ NOCTURNE — kavárna u nádraží.
 ru Рядом с вокзалом — одно тёмное окно. Над ним голографическая вывеска с треснувшей буквой: CAFÉ NOCTURNE — kavárna u nádraží.
 
@@ -518,7 +518,7 @@ ru Вот. Лидина поваренная книга. Отдала её мн�
 
 scene.vera_recipe.02
 cs Její kulajda. Kopr, houby, ztracené vejce a ještě něco, co mi nikdy neřekla. Možná to tam napsala.
-en Her kulajda. Dill, mushrooms, a poached egg and something she never told me. Maybe she wrote it down.
+en Her dill soup. Dill, mushrooms, a poached egg and something she never told me. Maybe she wrote it down.
 uk Її кулайда. Кріп, гриби, яйце-пашот і ще щось, чого вона мені так і не сказала. Може, записала.
 ru Её кулайда. Укроп, грибы, яйцо-пашот и ещё что-то, чего она мне так и не сказала. Может, записала.
 
@@ -549,7 +549,7 @@ ru Вера тихо плачет над супом. Потом просит е�
 
 scene.vera_tears.04
 cs Její kuchařku máš dost dlouho. Uvař mi její kulajdu, dítě. Počkám.
-en You've had her book long enough. Make me her kulajda, child. I'll wait.
+en You've had her book long enough. Make me her dill soup, child. I'll wait.
 uk Її книга в тебе вже досить довго. Звари мені її кулайду, дитино. Я почекаю.
 ru Её книга у тебя уже достаточно долго. Свари мне её кулайду, деточка. Я подожду.
 
@@ -1070,7 +1070,7 @@ ru Кофе тоже. И мы справляемся.
 
 scene.franchise_moves_in.01
 cs Před kavárnou zastaví bílá dodávka: NONSTOP 24 · MONTÁŽ. Pan Šindelář vystoupí první.
-en A white van stops outside the café: NONSTOP 24 · MONTÁŽ. Mr Šindelář gets out first.
+en A white van stops outside the café: NONSTOP 24 · MONTÁŽ — the fitters. Mr Šindelář gets out first.
 uk Біля кав'ярні зупиняється білий фургон: NONSTOP 24 · MONTÁŽ. Першим виходить пан Шинделарж.
 ru У кафе останавливается белый фургон: NONSTOP 24 · MONTÁŽ. Первым выходит пан Шинделарж.
 
@@ -1688,7 +1688,7 @@ ru Ты оставила мои монеты на столе. Она их тож
 
 scene.last_333_sold.01
 cs 03:33. Na reklamní obrazovce v okně se střídají barvy: NONSTOP 24 — OTEVŘENO VŽDY.
-en 03:33. In the window, the promo screen runs through its colours: NONSTOP 24 — OTEVŘENO VŽDY.
+en 03:33. In the window, the promo screen runs through its colours: NONSTOP 24 — OTEVŘENO VŽDY. Always open.
 uk 03:33. У вікні рекламний екран перебирає кольори: NONSTOP 24 — OTEVŘENO VŽDY.
 ru 03:33. В окне рекламный экран перебирает цвета: NONSTOP 24 — OTEVŘENO VŽDY.
 
@@ -2233,7 +2233,7 @@ ru Он выходит на перрон. Поезд увозит его без�
 
 scene.answer.11
 cs Na vteřinu ukáže tabule: Rn 333 — ODJEL. Pak už neukazuje nic.
-en For one second the board shows: Rn 333 — ODJEL. Then it shows nothing at all.
+en For one second the board shows: Rn 333 — ODJEL. Departed. Then it shows nothing at all.
 uk На секунду табло показує: Rn 333 — ODJEL. Потім — нічого.
 ru На секунду табло показывает: Rn 333 — ODJEL. Потом — ничего.
 

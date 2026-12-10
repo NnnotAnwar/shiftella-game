@@ -2325,12 +2325,13 @@ impl GameScreen {
     pub fn hotkeys(&mut self, ui: &mut Ui, cx: &mut Ctx) {
         use hands::Intent;
         let content = cx.content;
+        use crate::settings::keys::{Action as A, pressed};
+        // `M` mutes during a scene too (the story's loudest music plays there)
+        if !self.automation && pressed(ui, A::Mute) {
+            cx.audio.toggle_mute();
+        }
         if self.player.is_playing() || self.automation {
             return;
-        }
-        use crate::settings::keys::{Action as A, pressed};
-        if pressed(ui, A::Mute) {
-            cx.audio.toggle_mute();
         }
         if self.walk.is_open() || stories_ui::talk_hotkeys(self, ui) {
             return;

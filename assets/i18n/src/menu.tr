@@ -86,13 +86,13 @@ ru Гвоздика, апельсин и согретые руки.
 
 menu.topinka.name
 cs Topinka s česnekem
-en Topinka
+en Garlic toast
 uk Топінка
 ru Топинка
 
 menu.topinka.desc
 cs Na sádle, jak má být. Mirkova klasika.
-en Czech garlic toast, fried in lard the proper way. A Mirek classic.
+en Fried bread rubbed with garlic, done in lard the proper way. A Mirek classic.
 uk Чеська грінка з часником, підсмажена на смальці, як годиться. Міркова класика.
 ru Чешский тост с чесноком, поджаренный на смальце, как положено. Классика Мирека.
 
@@ -110,7 +110,7 @@ ru С сыром и гренками. Прогоняет холод и ночн�
 
 menu.grandma_kulajda.name
 cs Babiččina kulajda
-en Grandma's kulajda
+en Grandma's dill soup
 uk Бабусина кулайда
 ru Бабушкина кулайда
 
@@ -122,7 +122,7 @@ ru Укроп, грибы, яйцо-пашот — и тайный ингред�
 
 menu.varenyky.name
 cs Vareniky
-en Varenyky
+en Ukrainian dumplings
 uk Вареники
 ru Вареники
 
@@ -134,7 +134,7 @@ ru С картошкой и жареным лучком, как у мамы Ол
 
 menu.bryndzove_pirohy.name
 cs Bryndzové pirohy
-en Bryndza pierogi
+en Sheep's cheese pierogi
 uk Пироги з бринзою
 ru Пироги с брынзой
 
@@ -158,13 +158,13 @@ ru Ветчина, яйцо, огурчик. Работает даже без с
 
 menu.kolac.name
 cs Koláč
-en Koláč
+en Sweet pastry
 uk Колач
 ru Колач
 
 menu.kolac.desc
 cs Tvaroh a mák, ještě teplý z trouby.
-en Quark and poppy seed, still warm from the oven.
+en Curd cheese and poppy seed, still warm from the oven.
 uk Сир і мак, ще теплий з духовки.
 ru Творог и мак, ещё тёплый из духовки.
 
@@ -188,6 +188,6 @@ ru Ночной поезд
 
 menu.night_train.desc
 cs Dvojité espresso, topinka a koláč na cestu. Pro ty, kdo jedou dál.
-en A double espresso, garlic toast and a koláč for the road. For those travelling on.
+en A double espresso, garlic toast and a pastry for the road. For those travelling on.
 uk Подвійне еспресо, грінка й колач у дорогу. Для тих, хто їде далі.
 ru Двойной эспрессо, тост и колач в дорогу. Для тех, кто едет дальше.
