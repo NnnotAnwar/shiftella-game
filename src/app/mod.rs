@@ -1519,6 +1519,14 @@ pub async fn run() {
     next_frame().await;
     let mut audio = Audio::silent();
     let mut silent = shot.is_some() || env("SHIFTELLA_MUTE").is_some();
+    // no output device: quad-snd runs silent (vendor/README.md); don't decode sounds for it
+    if let Some(why) = crate::audio::wait_no_output_device() {
+        eprintln!("warning: no audio output device ({why}) — playing without sound");
+        crate::crashlog::warn(&format!(
+            "audio: no output device, running without sound ({why})"
+        ));
+        silent = true;
+    }
     if !silent && !crate::audio::audio_available() {
         eprintln!("info: assets/audio not found — playing without sound");
         silent = true;

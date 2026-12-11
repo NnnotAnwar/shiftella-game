@@ -258,6 +258,12 @@ en Sound effects
 uk Звуки
 ru Звуки
 
+ui.settings.no_audio_device
+cs Nenalezeno zvukové zařízení
+en No audio device found
+uk Звуковий пристрій не знайдено
+ru Звуковое устройство не найдено
+
 ui.settings.volume_ambience
 cs Atmosféra (déšť, vlaky)
 en Ambience (rain, trains)

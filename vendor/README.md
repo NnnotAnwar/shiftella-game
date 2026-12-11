@@ -1,5 +1,7 @@
 # Vendored crates
 
+Patches are numbered across all vendored crates (1–12 miniquad, 13– quad-snd).
+
 ## `miniquad` 0.4.11 (patched)
 
 An unmodified copy of `miniquad` 0.4.11 from crates.io (upstream git
@@ -166,3 +168,50 @@ and the `[patch.crates-io]` entry, otherwise re-copy the new version from
      if let Some(m) = NATIVE_DISPLAY.get() {
          // Replace existing display
 ```
+
+## `quad-snd` 0.2.8 (patched)
+
+An unmodified copy of `quad-snd` 0.2.8 from crates.io (upstream git
+`5043a949ce02bc2119cfb7fb804ebec75ff71447`) — macroquad's audio backend — wired in through
+`[patch.crates-io]` in `Cargo.toml`, plus the patch below (every changed function or block is
+marked `[shiftella patch]`). The game also depends on it directly (same version, so the same
+crate) to read the output status.
+
+### Why
+
+No sound device, no game start. On a Windows PC without an audio output device (no speakers,
+a disabled sound card, a remote desktop or CI runner) the WASAPI backend's audio thread hit
+`assert!(hr >= 0, "GetDefaultAudioEndPoint failed")` right after macroquad created its
+context: the panic went into `shiftella.log` as a crash, the thread died with the mixer, and
+from then on every sound call failed its channel send and printed "Audio thread died" (to no
+console in a release build). On macOS the same kind of asserts sit in `AudioContext::new` on
+the **main** thread (a failure there stops the game before its first frame); on Linux the ALSA
+thread `panic!`s when no PCM device opens.
+
+### What the patch does
+
+13. **No output device → silent, not a panic** (`wasapi_snd.rs`, `coreaudio_snd.rs`,
+    `alsa_snd.rs`). The device setup returns an error instead of asserting (WASAPI: every
+    setup call, and the COM objects / event made so far are released; CoreAudio: the queue
+    is disposed and the mixer taken back from the callback; ALSA: only "no PCM device
+    opens", the rarer failures on an open device still panic as upstream). The mixer then
+    runs as a sink on its own thread (`Mixer::discard_messages`): it takes every message and
+    drops it, so sends never fail and loaded samples are freed. With a device, sound works
+    exactly as before.
+14. **`quad_snd::output_status()` / `wait_output_status(timeout)`** (`src/output.rs`):
+    `Pending`, `Ready` or `Unavailable(reason)` — set by the three desktop backends once the
+    setup has finished. The game waits for it at boot (`audio::wait_no_output_device`), logs
+    `warn  audio: no output device, running without sound (<reason>)` once, skips loading
+    the sounds, and Settings shows "No audio device found" next to *Sound*.
+    `SHIFTELLA_NO_AUDIO_DEVICE=1` makes every backend act as if there were no device (to try
+    the silent path on a machine that has one).
+
+CI checks it for real: GitHub's Windows runners have no audio device, and the `windows`
+workflow boots the release exe (`scripts/boot-check.ps1`) and fails on a `PANIC` in its log.
+
+### Updating
+
+When bumping macroquad/quad-snd, check whether upstream stopped asserting on a missing
+device; if so drop `vendor/quad-snd`, the `[patch.crates-io]` entry and the direct dependency
+(and the game's status check), otherwise re-copy the new version from
+`~/.cargo/registry/src/*/quad-snd-*` and re-apply `git log -p -- vendor/quad-snd`.

@@ -41,57 +41,85 @@ unsafe extern "C" fn saudio_coreaudio_callback(
     AudioQueueEnqueueBuffer(queue, buffer, 0, std::ptr::null_mut());
 }
 
+// [shiftella patch] The queue setup returns an error instead of asserting (upstream panicked
+// here, on the main thread, while macroquad created its context: the game could not start
+// without an output device). On failure the queue is disposed, the mixer gets back out of
+// the callback's user data and drains messages on a thread of its own (silent sink), and
+// `crate::output_status` says why.
+unsafe fn open_queue(mixer: *mut crate::mixer::Mixer) -> Result<(), String> {
+    if crate::output::simulate_no_device() {
+        return Err("SHIFTELLA_NO_AUDIO_DEVICE is set".to_string());
+    }
+    let fmt = _saudio_AudioStreamBasicDescription {
+        mSampleRate: consts::RATE as f64,
+        mFormatID: _saudio_kAudioFormatLinearPCM,
+        mFormatFlags: _saudio_kLinearPCMFormatFlagIsFloat | _saudio_kAudioFormatFlagIsPacked,
+        mFramesPerPacket: 1,
+        mChannelsPerFrame: consts::CHANNELS,
+        mBytesPerFrame: 4 * consts::CHANNELS,
+        mBytesPerPacket: 4 * consts::CHANNELS,
+        mBitsPerChannel: 32,
+        mReserved: 0,
+    };
+    let mut ca_audio_queue: _saudio_AudioQueueRef = std::mem::zeroed();
+    let res = AudioQueueNewOutput(
+        &fmt,
+        Some(saudio_coreaudio_callback),
+        mixer as *mut _,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        0,
+        &mut ca_audio_queue,
+    );
+    if res != 0 || ca_audio_queue.is_null() {
+        return Err(format!("AudioQueueNewOutput failed ({})", res));
+    }
+    let fail = |what: &str, res: _saudio_OSStatus| {
+        // stops the callbacks too, so the mixer can be taken back
+        AudioQueueDispose(ca_audio_queue, true);
+        Err(format!("{} failed ({})", what, res))
+    };
+
+    // create 2 audio buffers
+    for _ in 0..2 {
+        let mut buf: _saudio_AudioQueueBufferRef = std::ptr::null_mut();
+        let buf_byte_size = consts::BUFFER_FRAMES * fmt.mBytesPerFrame;
+        let res = AudioQueueAllocateBuffer(ca_audio_queue, buf_byte_size, &mut buf);
+        if res != 0 || buf.is_null() {
+            return fail("AudioQueueAllocateBuffer", res);
+        }
+        (*buf).mAudioDataByteSize = buf_byte_size;
+        std::ptr::write_bytes(
+            (*buf).mAudioData as *mut u8,
+            0,
+            (*buf).mAudioDataByteSize as usize,
+        );
+        AudioQueueEnqueueBuffer(ca_audio_queue, buf, 0, std::ptr::null_mut());
+    }
+
+    let res = AudioQueueStart(ca_audio_queue, std::ptr::null_mut());
+    if res != 0 {
+        return fail("AudioQueueStart", res);
+    }
+    Ok(())
+}
+
 impl AudioContext {
     pub fn new() -> AudioContext {
         use crate::mixer::{self, Mixer};
 
         let (mixer_builder, mixer_ctrl) = Mixer::new();
-        let mixer = Box::new(mixer_builder.build());
+        let mixer = Box::into_raw(Box::new(mixer_builder.build()));
 
-        unsafe {
-            let fmt = _saudio_AudioStreamBasicDescription {
-                mSampleRate: consts::RATE as f64,
-                mFormatID: _saudio_kAudioFormatLinearPCM,
-                mFormatFlags: _saudio_kLinearPCMFormatFlagIsFloat
-                    | _saudio_kAudioFormatFlagIsPacked,
-                mFramesPerPacket: 1,
-                mChannelsPerFrame: consts::CHANNELS,
-                mBytesPerFrame: 4 * consts::CHANNELS,
-                mBytesPerPacket: 4 * consts::CHANNELS,
-                mBitsPerChannel: 32,
-                mReserved: 0,
-            };
-            let mut ca_audio_queue: _saudio_AudioQueueRef = std::mem::zeroed();
-            let res = AudioQueueNewOutput(
-                &fmt,
-                Some(saudio_coreaudio_callback),
-                Box::into_raw(mixer) as *mut _,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                0,
-                &mut ca_audio_queue,
-            );
-            assert!(res == 0);
-            assert!(ca_audio_queue.is_null() == false);
-
-            // create 2 audio buffers
-            for _ in 0..2 {
-                let mut buf: _saudio_AudioQueueBufferRef = std::ptr::null_mut();
-                let buf_byte_size = consts::BUFFER_FRAMES * fmt.mBytesPerFrame;
-                let res = AudioQueueAllocateBuffer(ca_audio_queue, buf_byte_size, &mut buf);
-                assert!(res == 0);
-                assert!(buf.is_null() == false);
-                (*buf).mAudioDataByteSize = buf_byte_size;
-                std::ptr::write_bytes(
-                    (*buf).mAudioData as *mut u8,
-                    0,
-                    (*buf).mAudioDataByteSize as usize,
-                );
-                AudioQueueEnqueueBuffer(ca_audio_queue, buf, 0, std::ptr::null_mut());
+        // [shiftella patch] no device: run silent instead of panicking
+        match unsafe { open_queue(mixer) } {
+            Ok(()) => crate::output::set_output_status(crate::OutputStatus::Ready),
+            Err(reason) => {
+                // SAFETY: the queue was never made or is disposed: no callback holds `mixer`
+                let mixer = unsafe { Box::from_raw(mixer) };
+                crate::output::set_output_status(crate::OutputStatus::Unavailable(reason));
+                std::thread::spawn(move || mixer.discard_messages());
             }
-
-            let res = AudioQueueStart(ca_audio_queue, std::ptr::null_mut());
-            assert!(res == 0);
         }
 
         AudioContext { mixer_ctrl }

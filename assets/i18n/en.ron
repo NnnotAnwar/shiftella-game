@@ -3994,6 +3994,7 @@
     "ui.settings.fullscreen": "Fullscreen",
     "ui.settings.language": "Language",
     "ui.settings.mute": "Mute ({key.mute})",
+    "ui.settings.no_audio_device": "No audio device found",
     "ui.settings.open_log": "Log folder",
     "ui.settings.open_log_tip": "Opens the folder with shiftella.log (a record of crashes). Nothing is ever sent anywhere.",
     "ui.settings.pause_on_events": "Pause on important events",

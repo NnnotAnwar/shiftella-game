@@ -25,6 +25,10 @@
 //! `cc0/`, so a generated file can still replace a CC0 one; one-shots may be `.wav` or `.ogg`.
 //!
 //! Call [`Audio::update`] once per frame (it moves the fades).
+//!
+//! No output device (a PC without speakers, a CI runner): the patched quad-snd runs silent
+//! instead of panicking (vendor/README.md); the boot logs it once and skips loading the
+//! sounds ([`no_output_device`]), the settings say so under Sound.
 
 use macroquad::audio::{
     PlaySoundParams, Sound, load_sound, play_sound, set_sound_volume, stop_sound,
@@ -786,6 +790,24 @@ pub fn audio_available() -> bool {
     ["assets/audio/music", "assets/audio/sfx", CC0_DIR]
         .iter()
         .any(|d| std::path::Path::new(d).is_dir())
+}
+
+/// Why sound can't be heard, if the audio backend found no output device (the game then
+/// runs silent). `None` while it works — or while it is still opening the device.
+pub fn no_output_device() -> Option<String> {
+    match quad_snd::output_status() {
+        quad_snd::OutputStatus::Unavailable(why) => Some(why),
+        _ => None,
+    }
+}
+
+/// [`no_output_device`] at boot: waits a moment if the backend is still opening the device
+/// (its own thread on Windows; it is long done by then in practice).
+pub fn wait_no_output_device() -> Option<String> {
+    match quad_snd::wait_output_status(std::time::Duration::from_secs(2)) {
+        quad_snd::OutputStatus::Unavailable(why) => Some(why),
+        _ => None,
+    }
 }
 
 /// The generated pack (music, the original SFX) is present — release builds only.

@@ -31,6 +31,12 @@ mod mixer;
 
 pub use snd::{AudioContext, Playback, Sound};
 
+// [shiftella patch] The output device's state, so a game can tell "no sound device" apart
+// from "sound works". Set by the desktop backends (WASAPI, CoreAudio, ALSA) once their device
+// setup has finished; the other backends leave it `Pending`.
+mod output;
+pub use output::{output_status, wait_output_status, OutputStatus};
+
 pub struct PlaySoundParams {
     pub looped: bool,
     pub volume: f32,

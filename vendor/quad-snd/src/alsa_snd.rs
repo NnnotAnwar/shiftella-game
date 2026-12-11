@@ -15,7 +15,10 @@ mod consts {
     pub const PCM_BUFFER_SIZE: ::std::os::raw::c_ulong = 4096;
 }
 
-unsafe fn setup_pcm_device() -> *mut sys::snd_pcm_t {
+// [shiftella patch] `Err` instead of a panic when no PCM device opens (no sound card): the
+// thread then runs silent (see `audio_thread`). The rarer failures on a device that did open
+// still panic as upstream.
+unsafe fn setup_pcm_device() -> Result<*mut sys::snd_pcm_t, String> {
     let mut pcm_handle = std::ptr::null_mut();
 
     // Open the PCM device in playback mode
@@ -27,7 +30,7 @@ unsafe fn setup_pcm_device() -> *mut sys::snd_pcm_t {
             0,
         ) >= 0
     }) {
-        panic!("Can't open PCM device.");
+        return Err("can't open a PCM device (default, pipewire)".to_string());
     }
 
     let mut hw_params: *mut sys::snd_pcm_hw_params_t = std::ptr::null_mut();
@@ -95,13 +98,29 @@ unsafe fn setup_pcm_device() -> *mut sys::snd_pcm_t {
         panic!("cannot prepare audio interface for use");
     }
 
-    pcm_handle
+    Ok(pcm_handle)
 }
 
 unsafe fn audio_thread(mut mixer: crate::mixer::Mixer) {
     let mut buffer: Vec<f32> = vec![0.0; consts::PCM_BUFFER_SIZE as usize * 2];
 
-    let pcm_handle = setup_pcm_device();
+    // [shiftella patch] no device: run silent instead of panicking
+    if crate::output::simulate_no_device() {
+        crate::output::set_output_status(crate::OutputStatus::Unavailable(
+            "SHIFTELLA_NO_AUDIO_DEVICE is set".to_string(),
+        ));
+        mixer.discard_messages();
+        return;
+    }
+    let pcm_handle = match setup_pcm_device() {
+        Ok(pcm_handle) => pcm_handle,
+        Err(reason) => {
+            crate::output::set_output_status(crate::OutputStatus::Unavailable(reason));
+            mixer.discard_messages();
+            return;
+        }
+    };
+    crate::output::set_output_status(crate::OutputStatus::Ready);
 
     loop {
         // Wait for PCM to be ready for next write (no timeout)

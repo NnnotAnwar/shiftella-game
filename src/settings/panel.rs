@@ -90,6 +90,21 @@ impl Rows {
         *y += self.section_h;
     }
 
+    /// [`Rows::section`] with a short amber note at the right end of its line (takes no
+    /// extra height).
+    fn section_note(&self, ui: &mut Ui, y: &mut f32, title: &str, note: &str) {
+        let r = Rect::new(self.x0, *y + 4.0 * self.k, self.w, 16.0);
+        let st = ui.theme.micro();
+        let up = title.to_uppercase();
+        let tw = ui.fonts.draw(&up, r.x, ui.fonts.baseline_in(r, &st), &st);
+        let note_st = ui.theme.small().color(ui.theme.amber);
+        let nw = (ui.fonts.measure(note, &note_st) + 2.0).min(r.w - tw - 24.0);
+        let nr = Rect::new(r.right() - nw, r.y - 2.0, nw, r.h + 4.0);
+        ui.fonts.draw_fit(note, nr, &note_st, Align::Right, 0.8);
+        ui.divider(r.x + tw + 8.0, nr.x - 8.0, r.center_y());
+        *y += self.section_h;
+    }
+
     /// A dim hint under the row above (wraps onto a second line when it must).
     fn hint(&self, ui: &mut Ui, y: &mut f32, text: &str) {
         let st = ui.theme.small().line_height(1.3);
@@ -224,8 +239,13 @@ fn general_tab(
         out.language_changed = true;
     }
 
-    // ── sound
-    rows.section(ui, y, loc.tr("mainmenu.settings.section.sound"));
+    // ── sound (with a note when there is no audio output device: the game runs silent)
+    let sound = loc.tr("mainmenu.settings.section.sound");
+    if crate::audio::no_output_device().is_some() {
+        rows.section_note(ui, y, sound, loc.tr("ui.settings.no_audio_device"));
+    } else {
+        rows.section(ui, y, sound);
+    }
     for (key, label, v) in [
         ("set_music", "ui.settings.volume_music", &mut s.music_volume),
         ("set_sfx", "ui.settings.volume_sfx", &mut s.sfx_volume),

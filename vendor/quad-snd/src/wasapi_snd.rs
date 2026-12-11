@@ -16,6 +16,9 @@ use winapi::um::mmdeviceapi::*;
 use winapi::um::objbase::*;
 use winapi::um::synchapi::*;
 use winapi::um::winbase::*;
+// [shiftella patch] CloseHandle, HANDLE (failed device setup)
+use winapi::um::handleapi::CloseHandle;
+use winapi::um::winnt::HANDLE;
 
 use std::sync::mpsc;
 
@@ -64,98 +67,179 @@ mod consts {
     pub const BUFFER_FRAMES: u32 = 4096;
 }
 
+// [shiftella patch] The device setup returns an error instead of asserting: with no audio
+// output device (e.g. a PC without speakers or a CI runner) `GetDefaultAudioEndpoint` fails
+// and upstream panicked in this thread. Now the thread records why
+// (`crate::output_status`) and drains the mixer's messages silently instead.
+struct Device {
+    audio_client: *mut IAudioClient,
+    render_client: *mut IAudioRenderClient,
+    buffer_end_event: HANDLE,
+    buffer_frames: u32,
+}
+
+/// [shiftella patch] Releases a COM object if it was created.
+unsafe fn release<T: std::ops::Deref<Target = winapi::um::unknwnbase::IUnknown>>(p: *mut T) {
+    if !p.is_null() {
+        (*p).Release();
+    }
+}
+
+/// [shiftella patch] `Err` text for a failed setup call.
+fn failed(what: &str, hr: i32) -> String {
+    format!("{} failed (0x{:08x})", what, hr as u32)
+}
+
+/// [shiftella patch] The upstream setup of `audio_thread`, with its asserts turned into
+/// errors (and the objects created so far released).
+unsafe fn open_device() -> Result<Device, String> {
+    if crate::output::simulate_no_device() {
+        return Err("SHIFTELLA_NO_AUDIO_DEVICE is set".to_string());
+    }
+    let buffer_end_event = CreateEventA(std::ptr::null_mut(), FALSE, FALSE, std::ptr::null());
+    if buffer_end_event.is_null() {
+        return Err("CreateEvent failed".to_string());
+    }
+
+    let mut device_enumerator: *mut IMMDeviceEnumerator = std::ptr::null_mut();
+    let mut device: *mut IMMDevice = std::ptr::null_mut();
+    let mut audio_client: *mut IAudioClient = std::ptr::null_mut();
+    let mut render_client: *mut IAudioRenderClient = std::ptr::null_mut();
+    let mut dst_buffer_frames = 0;
+    let result = (|| {
+        let hr = CoCreateInstance(
+            &CLSID_IMMDeviceEnumerator,
+            std::ptr::null_mut(),
+            CLSCTX_ALL,
+            &IID_IMMDeviceEnumerator,
+            &mut device_enumerator as *mut _ as _,
+        );
+        if hr < 0 {
+            return Err(failed("CoCreateInstance(MMDeviceEnumerator)", hr));
+        }
+
+        let hr = (*device_enumerator).GetDefaultAudioEndpoint(eRender, eConsole, &mut device);
+        if hr < 0 {
+            return Err(failed("GetDefaultAudioEndpoint", hr));
+        }
+
+        let hr = (*device).Activate(
+            &IID_IAudioClient,
+            CLSCTX_ALL,
+            std::ptr::null_mut(),
+            &mut audio_client as *mut _ as _,
+        );
+        if hr < 0 {
+            return Err(failed("IMMDevice::Activate", hr));
+        }
+
+        let mut state = 0;
+        (*device).GetState(&mut state);
+        if state & DEVICE_STATE_ACTIVE == 0 {
+            return Err(format!("default device not active (state {})", state));
+        }
+
+        let format = WAVEFORMATEX {
+            nChannels: consts::CHANNELS as _,
+            nSamplesPerSec: consts::SAMPLE_RATE as _,
+            wFormatTag: WAVE_FORMAT_EXTENSIBLE,
+            wBitsPerSample: 32,
+            nBlockAlign: consts::CHANNELS as u16 * 4,
+            nAvgBytesPerSec: consts::CHANNELS as u32 * consts::SAMPLE_RATE as u32 * 4,
+            cbSize: (std::mem::size_of::<WAVEFORMATEXTENSIBLE>()
+                - std::mem::size_of::<WAVEFORMATEX>()) as _,
+        };
+
+        const FRONT_LEFT: u32 = 0b0001;
+        const FRONT_RIGHT: u32 = 0b0010;
+
+        let format_extensible = WAVEFORMATEXTENSIBLE {
+            Format: format,
+            Samples: 4 * 8,
+            dwChannelMask: FRONT_LEFT | FRONT_RIGHT,
+            SubFormat: ksmedia::KSDATAFORMAT_SUBTYPE_IEEE_FLOAT,
+        };
+
+        // https://docs.microsoft.com/en-us/windows/win32/coreaudio/audclnt-streamflags-xxx-constants
+        const AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM: u32 = 0x80000000;
+        const AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY: u32 = 0x08000000;
+
+        let dur = consts::BUFFER_FRAMES as f64 / (consts::SAMPLE_RATE as f64 * 1.0 / 10000000.0);
+        let hr = (*audio_client).Initialize(
+            AUDCLNT_SHAREMODE_SHARED,
+            AUDCLNT_STREAMFLAGS_EVENTCALLBACK
+                | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+            dur as _,
+            0,
+            &format_extensible as *const _ as _,
+            std::ptr::null(),
+        );
+        if hr < 0 {
+            return Err(failed("IAudioClient::Initialize", hr));
+        }
+
+        let hr = (*audio_client).GetBufferSize(&mut dst_buffer_frames);
+        if hr < 0 {
+            return Err(failed("IAudioClient::GetBufferSize", hr));
+        }
+
+        let hr =
+            (*audio_client).GetService(&IID_IAudioRenderClient, &mut render_client as *mut _ as _);
+        if hr < 0 {
+            return Err(failed("IAudioClient::GetService(IAudioRenderClient)", hr));
+        }
+
+        let hr = (*audio_client).SetEventHandle(buffer_end_event);
+        if hr < 0 {
+            return Err(failed("IAudioClient::SetEventHandle", hr));
+        }
+
+        let hr = (*audio_client).Start();
+        if hr < 0 {
+            return Err(failed("IAudioClient::Start", hr));
+        }
+        Ok(())
+    })();
+
+    // the device and its enumerator are not needed once the client exists
+    release(device);
+    release(device_enumerator);
+    match result {
+        Ok(()) => Ok(Device {
+            audio_client,
+            render_client,
+            buffer_end_event,
+            buffer_frames: dst_buffer_frames,
+        }),
+        Err(e) => {
+            release(render_client);
+            release(audio_client);
+            CloseHandle(buffer_end_event);
+            Err(e)
+        }
+    }
+}
+
 unsafe fn audio_thread(mut mixer: crate::mixer::Mixer) {
     CoInitializeEx(std::ptr::null_mut(), COINIT_MULTITHREADED);
 
-    let buffer_end_event = CreateEventA(std::ptr::null_mut(), FALSE, FALSE, std::ptr::null());
-    assert!(buffer_end_event.is_null() == false);
-
-    let mut device_enumerator: *mut IMMDeviceEnumerator = std::ptr::null_mut();
-    let hr = CoCreateInstance(
-        &CLSID_IMMDeviceEnumerator,
-        std::ptr::null_mut(),
-        CLSCTX_ALL,
-        &IID_IMMDeviceEnumerator,
-        &mut device_enumerator as *mut _ as _,
-    );
-    assert!(hr >= 0, "CoCreatInstance failed");
-
-    let mut device: *mut IMMDevice = std::ptr::null_mut();
-    let hr = (*device_enumerator).GetDefaultAudioEndpoint(eRender, eConsole, &mut device);
-    assert!(hr >= 0, "GetDefaultAudioEndPoint failed");
-
-    let mut audio_client: *mut IAudioClient = std::ptr::null_mut();
-    let hr = (*device).Activate(
-        &IID_IAudioClient,
-        CLSCTX_ALL,
-        std::ptr::null_mut(),
-        &mut audio_client as *mut _ as _,
-    );
-    assert!(hr >= 0, "Device Activate failed");
-
-    let mut state = 0;
-    (*device).GetState(&mut state);
-    assert!(
-        state & DEVICE_STATE_ACTIVE != 0,
-        "Default device not active"
-    );
-
-    let format = WAVEFORMATEX {
-        nChannels: consts::CHANNELS as _,
-        nSamplesPerSec: consts::SAMPLE_RATE as _,
-        wFormatTag: WAVE_FORMAT_EXTENSIBLE,
-        wBitsPerSample: 32,
-        nBlockAlign: consts::CHANNELS as u16 * 4,
-        nAvgBytesPerSec: consts::CHANNELS as u32 * consts::SAMPLE_RATE as u32 * 4,
-        cbSize: (std::mem::size_of::<WAVEFORMATEXTENSIBLE>() - std::mem::size_of::<WAVEFORMATEX>())
-            as _,
+    // [shiftella patch] no device: run silent instead of panicking
+    let Device {
+        audio_client,
+        render_client,
+        buffer_end_event,
+        buffer_frames: dst_buffer_frames,
+    } = match open_device() {
+        Ok(device) => device,
+        Err(reason) => {
+            crate::output::set_output_status(crate::OutputStatus::Unavailable(reason));
+            mixer.discard_messages();
+            return;
+        }
     };
+    crate::output::set_output_status(crate::OutputStatus::Ready);
 
-    const FRONT_LEFT: u32 = 0b0001;
-    const FRONT_RIGHT: u32 = 0b0010;
-
-    let format_extensible = WAVEFORMATEXTENSIBLE {
-        Format: format,
-        Samples: 4 * 8,
-        dwChannelMask: FRONT_LEFT | FRONT_RIGHT,
-        SubFormat: ksmedia::KSDATAFORMAT_SUBTYPE_IEEE_FLOAT,
-    };
-
-    // https://docs.microsoft.com/en-us/windows/win32/coreaudio/audclnt-streamflags-xxx-constants
-    const AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM: u32 = 0x80000000;
-    const AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY: u32 = 0x08000000;
-
-    let dur = consts::BUFFER_FRAMES as f64 / (consts::SAMPLE_RATE as f64 * 1.0 / 10000000.0);
-    let hr = (*audio_client).Initialize(
-        AUDCLNT_SHAREMODE_SHARED,
-        AUDCLNT_STREAMFLAGS_EVENTCALLBACK
-            | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
-            | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-        dur as _,
-        0,
-        &format_extensible as *const _ as _,
-        std::ptr::null(),
-    );
-    if hr < 0 {
-        println!("Error code: 0x{:x}", hr as u32);
-    }
-    assert!(hr >= 0, "audio_client.Initialize failed");
-
-    let mut dst_buffer_frames = 0;
-    let hr = (*audio_client).GetBufferSize(&mut dst_buffer_frames);
-    assert!(hr >= 0, "GetBufferSize failed");
-
-    let mut render_client: *mut IAudioRenderClient = std::ptr::null_mut();
-    let hr = (*audio_client).GetService(&IID_IAudioRenderClient, &mut render_client as *mut _ as _);
-    assert!(
-        hr >= 0,
-        "sokol_audio wasapi: audio client GetService failed"
-    );
-
-    let hr = (*audio_client).SetEventHandle(buffer_end_event);
-    assert!(hr >= 0, "SetEventHandle failed");
-
-    (*audio_client).Start();
     loop {
         WaitForSingleObject(buffer_end_event, INFINITE);
 

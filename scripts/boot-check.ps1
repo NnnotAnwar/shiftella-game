@@ -21,6 +21,7 @@ $out = Join-Path $saves "stdout.txt"
 $err = Join-Path $saves "stderr.txt"
 $proc = Start-Process -FilePath (Resolve-Path $Exe) -WorkingDirectory (Get-Location) -PassThru `
     -RedirectStandardOutput $out -RedirectStandardError $err
+$null = $proc.Handle  # keeps ExitCode readable after the process is gone
 Start-Sleep -Seconds $Seconds
 $exited = $proc.HasExited
 if (-not $exited) {

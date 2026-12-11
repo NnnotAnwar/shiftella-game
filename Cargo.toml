@@ -10,6 +10,8 @@ dev = []
 
 [dependencies]
 macroquad = { version = "0.4", features = ["audio"] }
+# macroquad's audio backend (vendored, see below): only for its output-device status
+quad-snd = "0.2.8"
 ron = "0.10"
 serde = { version = "1.0.229", features = ["derive"] }
 

@@ -446,6 +446,7 @@ name = "shiftella-game"
 version = "0.3.8"
 dependencies = [
  "macroquad",
+ "quad-snd",
  "ron",
  "serde",
  "winresource",

@@ -3994,6 +3994,7 @@
     "ui.settings.fullscreen": "Celá obrazovka",
     "ui.settings.language": "Jazyk",
     "ui.settings.mute": "Ztlumit zvuk ({key.mute})",
+    "ui.settings.no_audio_device": "Nenalezeno zvukové zařízení",
     "ui.settings.open_log": "Složka s logem",
     "ui.settings.open_log_tip": "Otevře složku se souborem shiftella.log (záznam o pádech hry). Nic se nikam neposílá.",
     "ui.settings.pause_on_events": "Pauza při důležitých událostech",

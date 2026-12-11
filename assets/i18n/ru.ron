@@ -3994,6 +3994,7 @@
     "ui.settings.fullscreen": "Полный экран",
     "ui.settings.language": "Язык",
     "ui.settings.mute": "Выключить звук ({key.mute})",
+    "ui.settings.no_audio_device": "Звуковое устройство не найдено",
     "ui.settings.open_log": "Папка с логом",
     "ui.settings.open_log_tip": "Открывает папку с файлом shiftella.log (запись о сбоях игры). Ничего никуда не отправляется.",
     "ui.settings.pause_on_events": "Пауза при важных событиях",

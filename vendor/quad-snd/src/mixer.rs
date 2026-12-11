@@ -149,6 +149,13 @@ impl Mixer {
         )
     }
 
+    /// [shiftella patch] The silent sink when there is no output device: takes every message
+    /// and drops it, so `MixerControl`'s sends keep succeeding (no "Audio thread died" per
+    /// sound) and loaded samples are freed. Returns once every `MixerControl` is gone.
+    pub fn discard_messages(self) {
+        while self.rx.recv().is_ok() {}
+    }
+
     pub fn fill_audio_buffer(&mut self, buffer: &mut [f32], frames: usize) {
         while let Ok(message) = self.rx.try_recv() {
             match message {
