@@ -17,12 +17,24 @@ New-Item -ItemType Directory -Force $saves | Out-Null
 $env:SHIFTELLA_SAVES = $saves
 $env:SHIFTELLA_HIDDEN = "1"
 
-$proc = Start-Process -FilePath (Resolve-Path $Exe) -WorkingDirectory (Get-Location) -PassThru
+$out = Join-Path $saves "stdout.txt"
+$err = Join-Path $saves "stderr.txt"
+$proc = Start-Process -FilePath (Resolve-Path $Exe) -WorkingDirectory (Get-Location) -PassThru `
+    -RedirectStandardOutput $out -RedirectStandardError $err
 Start-Sleep -Seconds $Seconds
 $exited = $proc.HasExited
 if (-not $exited) {
     Stop-Process -Id $proc.Id -Force
 }
+
+$proc.WaitForExit(5000) | Out-Null
+foreach ($f in @($out, $err)) {
+    if ((Test-Path $f) -and (Get-Item $f).Length -gt 0) {
+        Write-Host "---- $(Split-Path -Leaf $f) ----"
+        Get-Content $f | Select-Object -Last 40 | Write-Host
+    }
+}
+if ($exited) { Write-Host "exit code: $($proc.ExitCode)" }
 
 $log = Join-Path $saves "shiftella.log"
 if (-not (Test-Path $log)) {
