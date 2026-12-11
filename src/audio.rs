@@ -28,7 +28,7 @@
 //!
 //! No output device (a PC without speakers, a CI runner): the patched quad-snd runs silent
 //! instead of panicking (vendor/README.md); the boot logs it once and skips loading the
-//! sounds ([`no_output_device`]), the settings say so under Sound.
+//! sounds ([`check_output_device`]), the settings say so under Sound ([`no_output_device`]).
 
 use macroquad::audio::{
     PlaySoundParams, Sound, load_sound, play_sound, set_sound_volume, stop_sound,
@@ -801,12 +801,20 @@ pub fn no_output_device() -> Option<String> {
     }
 }
 
-/// [`no_output_device`] at boot: waits a moment if the backend is still opening the device
-/// (its own thread on Windows; it is long done by then in practice).
-pub fn wait_no_output_device() -> Option<String> {
+/// At boot: is there no output device? Waits a moment if the backend is still opening it
+/// (its own thread on Windows; long done by then in practice) and, if there is none, says so
+/// once in the log — `warn  audio: no output device, running without sound (<why>)`.
+/// `true`: the game runs silent (no point decoding the sounds).
+pub fn check_output_device() -> bool {
     match quad_snd::wait_output_status(std::time::Duration::from_secs(2)) {
-        quad_snd::OutputStatus::Unavailable(why) => Some(why),
-        _ => None,
+        quad_snd::OutputStatus::Unavailable(why) => {
+            eprintln!("warning: no audio output device ({why}) — playing without sound");
+            crate::crashlog::warn(&format!(
+                "audio: no output device, running without sound ({why})"
+            ));
+            true
+        }
+        _ => false,
     }
 }
 

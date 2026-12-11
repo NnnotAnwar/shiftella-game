@@ -200,14 +200,15 @@ thread `panic!`s when no PCM device opens.
     exactly as before.
 14. **`quad_snd::output_status()` / `wait_output_status(timeout)`** (`src/output.rs`):
     `Pending`, `Ready` or `Unavailable(reason)` — set by the three desktop backends once the
-    setup has finished. The game waits for it at boot (`audio::wait_no_output_device`), logs
+    setup has finished. The game waits for it at boot (`audio::check_output_device`), logs
     `warn  audio: no output device, running without sound (<reason>)` once, skips loading
     the sounds, and Settings shows "No audio device found" next to *Sound*.
     `SHIFTELLA_NO_AUDIO_DEVICE=1` makes every backend act as if there were no device (to try
     the silent path on a machine that has one).
 
 CI checks it for real: GitHub's Windows runners have no audio device, and the `windows`
-workflow boots the release exe (`scripts/boot-check.ps1`) and fails on a `PANIC` in its log.
+workflow runs `examples/audio_probe.rs` (the game's audio set-up and sound calls without a
+window — the runner has no OpenGL for the game itself) and fails on a `PANIC` in its log.
 
 ### Updating
 
