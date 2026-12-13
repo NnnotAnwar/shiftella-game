@@ -122,7 +122,7 @@ How to play, all controls and tips: **[docs/PLAYING.md](docs/PLAYING.md)**.
 
 ## Support
 
-Shiftella is made by one person in the evenings after work. If you enjoy it, you can support it
+Shiftella is made by one person. If you enjoy it, you can support it
 on **[GitHub Sponsors](https://github.com/sponsors/NnnotAnwar)**: it helps pay for the Steam
 release and code signing, so Windows and macOS stop warning on first launch.
 
