@@ -3,6 +3,7 @@
 use macroquad::prelude::*;
 
 use crate::i18n::{format_int, format_money};
+use crate::screens::author_links;
 use crate::screens::menu::{Backdrop, draw_wordmark, wordmark_width};
 use crate::settings::Locale;
 use crate::sim::ChallengeReport;
@@ -18,6 +19,8 @@ enum Line {
     Heading(String),
     Text(String),
     Small(String),
+    /// The author's links (`anwar-os.com · GitHub`), clickable.
+    Links,
     Gap(f32),
 }
 
@@ -207,6 +210,7 @@ impl Credits {
         v.push(Line::Gap(30.0));
         v.push(Line::Heading(loc.tr_owned("ui.credits.made_by_title")));
         v.push(Line::Text(loc.tr_owned("ui.credits.made_by")));
+        v.push(Line::Links);
         v.push(Line::Gap(36.0));
         v.push(Line::Heading(loc.tr_owned("ui.credits.music_title")));
         v.push(Line::Text(loc.tr_owned("ui.credits.music")));
@@ -232,6 +236,8 @@ impl Credits {
             Line::Heading(_) => 26.0,
             Line::Text(_) => 48.0,
             Line::Small(_) => 28.0,
+            // drawn up in the spare second line of the «Made by» text above it
+            Line::Links => 4.0,
             Line::Gap(h) => *h,
         }
     }
@@ -293,6 +299,20 @@ impl Credits {
                     }
                     Line::Small(txt) => {
                         ui.fonts.draw_centered(txt, cx, y + 18.0, &theme.small());
+                    }
+                    Line::Links => {
+                        let x = cx - author_links::row_width(ui) / 2.0;
+                        let out = author_links::draw_row(
+                            ui,
+                            "credits",
+                            x,
+                            y - 8.0,
+                            None,
+                            loc.tr("ui.links.open_hint"),
+                        );
+                        if let Some(link) = out.clicked {
+                            let _ = crate::links::open(link);
+                        }
                     }
                     Line::Gap(_) => {}
                 }

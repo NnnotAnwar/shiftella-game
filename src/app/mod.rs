@@ -51,7 +51,8 @@
 //!   done by hand on n nights before, `SHIFTELLA_HABIT_CARD=<id>` grandma's habit card open,
 //!   `SHIFTELLA_MOOD_TIPS=<Kč>`, `SHIFTELLA_HABITS_SCROLL=1` (`GameScreen::stage_by_hand`)
 //! * `SHIFTELLA_LANG=cs|en|uk|ru`, `SHIFTELLA_NIGHT=n`, `SHIFTELLA_TIME=HH:MM`,
-//!   `SHIFTELLA_T=<seconds>` (cutscene fast-forward), `SHIFTELLA_SETTINGS`, `SHIFTELLA_SAVES`.
+//!   `SHIFTELLA_T=<seconds>` (cutscene fast-forward; on `credits`: the scroll that far in),
+//!   `SHIFTELLA_SETTINGS`, `SHIFTELLA_SAVES`.
 //! * `SHIFTELLA_COUNTER=arc.vera=0,…` on `day`: story counters set first.
 //! * `SHIFTELLA_CAT=<level>` on the story scenes (`night`, `walk`, `cat`, …): the station
 //!   cat's friendship level first (4 radiator, 6 window seat, 8 follows Karolina).
@@ -510,6 +511,10 @@ impl App {
                 let mut c = Credits::new(&self.ui, ending, variant, epilogue);
                 if let Some((r, best)) = challenge {
                     c = c.with_challenge(r, best);
+                }
+                // `SHIFTELLA_T=<s>`: the scroll that many seconds in
+                if let Some(t) = env("SHIFTELLA_T").and_then(|t| t.parse::<f32>().ok()) {
+                    c.t = t;
                 }
                 Screen::Credits(Box::new(c))
             }

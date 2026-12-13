@@ -3836,6 +3836,7 @@
     "ui.link.money": "Payroll",
     "ui.link.pantry": "Pantry",
     "ui.link.rozpis": "Schedule",
+    "ui.links.open_hint": "Opens in your browser",
     "ui.log.empty": "All quiet so far.",
     "ui.log.story": "Story",
     "ui.log.title": "Log",

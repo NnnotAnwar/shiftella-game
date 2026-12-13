@@ -33,7 +33,9 @@ use macroquad::prelude::*;
 use crate::content::Content;
 use crate::cutscene::AudioRequest;
 use crate::i18n::{I18n, Lang, format_money};
+use crate::links::Link;
 use crate::render::draw_brand_mark;
+use crate::screens::author_links;
 use crate::settings::{Locale, Settings, settings_panel};
 use crate::ui::draw::{Paint, fill_rrect, stroke_rrect, with_a};
 use crate::ui::{
@@ -360,7 +362,10 @@ impl MainMenu {
             items.push(Item::Continue);
         }
         items.extend([Item::Story, Item::Sandbox, Item::Settings, Item::Quit]);
-        if self.sel >= items.len() {
+        // ↑ ↓ walk the items, then the author's links in the corner (`n`, `n + 1` …)
+        let n = items.len();
+        let stops = n + Link::ALL.len();
+        if self.sel >= stops {
             self.sel = 0;
         }
         let row_h = 46.0;
@@ -373,20 +378,23 @@ impl MainMenu {
         );
         ui.glass(panel, &Glass::panel().radius(14.0));
 
-        let n = items.len();
         if ui.key_repeat(KeyCode::Down) {
-            self.sel = (self.sel + 1) % n;
+            self.sel = (self.sel + 1) % stops;
             ui.consume_key(KeyCode::Down);
             self.click(0.25);
         }
         if ui.key_repeat(KeyCode::Up) {
-            self.sel = (self.sel + n - 1) % n;
+            self.sel = (self.sel + stops - 1) % stops;
             ui.consume_key(KeyCode::Up);
             self.click(0.25);
         }
         let mut activate = None;
+        let mut open_link = None;
         if ui.enter() {
-            activate = Some(items[self.sel]);
+            match items.get(self.sel) {
+                Some(it) => activate = Some(*it),
+                None => open_link = Link::ALL.get(self.sel - n).copied(),
+            }
         }
         let mut hovered = None;
         for (i, it) in items.iter().enumerate() {
@@ -474,21 +482,43 @@ impl MainMenu {
                 }
             }
         }
+
+        // footer + the author's links + version
+        let base = s.h - 26.0;
+        let fs = th.small().color(with_a(th.text_dim, 0.8));
+        ui.fonts.draw(loc.tr("ui.menu.footer"), 64.0, base, &fs);
+        let v = loc.trf("ui.menu.version", &[("version", &self.version)]);
+        let vs = th.small().color(th.text_disabled);
+        let vw = ui.fonts.measure(&v, &vs);
+        let vx = s.w - 24.0 - vw;
+        ui.fonts.draw(&v, vx, base, &vs);
+        let dot = "·";
+        let dw = ui.fonts.measure(dot, &vs);
+        ui.fonts.draw(dot, vx - 10.0 - dw, base, &vs);
+        let lx = vx - 20.0 - dw - author_links::row_width(ui);
+        let focus = self.sel.checked_sub(n);
+        let links =
+            author_links::draw_row(ui, "menu", lx, base, focus, loc.tr("ui.links.open_hint"));
+        if let Some(i) = links.hovered {
+            hovered = Some(n + i);
+            if ui.mouse_delta().length_squared() > 0.0 {
+                self.sel = n + i;
+            }
+        }
+        if links.clicked.is_some() {
+            open_link = links.clicked;
+        }
         if hovered != self.hovered {
             if hovered.is_some() {
                 self.click(0.18);
             }
             self.hovered = hovered;
         }
-
-        // footer + version
-        let fs = th.small().color(with_a(th.text_dim, 0.8));
-        ui.fonts
-            .draw(loc.tr("ui.menu.footer"), 64.0, s.h - 26.0, &fs);
-        let v = loc.trf("ui.menu.version", &[("version", &self.version)]);
-        let vs = th.small().color(th.text_disabled);
-        let vw = ui.fonts.measure(&v, &vs);
-        ui.fonts.draw(&v, s.w - 24.0 - vw, s.h - 26.0, &vs);
+        if let Some(link) = open_link {
+            self.click(0.6);
+            let _ = crate::links::open(link);
+            return None;
+        }
 
         match activate? {
             Item::Continue => {

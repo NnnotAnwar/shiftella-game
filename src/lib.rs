@@ -11,6 +11,7 @@ pub mod cutscene;
 #[cfg(feature = "dev")]
 pub mod dev;
 pub mod i18n;
+pub mod links;
 pub mod map;
 pub mod minigame;
 pub mod palette;

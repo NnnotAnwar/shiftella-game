@@ -204,6 +204,12 @@ en version {version}
 uk версія {version}
 ru версия {version}
 
+ui.links.open_hint
+cs Otevře se v prohlížeči
+en Opens in your browser
+uk Відкриється в браузері
+ru Откроется в браузере
+
 ui.pause.title
 cs Pauza
 en Paused
