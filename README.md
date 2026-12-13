@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/NnnotAnwar/shiftella-game/releases/latest"><b>Download for Windows &amp; macOS</b></a> ·
   <a href="docs/PLAYING.md">How to play</a> ·
+  <a href="https://github.com/sponsors/NnnotAnwar">Sponsor</a> ·
   CZ · EN · UA · RU
 </p>
 
@@ -118,6 +119,12 @@ The app is not notarized yet: on first launch, right-click → **Open** → **Op
 A Steam release is being prepared (store page kit in [`store/steam/`](store/steam/)).
 
 How to play, all controls and tips: **[docs/PLAYING.md](docs/PLAYING.md)**.
+
+## Support
+
+Shiftella is made by one person in the evenings after work. If you enjoy it, you can support it
+on **[GitHub Sponsors](https://github.com/sponsors/NnnotAnwar)**: it helps pay for the Steam
+release and code signing, so Windows and macOS stop warning on first launch.
 
 ## Build from source
 
