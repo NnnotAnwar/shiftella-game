@@ -68,7 +68,9 @@ the Shiftella app's tabs; the journal's pages incl. Lida's notes, an enlarged po
 photos, the morning polaroid, photo mode / print; rituals & habits (checklist states, queue,
 follow chip, gestures, all-by-hand, grandma's habit card); every mini-game; the morning
 summary (+ fridge, purchases), the walk home (route picker and each route, rain, snow), the
-back step; both endings and the credits; the sandbox and the Challenge morning / final page.
+back step; both endings and the credits; the sandbox and the Challenge morning / final page
+(`sandbox`, `sandbox_day`, `sandbox_summary`, `sandbox_journal`: `SHIFTELLA_SEED`, default 2039 —
+with it night 10 is the late express and the first milestone).
 The search field filters by name or group. Late-night screens take a moment to set up
 (the bot plays the nights before).
 

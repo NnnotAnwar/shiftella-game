@@ -717,6 +717,31 @@ pub const OPENERS: &[Opener] = &[
     o(END, "Credits", "credits", &[]),
     // ── sandbox ──
     o(SANDBOX, "Sandbox night", "sandbox", &[]),
+    // (seed 2039: night 10 is the late express and the first milestone)
+    o(
+        SANDBOX,
+        "Town life · planner, happening + milestone",
+        "sandbox_day",
+        &[("SHIFTELLA_NIGHT", "10")],
+    ),
+    o(
+        SANDBOX,
+        "Town life · happening night",
+        "sandbox",
+        &[("SHIFTELLA_NIGHT", "10"), ("SHIFTELLA_TIME", "03:00")],
+    ),
+    o(
+        SANDBOX,
+        "Town life · milestone morning",
+        "sandbox_summary",
+        &[("SHIFTELLA_NIGHT", "10")],
+    ),
+    o(
+        SANDBOX,
+        "Town life · journal",
+        "sandbox_journal",
+        &[("SHIFTELLA_NIGHT", "12"), ("SHIFTELLA_PAGE", "1")],
+    ),
     o(
         SANDBOX,
         "Challenge · morning with rivals",

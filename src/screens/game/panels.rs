@@ -102,6 +102,9 @@ pub fn log(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                             && let Some(st) = w.staff_by_id(id)
                         {
                             wv::staff_name(&loc, st)
+                        } else if let Some(name) = super::stories_ui::persona_arg_text(&loc, v) {
+                            // a town regular's first name (sim::town_life)
+                            name
                         } else {
                             v.clone()
                         };

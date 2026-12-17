@@ -37,6 +37,10 @@
         (kind: QuietNight, score: 10),
         // package C: the hall changed in a day (always offered next morning)
         (kind: BeforeAfter, score: 58, placeholders: ["what"]),
+        // sandbox town life (sim::town_life): a milestone night is always its polaroid
+        (kind: Milestone, score: 95, placeholders: ["n", "cafe"]),
+        (kind: Happening, score: 72),
+        (kind: TownRegular, score: 62, placeholders: ["name", "role"]),
     ],
     scenes: [
         "opening", "mirek_first", "guest333_first", "vera_recipe", "lori_platform", "hana_asleep",

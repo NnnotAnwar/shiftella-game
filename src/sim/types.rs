@@ -307,6 +307,10 @@ pub struct NightSummary {
     /// "What the café gave you tonight" block).
     #[serde(default)]
     pub rituals: Vec<super::purchases::PayoffLine>,
+    /// Sandbox town life: tonight's happening, a milestone, the town's regulars who came,
+    /// tomorrow on the calendar (`sim::town_life`).
+    #[serde(default)]
+    pub town: Vec<super::purchases::PayoffLine>,
 }
 
 /// What an experiment in the pantry gave (handson.md §4.4); keys from `experiment.*`.
@@ -870,6 +874,24 @@ pub enum SimEvent {
     PhotoTaken {
         night: u32,
         left: u32,
+    },
+    // --- sandbox town life (`sim::town_life`) -----------------------------------------------
+    /// The doors opened on a happening night (`happening.<id>.name` / `.goal`).
+    HappeningTonight {
+        id: String,
+    },
+    /// Tonight's happening goal is met (a guest's thanks, a polaroid, the reward in Endless).
+    HappeningMet {
+        id: String,
+    },
+    /// A milestone night (10, 25, 50, 100, …): the crew gathers round the till.
+    MilestoneNight {
+        night: u32,
+    },
+    /// One of the town's regulars walked in (`World::town_regular_of_guest`).
+    TownRegularArrived {
+        guest: u32,
+        visits: u32,
     },
     // --- v0.2 H: little stories of strangers, the storm night (`sim::stories`, `sim::storm`) ---
     /// A stranger carries a little story now (the screens draw a small bubble over them).

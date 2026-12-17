@@ -99,6 +99,10 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         y += 86.0;
     }
+    // sandbox town life: tonight's happening / milestone, tomorrow on the town's calendar
+    if !story {
+        y = town_card(g, ui, cx, Rect::new(c.x, y, c.w, 0.0), night);
+    }
     // money
     let row = |ui: &mut Ui, y: f32, label: &str, value: &str, color: Color| {
         ui.fonts.draw_in(
@@ -481,6 +485,104 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
 }
 
+/// The planner's town-life card (sandbox): tonight's happening (what it is, what the town
+/// would love), a milestone night, and tomorrow's happening announced a day ahead. Returns
+/// the y below it (`r.y` when there's nothing to show).
+fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32) -> f32 {
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let mut y = r.y;
+    let hap = g.world.happening_on(night);
+    let milestone = g.world.is_milestone_night(night);
+    if let Some(h) = hap {
+        let card = Rect::new(r.x, y, r.w, 94.0);
+        g.anchors.push(("day.happening", card));
+        fill_rrect(card, 10.0, with_a(t.amber, 0.12));
+        draw_icon(
+            Icon::Calendar,
+            vec2(card.x + 16.0, card.y + 16.0),
+            14.0,
+            t.amber,
+        );
+        ui.fonts.draw_fit(
+            &loc.trf("town.plan.tonight", &[("name", loc.tr(&h.name_key()))]),
+            Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
+            &t.strong(),
+            Align::Left,
+            0.8,
+        );
+        ui.fonts.draw_wrapped(
+            loc.tr(&h.hint_key()),
+            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, 40.0),
+            &t.small().color(t.text),
+            Align::Left,
+            Some(2),
+        );
+        draw_icon(
+            Icon::Star,
+            vec2(card.x + 18.0, card.y + 80.0),
+            10.0,
+            t.amber,
+        );
+        ui.fonts.draw_fit(
+            &loc.trf(
+                "town.goal.target",
+                &[
+                    ("goal", loc.tr(&h.goal_key())),
+                    ("n", &h.goal.count().to_string()),
+                ],
+            ),
+            Rect::new(card.x + 28.0, card.y + 72.0, card.w - 36.0, 16.0),
+            &t.small_medium().color(t.amber),
+            Align::Left,
+            0.8,
+        );
+        y += 102.0;
+    }
+    if milestone {
+        let card = Rect::new(r.x, y, r.w, 62.0);
+        g.anchors.push(("day.milestone", card));
+        fill_rrect(card, 10.0, with_a(t.violet, 0.14));
+        draw_icon(
+            Icon::Sparkle,
+            vec2(card.x + 16.0, card.y + 16.0),
+            14.0,
+            t.violet_400,
+        );
+        let n = night.to_string();
+        ui.fonts.draw_fit(
+            &loc.trf("town.plan.milestone", &[("n", &n)]),
+            Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
+            &t.strong(),
+            Align::Left,
+            0.8,
+        );
+        ui.fonts.draw_wrapped(
+            &loc.trf(
+                "town.plan.milestone_hint",
+                &[("n", &n), ("cafe", g.world.cafe_name())],
+            ),
+            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, 32.0),
+            &t.small().color(t.text),
+            Align::Left,
+            Some(2),
+        );
+        y += 70.0;
+    }
+    if let Some(h) = g.world.happening_on(night + 1) {
+        draw_icon(Icon::Calendar, vec2(r.x + 7.0, y + 8.0), 11.0, t.indigo_300);
+        ui.fonts.draw_fit(
+            &loc.trf("town.tomorrow", &[("name", loc.tr(&h.name_key()))]),
+            Rect::new(r.x + 18.0, y, r.w - 18.0, 16.0),
+            &t.small_medium().color(t.indigo_300),
+            Align::Left,
+            0.8,
+        );
+        y += 22.0;
+    }
+    y
+}
+
 fn start_button_only(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let loc = cx.loc;
     let s = ui.screen();
@@ -524,6 +626,11 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             0.0
         } else {
             24.0 + 18.0 * sm.challenge.len() as f32
+        }
+        + if sm.town.is_empty() {
+            0.0
+        } else {
+            24.0 + 18.0 * sm.town.len() as f32
         };
     // the money block: supplies and rent always, the rest only when they happened
     let money_h = 22.0
@@ -762,6 +869,44 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             draw_icon(icon, vec2(c.x + 7.0, y + 8.0), 11.0, color);
             ui.fonts.draw_fit(
                 &wv::tr_args(&loc, &l.key, &l.args),
+                Rect::new(c.x + 18.0, y, c.w - 18.0, 16.0),
+                &t.small().color(t.text),
+                Align::Left,
+                0.8,
+            );
+            y += 18.0;
+        }
+    }
+    // sandbox town life: the happening, a milestone, the town's regulars, tomorrow
+    if !sm.town.is_empty() {
+        hline(c.x, c.right(), y + 2.0, t.divider);
+        y += 8.0;
+        ui.fonts.draw(
+            &loc.tr("town.summary.title").to_uppercase(),
+            c.x,
+            y + 12.0,
+            &t.micro(),
+        );
+        y += 18.0;
+        for l in &sm.town {
+            let (icon, color) = if l.key.ends_with(".met") {
+                (Icon::Star, t.emerald_400)
+            } else if l.key.ends_with(".missed") {
+                (Icon::Calendar, t.text_dim)
+            } else if l.key.ends_with(".milestone") {
+                (Icon::Sparkle, t.amber)
+            } else if l.key.contains(".regular.") {
+                (Icon::Heart, t.violet_400)
+            } else {
+                (Icon::Calendar, t.indigo_300)
+            };
+            draw_icon(icon, vec2(c.x + 7.0, y + 8.0), 11.0, color);
+            ui.fonts.draw_fit(
+                &wv::tr_args(
+                    &loc,
+                    &l.key,
+                    &super::journal_ui::sys_args(&loc, &l.args),
+                ),
                 Rect::new(c.x + 18.0, y, c.w - 18.0, 16.0),
                 &t.small().color(t.text),
                 Align::Left,

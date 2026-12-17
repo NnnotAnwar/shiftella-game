@@ -1,0 +1,750 @@
+# Sandbox town life (sim::town_life, assets/data/town_life.ron): the town's happenings, the
+# town's own regulars and the milestone nights. Counts stay after a colon (no plural forms).
+# Regulars speak politely to Karolina at first, on first-name terms once they know her; their
+# lines avoid gendered past tense (cs/uk/ru), since a line may be said by anyone. `{role}` is
+# the guest's role word ("Nurse", "Студентка"), `{name}` their first name, `{cafe}` a proper
+# noun (in cs/uk/ru written so no case ending is needed).
+
+# ─────────────────────────── the planner, the HUD, toasts ───────────────────────────
+
+town.plan.tonight
+cs Dnes · {name}
+en Tonight · {name}
+uk Сьогодні · {name}
+ru Сегодня · {name}
+
+town.plan.milestone
+cs Dnes · noc {n}, malé jubileum
+en Tonight · night {n}, a milestone
+uk Сьогодні · ніч {n}, маленький ювілей
+ru Сегодня · ночь {n}, маленький юбилей
+
+town.plan.milestone_hint
+cs {n} nocí kavárny {cafe}. Parta chystá na konec noci malé překvapení.
+en {n} nights of {cafe}. The crew is planning a little something for the end of the night.
+uk {n} ночей кав'ярні «{cafe}». Команда готує маленький сюрприз на кінець ночі.
+ru {n} ночей кафе «{cafe}». Команда готовит маленький сюрприз к концу ночи.
+
+town.tomorrow
+cs Zítra: {name}
+en Tomorrow: {name}
+uk Завтра: {name}
+ru Завтра: {name}
+
+town.goal.target
+cs {goal}: {n}
+en {goal}: {n}
+uk {goal}: {n}
+ru {goal}: {n}
+
+town.goal.progress
+cs {goal}: {done}/{n}
+en {goal}: {done}/{n}
+uk {goal}: {done}/{n}
+ru {goal}: {done}/{n}
+
+town.hud.met
+cs Splněno
+en Done
+uk Виконано
+ru Выполнено
+
+town.hud.missed
+cs Dnes už to nevyjde — nevadí
+en Not tonight — never mind
+uk Сьогодні вже не вийде — нічого
+ru Сегодня уже не выйдет — ничего
+
+town.toast.tonight
+cs Dnes v noci: {name}
+en Tonight: {name}
+uk Цієї ночі: {name}
+ru Этой ночью: {name}
+
+town.toast.met
+cs {name}: splněno!
+en {name}: done!
+uk {name}: виконано!
+ru {name}: выполнено!
+
+town.toast.met_body
+cs Město si tuhle noc zapamatuje.
+en The town will remember this night.
+uk Місто запам'ятає цю ніч.
+ru Город запомнит эту ночь.
+
+town.toast.milestone
+cs Noc {n}!
+en Night {n}!
+uk Ніч {n}!
+ru Ночь {n}!
+
+town.toast.milestone_body
+cs {n} nocí kavárny {cafe}. Parta ti u pokladny chystá malý dort.
+en {n} nights of {cafe}. The crew has a little cake waiting by the till.
+uk {n} ночей кав'ярні «{cafe}». Біля каси на тебе чекає маленький торт від команди.
+ru {n} ночей кафе «{cafe}». У кассы тебя ждёт маленький торт от команды.
+
+town.regular.label
+cs {role} {name}
+en {role} {name}
+uk {role} {name}
+ru {role} {name}
+
+town.journal.milestone
+cs Jubileum!
+en Milestone!
+uk Ювілей!
+ru Юбилей!
+
+# ─────────────────────────── the morning summary and the log ───────────────────────────
+
+town.summary.title
+cs Město dnes v noci
+en The town tonight
+uk Місто цієї ночі
+ru Город этой ночью
+
+town.summary.met
+cs {name} — splněno, město děkuje
+en {name} — done, the town thanks you
+uk {name} — виконано, місто дякує
+ru {name} — выполнено, город благодарит
+
+town.summary.missed
+cs {name} — {done} z {n}; příště to vyjde
+en {name} — {done} of {n}; there'll be another time
+uk {name} — {done} з {n}; наступного разу вийде
+ru {name} — {done} из {n}; в следующий раз получится
+
+town.summary.milestone
+cs Noc {n} — malá oslava s partou
+en Night {n} — a little celebration with the crew
+uk Ніч {n} — маленьке свято з командою
+ru Ночь {n} — маленький праздник с командой
+
+town.summary.regular.new
+cs {role} {name} — nová tvář · návštěv: {visits}
+en {role} {name} — a new face · visits: {visits}
+uk {role} {name} — нове обличчя · візитів: {visits}
+ru {role} {name} — новое лицо · визитов: {visits}
+
+town.summary.regular.back
+cs {role} {name} — zase tady · návštěv: {visits}
+en {role} {name} — back again · visits: {visits}
+uk {role} {name} — знову тут · візитів: {visits}
+ru {role} {name} — снова здесь · визитов: {visits}
+
+town.summary.regular.familiar
+cs {role} {name} — známá tvář · návštěv: {visits}
+en {role} {name} — a familiar face · visits: {visits}
+uk {role} {name} — знайоме обличчя · візитів: {visits}
+ru {role} {name} — знакомое лицо · визитов: {visits}
+
+town.summary.regular.friend
+cs {role} {name} — u nás jako doma · návštěv: {visits}
+en {role} {name} — at home here · visits: {visits}
+uk {role} {name} — тут як удома · візитів: {visits}
+ru {role} {name} — здесь как дома · визитов: {visits}
+
+town.summary.tomorrow
+cs Zítra: {name}
+en Tomorrow: {name}
+uk Завтра: {name}
+ru Завтра: {name}
+
+town.log.tonight
+cs Dnes v noci: {name}
+en Tonight: {name}
+uk Цієї ночі: {name}
+ru Этой ночью: {name}
+
+town.log.met
+cs {name}: splněno — město děkuje
+en {name}: done — the town thanks you
+uk {name}: виконано — місто дякує
+ru {name}: выполнено — город благодарит
+
+town.log.milestone
+cs Noc {n}: parta přinesla k pokladně malý dort
+en Night {n}: the crew brought a little cake to the till
+uk Ніч {n}: команда принесла до каси маленький торт
+ru Ночь {n}: команда принесла к кассе маленький торт
+
+town.log.friend
+cs {name} se tu teď cítí jako doma
+en {name} feels at home here now
+uk {name} тепер почувається тут як удома
+ru {name} теперь чувствует себя здесь как дома
+
+town.log.regular
+cs {name} je tu · návštěv: {visits}
+en {name} is in · visits: {visits}
+uk {name} тут · візитів: {visits}
+ru {name} здесь · визитов: {visits}
+
+# ─────────────────────────── polaroid captions ───────────────────────────
+
+journal.caption.milestone
+cs {n} nocí kavárny {cafe}. Dort u pokladny a celá parta pohromadě.
+en {n} nights of {cafe}. Cake by the till, the whole crew together.
+uk {n} ночей кав'ярні «{cafe}». Торт біля каси й уся команда разом.
+ru {n} ночей кафе «{cafe}». Торт у кассы и вся команда вместе.
+
+journal.caption.town_regular
+cs {role} {name}: teď už k nám patří.
+en {role} {name}: one of ours now.
+uk {role} {name}: тепер своя людина.
+ru {role} {name}: теперь свой человек.
+
+# ─────────────────────────── the town's regulars say hello ───────────────────────────
+
+town.regular.hello.new.1
+cs Jsem tu poprvé. Co byste doporučila?
+en First time here. What would you recommend?
+uk Я тут уперше. Що порадите?
+ru Я здесь впервые. Что посоветуете?
+
+town.regular.hello.new.2
+cs Chodím kolem každou noc. Dnes se nedalo odolat.
+en I walk past every night. Tonight I couldn't resist.
+uk Щоночі проходжу повз. Сьогодні не встояти.
+ru Каждую ночь прохожу мимо. Сегодня не устоять.
+
+town.regular.hello.new.3
+cs Z ulice to tu vypadá tak útulně.
+en From the street it looks so warm in here.
+uk З вулиці тут виглядає так затишно.
+ru С улицы здесь выглядит так уютно.
+
+town.regular.hello.new.4
+cs V práci o vás pořád mluví.
+en People at work keep talking about this place.
+uk На роботі всі про вас говорять.
+ru На работе все про вас говорят.
+
+town.regular.hello.back.1
+cs Zase dobrý večer! Možná jako minule?
+en Hello again! Same as last time, maybe?
+uk Знову добрий вечір! Може, як минулого разу?
+ru Снова добрый вечер! Может, как в прошлый раз?
+
+town.regular.hello.back.2
+cs Říkám si, ať máte otevřeno.
+en I was hoping you'd be open.
+uk Так і думалося, що ви відчинені.
+ru Так и думалось, что вы открыты.
+
+town.regular.hello.back.3
+cs Z toho se stává zvyk.
+en This is becoming a habit.
+uk Це вже стає звичкою.
+ru Это уже входит в привычку.
+
+town.regular.hello.back.4
+cs Dobrý večer! Je ten stůl u okna volný?
+en Evening! Is that table by the window free?
+uk Добрий вечір! Столик біля вікна вільний?
+ru Добрый вечер! Столик у окна свободен?
+
+town.regular.hello.familiar.1
+cs Ahoj, Karolíno. Dlouhá noc?
+en Evening, Karolina. Long night?
+uk Привіт, Кароліно. Довга ніч?
+ru Привет, Каролина. Длинная ночь?
+
+town.regular.hello.familiar.2
+cs Pamatuješ si, jak to piju, že jo?
+en You remember how I take it, right?
+uk Ти ж пам'ятаєш, як я п'ю?
+ru Ты же помнишь, как я пью?
+
+town.regular.hello.familiar.3
+cs Doporučuju vás kamarádům. Čekej návštěvu.
+en I keep telling friends about this place. Expect company.
+uk Раджу вас друзям. Чекай гостей.
+ru Советую вас друзьям. Жди гостей.
+
+town.regular.hello.familiar.4
+cs Obvyklý kout, prosím. Byl to den.
+en The usual corner, please. It's been a day.
+uk Звичний куточок, будь ласка. Ну й день.
+ru Обычный уголок, пожалуйста. Ну и денёк.
+
+town.regular.hello.friend.1
+cs Tahle kavárna je to nejlepší z mé noci.
+en This café is the best part of my night.
+uk Ця кав'ярня — найкраща частина моєї ночі.
+ru Это кафе — лучшая часть моей ночи.
+
+town.regular.hello.friend.2
+cs Až bude klid, sedni si ke mně na chvilku, jo?
+en Sit with me for a minute when it's quiet, okay?
+uk Як буде тихо — посидь зі мною хвилинку, добре?
+ru Как будет тихо — посиди со мной минутку, ладно?
+
+town.regular.hello.friend.3
+cs Cokoli, co podle tebe dnes potřebuju. Věřím ti.
+en Whatever you think I need tonight. I trust you.
+uk Що вважаєш за потрібне — я тобі довіряю.
+ru Что сочтёшь нужным — я тебе доверяю.
+
+town.regular.hello.friend.4
+cs Tohle místo nikdy nezavírej, slibuješ?
+en Don't you ever close this place, promise?
+uk Ніколи не зачиняй це місце, обіцяєш?
+ru Никогда не закрывай это место, обещаешь?
+
+# ─────────────────────────── the happenings ───────────────────────────
+# name / hint (the planner) / goal (a label: the screens add ": 3/8") / thanks (a guest's
+# line when it's met) / the polaroid caption
+
+happening.exam_week.name
+cs Zkouškové na vysoké
+en Exam week at the college
+uk Сесія в коледжі
+ru Сессия в колледже
+
+happening.exam_week.hint
+cs Studenti celou noc — budou chtít silné kafe a místo, kde se učit.
+en Students all night long — they'll want strong coffee and somewhere to cram.
+uk Студенти всю ніч — їм знадобиться міцна кава й місце, де вчитися.
+ru Студенты всю ночь — им нужен крепкий кофе и место, где зубрить.
+
+happening.exam_week.goal
+cs Obslouženo studentů
+en Students served
+uk Обслужено студентів
+ru Обслужено студентов
+
+happening.exam_week.thanks
+cs Zkouška v devět. Díky, že tu pro nás svítíte.
+en Exam at nine. Thanks for keeping the lights on for us.
+uk Іспит о дев'ятій. Дякую, що тут для нас горить світло.
+ru Экзамен в девять. Спасибо, что здесь для нас горит свет.
+
+journal.caption.happening.exam_week
+cs Zkouškové: skripta, vystydlé kafe a jeden nápad ve tři ráno.
+en Exam week: textbooks, cold coffee and one bright idea at 3 a.m.
+uk Сесія: конспекти, холодна кава й одна геніальна ідея о третій ночі.
+ru Сессия: конспекты, остывший кофе и одна гениальная идея в три часа ночи.
+
+happening.shift_change.name
+cs Střídání směn v nemocnici
+en Shift change at the hospital
+uk Перезмінка в лікарні
+ru Пересменка в больнице
+
+happening.shift_change.hint
+cs Kolem páté končí noční — unavení zdravotníci, kteří potřebují něco teplého.
+en Around five the night shift comes off — tired nurses who need something warm.
+uk Близько п'ятої закінчується нічна зміна — втомлені медики, яким треба чогось теплого.
+ru Около пяти заканчивается ночная смена — уставшие медики, которым нужно что-то тёплое.
+
+happening.shift_change.goal
+cs Obslouženo zdravotníků
+en Nurses served
+uk Обслужено медиків
+ru Обслужено медиков
+
+happening.shift_change.thanks
+cs Dvanáct hodin na nohou. Tenhle hrnek je to nejlepší z celé noci.
+en Twelve hours on my feet. This cup is the best thing all night.
+uk Дванадцять годин на ногах. Ця чашка — найкраще за всю ніч.
+ru Двенадцать часов на ногах. Эта чашка — лучшее за всю ночь.
+
+journal.caption.happening.shift_change
+cs Střídání směn: pracovní úbory, pára z hrnků a tichý smích před svítáním.
+en Shift change: scrubs, steam and quiet laughter before dawn.
+uk Перезмінка: медичні костюми, пара від чашок і тихий сміх перед світанком.
+ru Пересменка: медицинская форма, пар над чашками и тихий смех перед рассветом.
+
+happening.premiere.name
+cs Premiéra v kulturáku
+en Premiere at the culture house
+uk Прем'єра в будинку культури
+ru Премьера в доме культуры
+
+happening.premiere.hint
+cs Po představení přijde celé publikum, nastrojené a s chutí na něco extra.
+en After the curtain the crowd comes over, dressed up and in the mood for something fancy.
+uk Після вистави прийде публіка — ошатна й охоча до чогось вишуканого.
+ru После спектакля придёт публика — нарядная и в настроении для чего-то особенного.
+
+happening.premiere.goal
+cs Obslouženo diváků
+en Theatregoers served
+uk Обслужено глядачів
+ru Обслужено зрителей
+
+happening.premiere.thanks
+cs Představení bylo fajn. Tohle je ta pravá afterparty.
+en The play was fine. This is the real after-party.
+uk Вистава була непогана. А справжня вечірка — тут.
+ru Спектакль был неплох. А настоящее афтепати — здесь.
+
+journal.caption.happening.premiere
+cs Premiéra: flitry, květiny a přídavek u našich stolů.
+en Premiere night: sequins, flowers and an encore at our tables.
+uk Прем'єра: блискітки, квіти й біс за нашими столиками.
+ru Премьера: блёстки, цветы и бис за нашими столиками.
+
+happening.cup_final.name
+cs Finále poháru v rádiu
+en The cup final on the radio
+uk Фінал кубка по радіо
+ru Финал кубка по радио
+
+happening.cup_final.hint
+cs Taxikáři se tu sejdou poslouchat zápas — rychlé, silné kafe mezi jízdami.
+en The cabbies gather here to follow the match — quick, strong coffee between fares.
+uk Таксисти зберуться тут слухати матч — швидка міцна кава між замовленнями.
+ru Таксисты соберутся здесь слушать матч — быстрый крепкий кофе между заказами.
+
+happening.cup_final.goal
+cs Obslouženo taxikářů
+en Cabbies served
+uk Обслужено таксистів
+ru Обслужено таксистов
+
+happening.cup_final.thanks
+cs Prodloužení! Ještě že vaše kafe je rychlejší než naše obrana.
+en Extra time! Good thing your coffee's faster than our defence.
+uk Додатковий час! Добре, що ваша кава швидша за наш захист.
+ru Дополнительное время! Хорошо, что ваш кофе быстрее нашей защиты.
+
+journal.caption.happening.cup_final
+cs Finále: rádio, šest taxikářů a jeden hodně hlasitý gól.
+en Cup final: a radio, six cabbies and one very loud goal.
+uk Фінал: радіо, шестеро таксистів і один дуже гучний гол.
+ru Финал: радио, шестеро таксистов и один очень громкий гол.
+
+happening.light_show.name
+cs Dronová show nad řekou
+en Drone light show over the river
+uk Шоу дронів над річкою
+ru Шоу дронов над рекой
+
+happening.light_show.hint
+cs Po show dorazí diváci a později i sami piloti.
+en Spectators drift in after the show, and later the pilots themselves.
+uk Після шоу заходять глядачі, а згодом і самі пілоти.
+ru После шоу заглядывают зрители, а позже и сами пилоты.
+
+happening.light_show.goal
+cs Obslouženo pilotů
+en Drone pilots served
+uk Обслужено пілотів
+ru Обслужено пилотов
+
+happening.light_show.thanks
+cs Čtyři sta dronů a ani jeden nespadl. To chce hrnek.
+en Four hundred drones and not one crashed. This calls for a cup.
+uk Чотириста дронів — і жоден не впав. Це варто відзначити чашкою.
+ru Четыреста дронов — и ни один не упал. Это стоит отметить чашкой.
+
+journal.caption.happening.light_show
+cs Noc světelné show: nebe nakreslilo srdce a kavárna se zaplnila.
+en Light show night: the sky drew a heart and the café filled up.
+uk Ніч шоу дронів: небо намалювало серце, а кав'ярня наповнилась.
+ru Ночь шоу дронов: небо нарисовало сердце, а кафе наполнилось.
+
+happening.track_works.name
+cs Noční výluka u depa
+en Night track works by the depot
+uk Нічний ремонт колій біля депо
+ru Ночной ремонт путей у депо
+
+happening.track_works.hint
+cs Dvě vlny traťařů — ve dvě a před svítáním. Budou mít hlad.
+en Two waves of track crews tonight — at two and before dawn. They'll be hungry.
+uk Дві хвилі колійників — о другій і перед світанком. Будуть голодні.
+ru Две волны путейцев — в два и перед рассветом. Будут голодные.
+
+happening.track_works.goal
+cs Obslouženo traťařů
+en Track crews served
+uk Обслужено колійників
+ru Обслужено путейцев
+
+happening.track_works.thanks
+cs Koleje se samy neopraví. My taky ne — díky za polévku.
+en Rails don't fix themselves. Neither do we — thanks for the soup.
+uk Колії самі не полагодяться. Ми теж — дякуємо за суп.
+ru Пути сами не починятся. Мы тоже — спасибо за суп.
+
+journal.caption.happening.track_works
+cs Výluka: oranžové vesty, velké misky a první vlak včas.
+en Track works: orange vests, big bowls and the first train on time.
+uk Ремонт колій: помаранчеві жилети, великі миски й перший потяг вчасно.
+ru Ремонт путей: оранжевые жилеты, большие миски и первый поезд вовремя.
+
+happening.double_patrol.name
+cs Víkendové posílené hlídky
+en Weekend double patrols
+uk Посилені патрулі на вихідних
+ru Усиленные патрули в выходные
+
+happening.double_patrol.hint
+cs Policie dnes jezdí ve dvojnásobném počtu — hlídky se stavují na rychlé kafe mezi obchůzkami.
+en The police double up tonight — patrols drop in for a quick coffee between rounds.
+uk Поліція сьогодні патрулює вдвічі більше — патрулі заскакують на швидку каву між обходами.
+ru Полиция сегодня патрулирует вдвое больше — патрули забегают на быстрый кофе между обходами.
+
+happening.double_patrol.goal
+cs Obslouženo hlídek
+en Patrols served
+uk Обслужено патрульних
+ru Обслужено патрульных
+
+happening.double_patrol.thanks
+cs Zatím klidná noc. Ať to tak zůstane — a ať kafe teče.
+en Quiet night so far. Let's keep it that way — and keep the coffee coming.
+uk Поки що тиха ніч. Хай так і буде — і хай кава не закінчується.
+ru Пока тихая ночь. Пусть так и будет — и пусть кофе не кончается.
+
+journal.caption.happening.double_patrol
+cs Posílené hlídky: čepice na věšáku a klidná ulice venku.
+en Double patrols: caps on the coat rack and a peaceful street outside.
+uk Посилені патрулі: кашкети на вішаку й спокійна вулиця за вікном.
+ru Усиленные патрули: фуражки на вешалке и спокойная улица за окном.
+
+happening.highway_fog.name
+cs Mlha zavřela dálnici
+en Fog closes the highway
+uk Туман перекрив трасу
+ru Туман перекрыл трассу
+
+happening.highway_fog.hint
+cs Řidiči kamionů tu přečkají mlhu. Něco sytého a kde si sednout.
+en Truckers will wait out the fog here. Something filling, and a place to sit.
+uk Далекобійники перечекають туман тут. Щось ситне й місце, де сісти.
+ru Дальнобойщики переждут туман здесь. Что-нибудь сытное и место, где присесть.
+
+happening.highway_fog.goal
+cs Obslouženo řidičů
+en Truckers served
+uk Обслужено далекобійників
+ru Обслужено дальнобойщиков
+
+happening.highway_fog.thanks
+cs Venku není vidět ani na kapotu. Tady je to jako doma.
+en Can't see past the bonnet out there. In here it's like home.
+uk Надворі не видно й капота. А тут — як удома.
+ru Снаружи не видно даже капота. А здесь — как дома.
+
+journal.caption.happening.highway_fog
+cs Mlha na dálnici: světla v mlze, teplá polévka uvnitř.
+en Highway fog: headlights in the mist, warm soup inside.
+uk Туман на трасі: фари в тумані, гарячий суп усередині.
+ru Туман на трассе: фары в тумане, горячий суп внутри.
+
+happening.market_morning.name
+cs Trhové ráno
+en Market morning
+uk Ранок ярмарку
+ru Ярмарочное утро
+
+happening.market_morning.hint
+cs Trhovci si před svítáním staví stánky — kolem půl páté přijdou na snídani.
+en Stallholders set up on the square before dawn — they'll come in for breakfast around half past four.
+uk Торговці розкладають ятки ще до світанку — близько пів на п'яту прийдуть снідати.
+ru Торговцы ставят прилавки ещё до рассвета — около половины пятого придут завтракать.
+
+happening.market_morning.goal
+cs Obslouženo trhovců
+en Market crew served
+uk Обслужено торговців
+ru Обслужено торговцев
+
+happening.market_morning.thanks
+cs Nejlepší snídaně na náměstí. Stavte se pak u stánku — první jablka jsou vaše.
+en Best breakfast on the square. Come by the stall later — the first apples are yours.
+uk Найкращий сніданок на площі. Заходьте потім до ятки — перші яблука ваші.
+ru Лучший завтрак на площади. Заходите потом к прилавку — первые яблоки ваши.
+
+journal.caption.happening.market_morning
+cs Trhové ráno: bedýnky u dveří a topinky pro všechny.
+en Market morning: crates by the door and toast for everyone.
+uk Ранок ярмарку: ящики біля дверей і грінки для всіх.
+ru Ярмарочное утро: ящики у двери и гренки для всех.
+
+happening.late_express.name
+cs Noční rychlík má zpoždění
+en The night express runs late
+uk Нічний експрес запізнюється
+ru Ночной экспресс опаздывает
+
+happening.late_express.hint
+cs Kolem půl třetí bude celý vagon cestujících potřebovat teplý kout.
+en Around half past two a whole carriage of stranded passengers will need a warm corner.
+uk Близько пів на третю цілий вагон пасажирів шукатиме теплий куточок.
+ru Около половины третьего целый вагон пассажиров будет искать тёплый уголок.
+
+happening.late_express.goal
+cs Obslouženo cestujících
+en Passengers served
+uk Обслужено пасажирів
+ru Обслужено пассажиров
+
+happening.late_express.thanks
+cs Dvě hodiny zpoždění, a přesto nejhezčí část cesty.
+en Two hours late, and somehow the best part of the trip.
+uk Дві години запізнення — і чомусь найкраща частина поїздки.
+ru Два часа опоздания — и почему-то лучшая часть поездки.
+
+journal.caption.happening.late_express
+cs Zpožděný rychlík: kufry všude a čekání nikomu nevadilo.
+en The late express: suitcases everywhere and nobody minded the wait.
+uk Запізнілий експрес: валізи всюди, і ніхто не зважав на очікування.
+ru Опоздавший экспресс: чемоданы повсюду, и никто не возражал против ожидания.
+
+happening.first_warm_night.name
+cs První teplá noc
+en The first warm night
+uk Перша тепла ніч
+ru Первая тёплая ночь
+
+happening.first_warm_night.hint
+cs Okna dokořán, město je venku dlouho. Svěží, lehké nápoje přijdou vhod.
+en Windows open, the town is out late. Fresh, light drinks will go down well.
+uk Вікна навстіж, місто не спить. Свіжі легкі напої будуть до речі.
+ru Окна настежь, город не спит. Свежие лёгкие напитки будут кстати.
+
+happening.first_warm_night.goal
+cs Svěžích nápojů od tebe
+en Fresh drinks by your hand
+uk Свіжих напоїв від тебе
+ru Свежих напитков от тебя
+
+happening.first_warm_night.thanks
+cs Venku voní šeřík. A tady uvnitř je taky jaro.
+en It smells of lilac outside. In here it's spring too.
+uk Надворі пахне бузком. А тут усередині теж весна.
+ru На улице пахнет сиренью. А здесь внутри тоже весна.
+
+journal.caption.happening.first_warm_night
+cs První teplá noc: otevřená okna a celé město na procházce.
+en The first warm night: open windows and the whole town strolling by.
+uk Перша тепла ніч: відчинені вікна й усе місто на прогулянці.
+ru Первая тёплая ночь: открытые окна и весь город на прогулке.
+
+happening.white_night.name
+cs Nejkratší noc
+en The shortest night
+uk Найкоротша ніч
+ru Самая короткая ночь
+
+happening.white_night.hint
+cs Slunovrat: nikomu se nechce domů. Studené nápoje, dlouhé posezení, brzké svítání.
+en Midsummer: nobody wants to go home. Cold drinks, long stays, an early dawn.
+uk Сонцестояння: ніхто не хоче додому. Холодні напої, довгі посиденьки, ранній світанок.
+ru Солнцестояние: никто не хочет домой. Холодные напитки, долгие посиделки, ранний рассвет.
+
+happening.white_night.goal
+cs Studených nápojů od tebe
+en Cold drinks by your hand
+uk Холодних напоїв від тебе
+ru Холодных напитков от тебя
+
+happening.white_night.thanks
+cs Nebe se pořádně nesetmělo. Tahle kavárna taky ne.
+en The sky never got properly dark. Neither did this café.
+uk Небо так і не стемніло як слід. Ця кав'ярня теж.
+ru Небо так и не стемнело как следует. Это кафе тоже.
+
+journal.caption.happening.white_night
+cs Nejkratší noc: led ve sklenicích a východ slunce ve čtyři.
+en The shortest night: ice in the glasses and a sunrise at four.
+uk Найкоротша ніч: лід у склянках і схід сонця о четвертій.
+ru Самая короткая ночь: лёд в стаканах и восход в четыре.
+
+happening.autumn_fair.name
+cs Podzimní jarmark
+en The autumn fair
+uk Осінній ярмарок
+ru Осенняя ярмарка
+
+happening.autumn_fair.hint
+cs Jarmark končí pozdě a každý chce cestou domů něco kořeněného a sladkého.
+en The fair closes late and everyone wants something spiced and sweet on the way home.
+uk Ярмарок закінчується пізно, і всі хочуть дорогою додому чогось пряного й солодкого.
+ru Ярмарка закрывается поздно, и все хотят по дороге домой чего-нибудь пряного и сладкого.
+
+happening.autumn_fair.goal
+cs Kořeněných nápojů od tebe
+en Spiced drinks by your hand
+uk Пряних напоїв від тебе
+ru Пряных напитков от тебя
+
+happening.autumn_fair.thanks
+cs Skořice, hřebíček… teď je to opravdu podzim.
+en Cinnamon, cloves… now it really feels like autumn.
+uk Кориця, гвоздика… тепер справді осінь.
+ru Корица, гвоздика… теперь и правда осень.
+
+journal.caption.happening.autumn_fair
+cs Podzimní jarmark: listí na rohožce, koření ve vzduchu.
+en Autumn fair: leaves on the doormat, spice in the air.
+uk Осінній ярмарок: листя на килимку, прянощі в повітрі.
+ru Осенняя ярмарка: листья на коврике, пряности в воздухе.
+
+happening.first_snow_night.name
+cs Předpověď: první sníh
+en First snow forecast
+uk Прогноз: перший сніг
+ru Прогноз: первый снег
+
+happening.first_snow_night.hint
+cs Dnes v noci přijde sníh. Lidé se ho přijdou dívat s něčím teplým.
+en Snow is coming tonight. People will come in to watch it fall with something warm.
+uk Сьогодні вночі піде сніг. Люди прийдуть дивитися на нього з чимось теплим.
+ru Сегодня ночью пойдёт снег. Люди придут смотреть на него с чем-нибудь тёплым.
+
+happening.first_snow_night.goal
+cs Teplých nápojů od tebe
+en Warm drinks by your hand
+uk Теплих напоїв від тебе
+ru Тёплых напитков от тебя
+
+happening.first_snow_night.thanks
+cs Podívej, jak padá. Na tohle nejlepší místo ve městě.
+en Look at it come down. Best seat in town for this.
+uk Подивись, як падає. Найкраще місце в місті для цього.
+ru Смотри, как падает. Лучшее место в городе для этого.
+
+journal.caption.happening.first_snow_night
+cs První sníh: nosy u okna a dlaně kolem teplých hrnků.
+en First snow: noses to the window and hands round warm cups.
+uk Перший сніг: носи до вікна й долоні навколо теплих чашок.
+ru Первый снег: носы к окну и ладони вокруг тёплых чашек.
+
+happening.quiet_holiday.name
+cs Tichá sváteční noc
+en A quiet holiday night
+uk Тиха святкова ніч
+ru Тихая праздничная ночь
+
+happening.quiet_holiday.hint
+cs Město je doma s rodinou. Těch pár, co přijde, chce klid — ať nikdo neodchází nespokojený.
+en The town is home with family. The few who come want a calm evening — let nobody leave upset.
+uk Місто вдома з родинами. Ті кілька, хто прийде, хочуть спокою — хай ніхто не піде засмученим.
+ru Город дома с семьями. Те немногие, кто придёт, хотят покоя — пусть никто не уйдёт расстроенным.
+
+happening.quiet_holiday.goal
+cs Obslouženo, nikdo nespokojený
+en Served, nobody upset
+uk Обслужено, ніхто не засмучений
+ru Обслужено, никто не расстроен
+
+happening.quiet_holiday.thanks
+cs Všichni ostatní jsou doma. Tohle místo je taky trochu domov.
+en Everyone else is at home. This place is a bit of a home too.
+uk Усі інші вдома. Це місце — теж трохи дім.
+ru Все остальные дома. Это место — тоже немного дом.
+
+journal.caption.happening.quiet_holiday
+cs Tichá sváteční noc: málo hostů, dlouhé rozhovory, svíčky dohořívají.
+en A quiet holiday night: few guests, long talks, the candles burning low.
+uk Тиха святкова ніч: мало гостей, довгі розмови, свічки догорають.
+ru Тихая праздничная ночь: мало гостей, долгие разговоры, свечи догорают.

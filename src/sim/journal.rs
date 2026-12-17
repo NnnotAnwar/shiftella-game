@@ -222,7 +222,7 @@ pub(crate) fn capture(
             Some(s) if jf.scenes.iter().any(|x| x == s) => Some(s.to_string()),
             _ => return,
         },
-        HighlightKind::ArcBeat => match sub {
+        HighlightKind::ArcBeat | HighlightKind::Happening => match sub {
             Some(s) => Some(s.to_string()),
             None => return,
         },

@@ -363,7 +363,11 @@ pub fn journal_panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 .map(|(t, _)| loc.tr_owned(&t))
                 .unwrap_or_default()
         } else {
-            String::new()
+            // sandbox: a milestone night, the happening the town had
+            g.world
+                .town_night_title(*n)
+                .map(|(k, a)| wv::tr_args(&loc, &k, &a))
+                .unwrap_or_default()
         };
         let on_page = i / 6 == page || g.photos.journal.open == Some(i);
         let pol = kept

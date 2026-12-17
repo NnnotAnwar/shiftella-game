@@ -1327,21 +1327,42 @@ impl SceneBuilder<'_> {
                     self.game(g)
                 }
             }
-            "sandbox" => {
+            // the endless sandbox (`SHIFTELLA_SEED`, default 2039), the player-bot played the
+            // nights before: `sandbox` that night at `SHIFTELLA_TIME` (default 00:00),
+            // `sandbox_day` the planner before it (the town's happening announced),
+            // `sandbox_summary` its morning, `sandbox_journal` the journal (`SHIFTELLA_PAGE`,
+            // `SHIFTELLA_OPEN` as on `journal`)
+            "sandbox" | "sandbox_day" | "sandbox_summary" | "sandbox_journal" => {
                 let mut g = GameScreen::new_sandbox(
                     &content,
                     sim::SandboxSetup {
-                        seed: 2039,
+                        seed: env("SHIFTELLA_SEED")
+                            .and_then(|s| s.parse().ok())
+                            .unwrap_or(2039),
                         ..Default::default()
                     },
                 );
-                g.fast_forward(
-                    &content,
-                    &Locale::new(&self.i18n, lang),
-                    night.unwrap_or(1),
-                    Some(minute.unwrap_or(120)),
-                    false,
-                );
+                g.extra.opening_seen = Some(Vec::new());
+                let loc = Locale::new(&self.i18n, lang);
+                let n = night.unwrap_or(1);
+                match name {
+                    "sandbox_day" => g.fast_forward(&content, &loc, n, None, true),
+                    "sandbox_summary" => {
+                        g.fast_forward(&content, &loc, n, Some(479), true);
+                        g.run_to_morning(&content, &loc);
+                    }
+                    "sandbox_journal" => {
+                        g.fast_forward(&content, &loc, n, None, true);
+                        g.panel = Some(game::Panel::Journal);
+                        if let Some(p) = env("SHIFTELLA_PAGE").and_then(|p| p.parse().ok()) {
+                            g.photos.journal.page = p;
+                        }
+                        if let Some(o) = env("SHIFTELLA_OPEN").and_then(|p| p.parse().ok()) {
+                            g.photos.journal.open = Some(o);
+                        }
+                    }
+                    _ => g.fast_forward(&content, &loc, n, Some(minute.unwrap_or(120)), false),
+                }
                 self.game(g)
             }
             _ => self.menu(Some(MenuPage::Main)),

@@ -83,6 +83,24 @@ The bot announces each season, each rival and each goal met or missed. When the 
 get a final page: seasons survived, nights, the best night, guests and money earned, and the
 record for that seed (kept in the settings).
 
+### The town's life (sandbox)
+
+A sandbox town has a calendar. About one night in four something is on: exam week at the
+college, the hospital's shift change at five, a premiere at the culture house, a market
+morning, the first snow, a quiet holiday night… The planner says what's on tonight (and what
+the town would love: serve eight students, three spiced drinks by your own hand, nobody leaves
+upset) and what's coming tomorrow. On the night a chip under the clock counts it up; meet it
+and a guest thanks you. In **Endless** the night really changes — more of its people, their
+wishes, a crowd at its hour — and meeting it brings a polaroid and a small reward. In
+**Challenge** a happening is only announced and counted: the season's numbers stay the
+challenge's own.
+
+Endless towns also have **their own regulars**: three or four people (a nurse, a student, a
+cabbie…) shown by role and first name, who come back now and then, say hello and grow fond of
+the café the more you serve them yourself. Strangers stay strangers (role only). The **10th,
+25th, 50th and 100th nights** (and every 50th after) are little milestones: the crew gathers
+round the till before dawn and the journal keeps the page.
+
 ## Behind the counter
 
 | Do this | Mouse | Keyboard |

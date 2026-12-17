@@ -1179,3 +1179,61 @@ Cozy: 126 nights on average (90–150, ≈ 4.2 seasons); every run closes on str
 (`goal_mul` 1.2): 81 nights (60–120, ≈ 2.7 seasons); money peaks in season 3 (20 k → 71 k →
 111 k → 101 k), reputation in season 2 (97.9 → 91.5 by season 4). Endless (the old sandbox,
 6 seeds, 150 nights) ends Cozy runs at ~220–420 k with reputation 100. Tests: `sim::tests_challenge`.
+
+## 16. Sandbox town life (`sim::town_life`, data `assets/data/town_life.ron`)
+
+The endless sandbox stays lively past fifty nights: before this, a 60-night run told each
+stranger's story once and then none after ~night 28 (a story the town could never tell — nurses
+without a hospital — held the pool shut), and ~95 % of mornings offered only the "quiet night"
+polaroid. Town life adds three light layers (all text in `assets/i18n/src/town_life.tr`):
+
+* **Happenings** — the town's calendar (15 in the data: exam week at the college, the hospital's
+  shift change at five, a premiere at the culture house, the cup final with the cabbies, a drone
+  light show, track works by the depot, double patrols, highway fog, a market morning, the late
+  express, the first warm night, the shortest night, the autumn fair, the first snow, a quiet
+  holiday night). Each has an `institution` / `seasons` / `phases` / `weekdays` rule and a
+  `gap`. From night `from_night` the plan covers tonight + `plan_ahead` nights (a stream from
+  the seed and the night, never the world RNG): `chance` a night, never two in a row, forced
+  after `max_quiet` quiet nights → about one night in four (tests: 20–45 %). The planner shows
+  tonight's card (name, hint, goal) and "Tomorrow: …"; the doors-open toast, a HUD chip
+  ("Exam week · 3/8", emerald when met), a guest's thank-you line, a toast and the log when it's
+  met. Goals: `Served(guest, count)` (parties of that archetype get an item, counted by size),
+  `Wishes(tag, count)` (her own serves of that taste, match ≥ `wish_match`), `Calm(served)`
+  (that many served and nobody left unhappy, at 06:00).
+  *Endless only:* `mix` (archetype × weight in `guests::pick_archetype`), `rate` (×
+  `guests::arrival_rate`), `effects` at the doors, `timed` crowds (`GuestRush` at a clock time),
+  `reward` when met (reputation ≤ 3 + a small tip / coziness / crew mood) and the `Happening`
+  polaroid (score 72, sub = the happening, caption `journal.caption.happening.<id>`).
+* **Town regulars** (Endless) — 3–4 per town, generated once from the seed: a different town
+  archetype each (never travelers), a persona with a unique first name, shown as role + name
+  ("Nurse Petra", `town.regular.label`); strangers stay role-only. On a night they're due
+  (`visit_chance` + `trust_chance` × trust) the first ordinary party of their archetype that
+  walks in is led by them (look seed + persona replaced) — never an extra guest, the arrivals
+  and money are untouched; they carry no stranger's story. Trust: `served` / `by_hand` (+
+  `match_bonus` for a good match) / `happy` / −`unhappy`; tiers `new` (first visit), `back`,
+  `familiar` (≥ 25), `friend` (≥ 60): a hello line by tier when they sit down
+  (`town.regular.hello.<tier>.<n>`), a morning line, and once a `TownRegular` polaroid.
+* **Milestones** — nights 10, 25, 50, 100, then every `milestone_every`: at `milestone_at`
+  (05:40) the crew's emotes and a toast, the `Milestone` polaroid (score 95 — it wins the
+  morning), a summary line; the journal titles the night ("Milestone!"), a happening night by
+  its name.
+
+Morning: `NightSummary::town` (`town.summary.*`: met / missed, milestone, ≤ 2 regulars,
+tomorrow). Events: `HappeningTonight`, `HappeningMet`, `MilestoneNight`, `TownRegularArrived`.
+Queries: `happening_on(night)`, `happening_tonight()`, `is_milestone_night`, `town_regulars()`,
+`town_regular_of_guest(guest)`, `town_night_title(night)`.
+
+**«Challenge»** keeps its numbers exactly: there a happening is announced and counted (planner,
+toast, chip, thank-you line, morning line) and a milestone gets its toast and line — no mix,
+rate, effects, crowds, rewards, regulars, emotes or polaroids (an extra polaroid only changes
+which one the player-bot keeps, but that is enough to fork a seeded run).
+`tests_town_life::the_challenge_keeps_its_numbers` plays two seeds 32 nights with town life on
+and off and compares money, reputation and season takings night by night.
+
+State `World::town_life` (`#[serde(default)]`; an older save plans from its next night): the
+plan ≤ `plan_ahead` + 1 nights, the history ≤ `history_max`, `last` ≤ one per happening, the
+regulars ≤ 4, tonight's lists bounded by the night's parties. Tests: `sim::tests_town_life`
+(data + 4 languages, frequency and rules over 8 towns × 240 nights, tomorrow stays as announced,
+regulars, a 105-night run with milestones / stories / bounded state / save-load, Challenge
+neutrality, Endless crowds). QA: `cargo run --release --example sandbox_variety -- 60 7`
+(per night: money, events, stories, moments, highlights, the happening).

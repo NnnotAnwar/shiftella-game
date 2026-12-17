@@ -1,0 +1,138 @@
+// Town life for the endless sandbox (sim::town_life; docs/SIM.md §16): the town's calendar of
+// happenings, the town's own regulars and the milestone nights. Never in the story.
+//
+// Happenings: planned a few nights ahead (announced in the planner the day before: "Tomorrow:
+// …"), at most one a night, never two nights in a row. `institution` / `seasons` / `phases` /
+// `weekdays` say when one may come (empty = any); `gap` = nights before the same one again.
+// Endless only (the «Challenge» keeps its numbers: there a happening is announced, counted and
+// photographed, but nothing below touches guests, wishes, money or reputation):
+//   `mix` (guest archetype × weight), `rate` (arrivals ×), `effects` (at the doors, `Fx`),
+//   `timed` (`Fx` at a clock time, e.g. a GuestRush), `reward` (`Fx` when the goal is met).
+// Goals: Served(guest, count) — guests of that archetype served; Wishes(tag, count) — Karolina's
+// own serves of a recipe with that taste (match ≥ `wish_match`); Calm(served) — at least that many
+// served and nobody left unhappy (checked at 06:00).
+// Keys (assets/i18n/src/town_life.tr): happening.<id>.name / .hint / .goal (a label) /
+// .thanks (a guest's line when it's met), journal.caption.happening.<id>.
+#![enable(implicit_some)]
+(
+    from_night: 4,
+    chance: 0.4,
+    max_quiet: 4,
+    plan_ahead: 2,
+    wish_match: 0.5,
+    history_max: 120,
+    happenings: [
+        // ------------------------------------------------------------ the town's institutions
+        (id: "exam_week", institution: "college", seasons: [Winter, Spring], gap: 18,
+         mix: [("students", 3.0)], rate: 1.1,
+         effects: [WishBoost(tags: [Strong, Bitter], mul: 2.0, minutes: None)],
+         timed: [(at: "00:30", effects: [GuestRush(guest: "students", count: (3, 5), within: 40, orders: ["black_coffee", "kolac"])])],
+         goal: Served(guest: "students", count: 8),
+         reward: [Reputation(2.0), Tip(min: 80, max: 160)]),
+        (id: "shift_change", institution: "hospital", gap: 9,
+         mix: [("nurses", 2.0)],
+         effects: [WishBoost(tags: [Comforting, Warm], mul: 1.8, minutes: None)],
+         timed: [(at: "04:55", effects: [GuestRush(guest: "nurses", count: (4, 6), within: 15, patience_mul: 1.3, orders: ["cappuccino", "garlic_soup", "chai"])])],
+         goal: Served(guest: "nurses", count: 6),
+         reward: [Reputation(2.0), Tip(min: 80, max: 160)]),
+        (id: "premiere", institution: "culture_house", weekdays: [Thu, Fri, Sat], gap: 10,
+         mix: [("clubbers", 2.5)],
+         effects: [WishBoost(tags: [Fancy, Sweet], mul: 2.0, minutes: None)],
+         timed: [(at: "23:20", effects: [GuestRush(guest: "clubbers", count: (5, 8), within: 30, spend_mul: 1.2, orders: ["hot_chocolate", "medovnik", "svarak"])])],
+         goal: Served(guest: "clubbers", count: 10),
+         reward: [Reputation(2.0), Tip(min: 100, max: 200)]),
+        (id: "cup_final", institution: "taxi_rank", gap: 12,
+         mix: [("taxi_drivers", 2.0)],
+         effects: [WishBoost(tags: [Quick, Strong], mul: 1.6, minutes: None)],
+         timed: [(at: "01:00", effects: [GuestRush(guest: "taxi_drivers", count: (4, 6), within: 20, orders: ["black_coffee", "topinka"])])],
+         goal: Served(guest: "taxi_drivers", count: 6),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+        (id: "light_show", institution: "drone_hub", seasons: [Summer, Autumn], gap: 12,
+         mix: [("drone_operators", 2.0)], rate: 1.15,
+         effects: [WishBoost(tags: [Cold, Fancy], mul: 1.6, minutes: None)],
+         timed: [(at: "00:40", effects: [GuestRush(guest: "travelers", count: (3, 5), within: 30)]),
+                 (at: "01:40", effects: [GuestRush(guest: "drone_operators", count: (3, 4), within: 20)])],
+         goal: Served(guest: "drone_operators", count: 5),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+        (id: "track_works", institution: "depot", gap: 10,
+         mix: [("shift_workers", 1.5)],
+         effects: [WishBoost(tags: [Filling, Warm], mul: 1.6, minutes: None)],
+         timed: [(at: "02:00", effects: [GuestRush(guest: "shift_workers", count: (3, 5), within: 20, orders: ["garlic_soup", "topinka", "black_coffee"])]),
+                 (at: "04:50", effects: [GuestRush(guest: "shift_workers", count: (3, 5), within: 20)])],
+         goal: Served(guest: "shift_workers", count: 8),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+        (id: "double_patrol", institution: "police", weekdays: [Fri, Sat], gap: 12,
+         mix: [("patrol", 2.5)],
+         effects: [WishBoost(tags: [Quick, Strong], mul: 1.6, minutes: None)],
+         timed: [(at: "02:30", effects: [GuestRush(guest: "patrol", count: (2, 4), within: 20, orders: ["black_coffee", "chlebicek"])])],
+         goal: Served(guest: "patrol", count: 6),
+         reward: [Reputation(1.5), Tip(min: 60, max: 120)]),
+        (id: "highway_fog", institution: "highway", seasons: [Autumn, Winter], gap: 12,
+         mix: [("truckers", 2.0)],
+         effects: [SetWeather(Fog), WishBoost(tags: [Filling, Comforting], mul: 1.6, minutes: None)],
+         timed: [(at: "01:30", effects: [GuestRush(guest: "truckers", count: (4, 6), within: 40, orders: ["garlic_soup", "varenyky", "black_coffee"])])],
+         goal: Served(guest: "truckers", count: 6),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+
+        // ------------------------------------------------------------ every town
+        (id: "market_morning", weekdays: [Fri, Sat], gap: 8,
+         effects: [WishBoost(tags: [Filling, Quick], mul: 1.6, minutes: None)],
+         timed: [(at: "04:20", effects: [GuestRush(guest: "shift_workers", count: (4, 6), within: 30, orders: ["topinka", "garlic_soup", "black_coffee"])])],
+         goal: Served(guest: "shift_workers", count: 5),
+         reward: [Reputation(1.5), Tip(min: 60, max: 120)]),
+        (id: "late_express", gap: 10,
+         effects: [WishBoost(tags: [Comforting, Warm], mul: 1.5, minutes: None)],
+         timed: [(at: "02:20", effects: [GuestRush(guest: "travelers", count: (6, 9), within: 30, orders: ["topinka", "garlic_soup", "black_coffee", "lemon_tea"])])],
+         goal: Served(guest: "travelers", count: 10),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+
+        // ------------------------------------------------------------ the seasons
+        (id: "first_warm_night", seasons: [Spring], gap: 90, rate: 1.15,
+         effects: [WishBoost(tags: [Fresh, Cold], mul: 2.0, minutes: None), HallMood(mood: Lively, minutes: 180)],
+         goal: Wishes(tag: Fresh, count: 3),
+         reward: [Reputation(1.5), Coziness(add: 3.0, minutes: None)]),
+        (id: "white_night", seasons: [Summer], gap: 90, rate: 1.25,
+         effects: [GuestStay(15), WishBoost(tags: [Cold, Fresh], mul: 2.0, minutes: None)],
+         goal: Wishes(tag: Cold, count: 4),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+        (id: "autumn_fair", seasons: [Autumn], weekdays: [Fri, Sat], gap: 90, rate: 1.2,
+         effects: [WishBoost(tags: [Spiced, Sweet], mul: 2.0, minutes: None)],
+         goal: Wishes(tag: Spiced, count: 3),
+         reward: [Reputation(1.5), Tip(min: 80, max: 160)]),
+        (id: "first_snow_night", phases: ["first_snow"], gap: 90,
+         effects: [SetWeather(Snow), WishBoost(tags: [Warm, Comforting], mul: 2.0, minutes: None), Coziness(add: 4.0, minutes: None)],
+         goal: Wishes(tag: Warm, count: 5),
+         reward: [Reputation(1.5), StaffMood(6.0)]),
+        (id: "quiet_holiday", phases: ["first_snow"], gap: 90, rate: 0.6,
+         effects: [GuestStay(20), Patience(mul: 1.3, minutes: None), HallMood(mood: Tender, minutes: None)],
+         goal: Calm(served: 15),
+         reward: [Reputation(2.0), StaffMood(8.0)]),
+    ],
+
+    // ---------------------------------------------------------------- milestone nights
+    // The 10th, 25th, 50th, 100th night, then every `milestone_every`: the crew gathers round
+    // the till at `milestone_at` (a little cake), a polaroid for the journal and a summary line.
+    milestones: [10, 25, 50, 100],
+    milestone_every: 50,
+    milestone_at: "05:40",
+
+    // ---------------------------------------------------------------- the town's regulars
+    // A few named regulars per town (role + name; strangers stay role-only). A regular is one
+    // of the night's ordinary guests of their archetype who turns out to be them — no extra
+    // guests. Trust: by her own hand + `by_hand` (+ `match_bonus` × the match), served by a
+    // helper + `served`, leaving happy + `happy`, unhappy − `unhappy`. Lines by trust tier
+    // (`tiers`: familiar, friend) — town.regular.hello.<new|familiar|friend>.<1..=lines>.
+    regulars: (
+        count: (3, 4),
+        from_night: 2,
+        visit_chance: 0.45,
+        trust_chance: 0.25,
+        by_hand: 4.0,
+        match_bonus: 4.0,
+        served: 1.0,
+        happy: 2.0,
+        unhappy: 3.0,
+        tiers: (25.0, 60.0),
+        lines: 4,
+    ),
+)

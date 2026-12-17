@@ -1122,6 +1122,41 @@ impl GameScreen {
                 self.push_ticker(Icon::Build, t.clone());
                 self.toast(ToastKind::Success, Icon::Build, t, None);
             }
+            SimEvent::HappeningTonight { id } => {
+                if let Some(h) = sim::town_life::def(&id) {
+                    let name = tr(&h.name_key(), &[]);
+                    let title = tr("town.toast.tonight", &[("name".into(), name)]);
+                    let body = tr(
+                        "town.goal.target",
+                        &[
+                            ("goal".into(), h.goal_key()),
+                            ("n".into(), h.goal.count().to_string()),
+                        ],
+                    );
+                    self.push_ticker(Icon::Calendar, title.clone());
+                    self.toast(ToastKind::Info, Icon::Calendar, title, Some(body));
+                }
+            }
+            SimEvent::HappeningMet { id } => {
+                if let Some(h) = sim::town_life::def(&id) {
+                    let name = tr(&h.name_key(), &[]);
+                    let title = tr("town.toast.met", &[("name".into(), name)]);
+                    let body = tr("town.toast.met_body", &[]);
+                    self.push_ticker(Icon::Star, title.clone());
+                    self.toast(ToastKind::Success, Icon::Star, title, Some(body));
+                }
+            }
+            SimEvent::MilestoneNight { night } => {
+                let n = night.to_string();
+                let cafe = self.world.cafe_name().to_string();
+                let title = tr("town.toast.milestone", &[("n".into(), n.clone())]);
+                let body = tr(
+                    "town.toast.milestone_body",
+                    &[("n".into(), n), ("cafe".into(), cafe)],
+                );
+                self.push_ticker(Icon::Sparkle, title.clone());
+                self.toast(ToastKind::Success, Icon::Sparkle, title, Some(body));
+            }
             SimEvent::Speech {
                 agent: Some(AgentRef::Guest(g)),
                 key,
@@ -1138,6 +1173,12 @@ impl GameScreen {
                         // ticker, nothing to click away (0.2.7: the same card every visit)
                         self.push_ticker(Icon::Heart, format!("{who}: {text}"));
                     }
+                } else if speaker == "town"
+                    && let Some(l) = loc
+                {
+                    // the sandbox town's regular says hello / a guest thanks for the happening
+                    let who = guest_label::label(&self.world, l, g);
+                    self.push_ticker(Icon::Heart, format!("{who}: {text}"));
                 }
                 if self.bubble.as_ref().is_none_or(|b| !b.pinned) {
                     self.bubble = Some(Bubble {

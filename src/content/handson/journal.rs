@@ -30,10 +30,16 @@ pub enum HighlightKind {
     BeforeAfter,
     /// The second cameo guest (`guest_kseniia`), like [`HighlightKind::AnwarCameo`].
     KseniiaCameo,
+    /// Sandbox: the town's happening went well (sub = the happening id).
+    Happening,
+    /// Sandbox: the 10th, 25th, 50th, 100th… night.
+    Milestone,
+    /// Sandbox: one of the town's regulars became a friend.
+    TownRegular,
 }
 
 impl HighlightKind {
-    pub const ALL: [HighlightKind; 19] = [
+    pub const ALL: [HighlightKind; 22] = [
         HighlightKind::Guest333,
         HighlightKind::FirstSnow,
         HighlightKind::ArcBeat,
@@ -53,6 +59,9 @@ impl HighlightKind {
         HighlightKind::QuietNight,
         HighlightKind::BeforeAfter,
         HighlightKind::KseniiaCameo,
+        HighlightKind::Happening,
+        HighlightKind::Milestone,
+        HighlightKind::TownRegular,
     ];
 
     pub fn id(self) -> &'static str {
@@ -76,6 +85,9 @@ impl HighlightKind {
             HighlightKind::QuietNight => "quiet_night",
             HighlightKind::BeforeAfter => "before_after",
             HighlightKind::KseniiaCameo => "kseniia",
+            HighlightKind::Happening => "happening",
+            HighlightKind::Milestone => "milestone",
+            HighlightKind::TownRegular => "town_regular",
         }
     }
 
@@ -83,7 +95,10 @@ impl HighlightKind {
     pub fn has_sub_captions(self) -> bool {
         matches!(
             self,
-            HighlightKind::ArcBeat | HighlightKind::StoryScene | HighlightKind::MomentWarm
+            HighlightKind::ArcBeat
+                | HighlightKind::StoryScene
+                | HighlightKind::MomentWarm
+                | HighlightKind::Happening
         )
     }
 

@@ -57,6 +57,7 @@ mod story;
 mod systems;
 mod to_go;
 mod tool;
+pub mod town_life;
 mod types;
 pub mod walk;
 mod world;
@@ -149,6 +150,8 @@ mod tests_task_claims;
 #[cfg(test)]
 mod tests_talks;
 #[cfg(test)]
+mod tests_town_life;
+#[cfg(test)]
 mod tests_walk;
 
 pub use app::{BotMsgState, ChecklistMark, act_ticks, digest_lines};
@@ -184,6 +187,7 @@ pub use storm::{StormAct, StormState, TalkDef, TalkLine};
 pub use story::{ambient_line_for, talk_available};
 pub use systems::*;
 pub use tool::{ChecklistLock, TILL_ITEM};
+pub use town_life::{Goal, HappeningDef, HappeningView, TownRegular};
 pub use types::*;
 pub use world::*;
 

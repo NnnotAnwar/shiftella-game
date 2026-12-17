@@ -945,6 +945,9 @@ pub struct World {
     /// The sandbox «Challenge» mode: seasons, goal, rivals (`sim::challenge`; Endless: empty).
     #[serde(default)]
     pub(crate) challenge: super::challenge::ChallengeState,
+    /// Sandbox town life: happenings, the town's regulars, milestones (`sim::town_life`).
+    #[serde(default)]
+    pub(crate) town_life: super::town_life::TownLifeState,
     #[serde(skip)]
     pub(crate) events: Vec<SimEvent>,
     #[serde(skip)]
@@ -1039,6 +1042,7 @@ impl World {
             stories: Default::default(),
             pay: Default::default(),
             challenge: Default::default(),
+            town_life: Default::default(),
             events: Vec::new(),
             paths: PathCache::default(),
         }
@@ -1222,6 +1226,7 @@ impl World {
 
     pub(crate) fn emit(&mut self, e: SimEvent) {
         let intro = super::names::introduced_by(&e);
+        super::town_life::observe(self, &e);
         self.events.push(e);
         if let Some((guest, how)) = intro {
             super::names::introduce(self, guest, how);
@@ -1513,6 +1518,7 @@ impl World {
             };
         }
         super::challenge::on_day_start(self, content);
+        super::town_life::on_day_start(self, content);
         // Repair overnight: slowdowns end, very worn stuff is serviced a little.
         for s in self.staff.iter_mut() {
             s.status = StaffStatus::OffDuty;
@@ -1634,6 +1640,7 @@ impl World {
         super::build_content::on_night_start(self, content);
         super::equipment::on_night_start(self);
         super::stories::on_night_start(self, content);
+        super::town_life::on_night_start(self, content);
         super::purchases::on_night_start(self);
         self.emit(SimEvent::NightStarted { night: self.night });
         // the night after the signature opens with Šindelář coming for the lamp
@@ -1921,6 +1928,7 @@ impl World {
         }
         super::narrator::on_minute(self, content);
         super::stories::on_minute(self, content);
+        super::town_life::on_minute(self, content);
         super::trains_tick(self, content);
         super::guests::on_minute(self, content);
         super::staff::on_minute(self, content);
@@ -1958,6 +1966,7 @@ impl World {
         super::tool::on_night_end(self, content);
         super::rozpis::on_night_end(self);
         super::build_content::on_night_end(self, content);
+        super::town_life::on_night_end(self, content);
         super::journal::on_night_end(self, content);
         self.tonight.insights = super::tool::insights(self, content);
         self.tonight.coziness_avg = super::atmos::night_avg(self);

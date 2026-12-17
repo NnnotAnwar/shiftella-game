@@ -564,7 +564,9 @@ pub fn journal(
         }
         let ty = c.y + size.y / 2.0 + 6.0;
         let ls = TextStyle::new(11.0, Weight::SemiBold, with_a(cream, 0.95));
-        let txt = if e.polaroid.is_some() {
+        let txt = if e.polaroid.is_some() && e.title.is_empty() {
+            label.to_string()
+        } else if e.polaroid.is_some() {
             format!("{label} · {}", e.title)
         } else {
             String::new()
@@ -657,11 +659,10 @@ pub fn journal(
             draw::push_alpha(a);
             let resp = polaroid(ui, id.with(("bigpol", k, st.shown)), c, bw, &big);
             let e = &v.entries[k];
-            let mut title = format!(
-                "{} · {}",
-                l.night.replace("{n}", &e.night.to_string()),
-                e.title
-            );
+            let mut title = l.night.replace("{n}", &e.night.to_string());
+            if !e.title.is_empty() {
+                title.push_str(&format!(" · {}", e.title));
+            }
             if views.len() > 1 {
                 title.push_str(&format!(" · {}/{}", st.shown + 1, views.len()));
             }

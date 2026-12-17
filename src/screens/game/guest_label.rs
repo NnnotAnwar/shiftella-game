@@ -25,6 +25,15 @@ pub fn label(w: &World, loc: &Locale, guest: u32) -> String {
         return loc.tr_owned(&format!("regular.{r}.name"));
     }
     let arch = party.map(|p| p.archetype.as_str()).unwrap_or_default();
+    // one of the sandbox town's own regulars: their role and first name ("Nurse Petra");
+    // strangers stay role-only
+    if let Some(r) = w.town_regular_of_guest(guest) {
+        let name = super::stories_ui::persona_arg_text(loc, &r.name_arg()).unwrap_or_default();
+        return loc.trf(
+            "town.regular.label",
+            &[("role", loc.tr(&r.role_key())), ("name", &name)],
+        );
+    }
     match w.persona(guest) {
         Some(p) => {
             let key = role_key(arch, p.female);

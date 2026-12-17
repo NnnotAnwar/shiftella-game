@@ -24,6 +24,7 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     clock_card(g, ui, cx);
     doors_chip(g, ui, cx);
     mood_chip(g, ui, cx);
+    happening_chip(g, ui, cx);
     // the side cards first: the ticker takes the room between them
     resources(g, ui, cx);
     ticker(g, ui, cx);
@@ -535,6 +536,78 @@ pub(crate) fn ticker_line(g: &GameScreen, loc: &Locale) -> (Icon, String, String
             },
         ),
     }
+}
+
+/// Sandbox town life: tonight's happening and how far along it is ("Exam week · 3/8"),
+/// beside the mood chip; emerald once met. The tooltip says what the town would love.
+fn happening_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    let w = &g.world;
+    if w.phase() != sim::Phase::Night || w.playing_cutscene().is_some() {
+        return;
+    }
+    let Some(v) = w.happening_tonight() else {
+        return;
+    };
+    let Some(h) = sim::town_life::def(&v.id) else {
+        return;
+    };
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let name = loc.tr_owned(&h.name_key());
+    let label = if v.met {
+        format!("{name} · {}", loc.tr("town.hud.met"))
+    } else {
+        format!("{name} · {}/{}", v.done, v.goal)
+    };
+    let st = t.small().color(if v.met {
+        t.emerald_400
+    } else if v.missed {
+        t.text_dim
+    } else {
+        t.text
+    });
+    let size = crate::ui::handson::ATMO_SIZE;
+    let x = g
+        .anchors
+        .iter()
+        .rev()
+        .find(|a| a.0 == "hud.mood" || a.0 == "hud.open_doors")
+        .map_or(12.0 + size.x + 8.0, |a| a.1.right() + 6.0);
+    // (never wider than the room left of the ticker; a long name shrinks a little)
+    let max_w = 340.0_f32.min(ui.screen().w * 0.3);
+    let lw = ui.fonts.measure(&label, &st).min(max_w - 40.0);
+    let r = Rect::new(x, 12.0 + 64.0 + 6.0, lw + 40.0, size.y);
+    g.anchors.push(("hud.happening", r));
+    ui.glass(r, &Glass::hud().radius(8.0));
+    let icon_c = if v.met { t.emerald_400 } else { t.amber };
+    draw_icon(
+        if v.met { Icon::Star } else { Icon::Calendar },
+        vec2(r.x + 16.0, r.center_y()),
+        13.0,
+        icon_c,
+    );
+    ui.fonts.draw_fit(
+        &label,
+        Rect::new(r.x + 28.0, r.y, r.w - 34.0, r.h),
+        &st,
+        Align::Left,
+        0.75,
+    );
+    let resp = ui.interact(ui.id("hud_happening"), r);
+    let goal = loc.trf(
+        "town.goal.progress",
+        &[
+            ("goal", loc.tr(&h.goal_key())),
+            ("done", &v.done.to_string()),
+            ("n", &v.goal.to_string()),
+        ],
+    );
+    let tip = if v.missed {
+        format!("{goal}\n{}", loc.tr("town.hud.missed"))
+    } else {
+        format!("{}\n{goal}", loc.tr(&h.hint_key()))
+    };
+    ui.tooltip(&resp, &tip);
 }
 
 fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
