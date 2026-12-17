@@ -611,6 +611,20 @@ pub fn camera(g: &mut GameScreen, dt: f32) {
         if g.cam.zoom > fit {
             g.ui_state.build.zoom_goal = Some(fit.max(g.cam.zoom * 0.65));
         }
+        // the whole hall fits at that zoom: it glides up over the panel (the overview of a
+        // café whose door faces the station shows the street above and the hall down to the
+        // bottom bar, under the panel)
+        let z = g.ui_state.build.zoom_goal.unwrap_or(g.cam.zoom);
+        if z <= fit * 1.001 {
+            let hall = hall_view(g);
+            let at = hall.center() - (free.center() - vec2(sw, sh) / 2.0) / z;
+            // (a screenshot run lets a glide go after its first step: there at once)
+            if g.automation {
+                g.cam.center = at;
+            } else {
+                g.cam_target = Some(at);
+            }
+        }
     }
     if let Some(goal) = g.ui_state.build.zoom_goal {
         g.cam.zoom += (goal - g.cam.zoom) * (dt * 10.0).min(1.0);
@@ -638,8 +652,11 @@ pub fn camera(g: &mut GameScreen, dt: f32) {
         }
         g.cam.center += dir * 520.0 * dt / g.cam.zoom;
     }
-    // clamp: the stage may rise above the panel (the void under it is hidden by the panel)
-    let b = g.scene.bounds();
+    // clamp: the stage may rise above the panel (the void under it is hidden by the panel);
+    // the hall's front wall at most down to the panel (the scene's bounds reach under the
+    // bottom bar for the overview)
+    let mut b = g.scene.bounds();
+    b.h = hall_view(g).bottom() - b.y;
     let z = g.cam.zoom.max(fit * 0.7);
     g.cam.zoom = z;
     let sc = vec2(sw, sh) / 2.0;

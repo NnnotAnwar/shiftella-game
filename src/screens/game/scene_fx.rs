@@ -158,8 +158,15 @@ pub fn restore_art(world: &World, content: &Content) -> RestoreArt {
 pub fn back_wall_spots(grid: &sim::Grid) -> (Option<Vec2>, Option<Vec2>) {
     let mut runs: Vec<(i32, i32)> = Vec::new();
     let mut start: Option<i32> = None;
+    // (never beside the door: since 0.3.11 it is in this wall, under the sign, and the house
+    // drink's board stands against the wall right next to it)
+    let door = |x: i32| {
+        grid.tile(x, 0)
+            .is_some_and(|t| t.kind == sim::TileKind::Door)
+    };
     for x in 0..=grid.width {
         let ok = x < grid.width
+            && !(-2..=2).any(|d| door(x + d))
             && grid
                 .tile(x, 0)
                 .is_some_and(|t| t.kind == sim::TileKind::Wall)
