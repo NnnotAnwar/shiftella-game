@@ -272,6 +272,37 @@ fn order_card_minigame_and_overlay_time() {
     );
 }
 
+/// Night 1, Mirek's first order ("black, the way Lida poured it"): an easy first choice —
+/// two chips, Black highlighted as the match and Tea with lemon (design/handson.md §8).
+#[test]
+fn mireks_first_order_offers_two_chips() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.start_night(&c);
+    g.set_speed(3);
+    let mirek = |g: &GameScreen| {
+        g.hands.order.as_ref().is_some_and(|o| {
+            g.world
+                .party_of_guest(o.guest)
+                .is_some_and(|p| p.regular.as_deref() == Some("mirek") && p.wish_open)
+        })
+    };
+    g.play_headless(&c, &loc, 1200.0, &|g| mirek(g));
+    assert!(mirek(&g), "Mirek's order card opened");
+    let guest = g.hands.order.as_ref().unwrap().guest;
+    assert!(
+        g.world.best_matches(&c, guest).len() > 2,
+        "more recipes would fit his wish"
+    );
+    let (view, ids) = super::hands_ui::order_view(&g, &c, &loc, guest, false).unwrap();
+    assert_eq!(ids, ["r_black", "r_lemon_tea"]);
+    assert_eq!(view.recipes.len(), 2);
+    assert!(view.recipes[0].highlight, "Black is the highlighted match");
+    assert!(!view.recipes[1].highlight);
+}
+
 /// Keyboard-only chores: E finds the nearest thing to do, Enter takes a rail ticket.
 #[test]
 fn keyboard_intents_reach_the_sim() {
@@ -695,7 +726,7 @@ fn night_one_tutorial_starts_in_the_preparation_half_hour() {
             p.coach_done.push(id.to_string());
         }
     };
-    // she lights the window; the machine step follows, then the opening list
+    // she lights the window; the machine step follows
     g.command(
         &c,
         Command::TickChecklist {
@@ -706,7 +737,6 @@ fn night_one_tutorial_starts_in_the_preparation_half_hour() {
     mark(&mut g, "light_window");
     assert!(super::coach::trigger(&g, &c, "machine"));
     mark(&mut g, "machine");
-    assert!(super::coach::trigger(&g, &c, "checklist_open"));
     // a few real seconds later it's still before the doors open (and before 21:35)
     g.play_headless(&c, &loc, 4.0, &|_| false);
     assert!(g.world.in_prep());

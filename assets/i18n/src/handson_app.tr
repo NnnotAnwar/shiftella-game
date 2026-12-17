@@ -714,12 +714,6 @@ en The old machine needs a minute to wake up. Hold it until it hums.
 uk Старій кавоварці треба хвилинку, щоб прокинутися. Тримай, доки не загуде.
 ru Старой кофемашине нужна минутка, чтобы проснуться. Держи, пока не загудит.
 
-tutorial.checklist_open
-cs Zbytek otevíracího seznamu je v Shiftelle ({key.app}): lampa, lednice, pokladna. Každý úkol vlastníma rukama zvedne Náladu nahoře. Žádný spěch — otevírá se ve 22:00.
-en The rest of the opening list is in Shiftella ({key.app}): the lamp, the fridge, the till. Each one done by hand lifts the Mood up top. No rush — the doors open at 22:00.
-uk Решта списку відкриття — у Shiftella ({key.app}): лампа, холодильник, каса. Кожна справа власноруч піднімає «Настрій» угорі. Без поспіху — відчиняємо о 22:00.
-ru Остальной список открытия — в Shiftella ({key.app}): лампа, холодильник, касса. Каждое дело своими руками поднимает «Настроение» наверху. Без спешки — открываемся в 22:00.
-
 tutorial.checklist_close
 cs Poslední objednávky byly v 5:15. Čas zavírat: nádobí a lednici hned, pokladnu a kávovar, až bude prázdno ({key.app}). Poctivé zavření zrychlí zítřejší otevření.
 en Last call was at 5:15. Time to close: the dishes and the fridge now, the till and the machine once it's empty ({key.app}). A tidy close makes tomorrow's opening quicker.
@@ -773,12 +767,6 @@ cs U okna něco září…
 en Something's glowing by the window…
 uk Біля вікна щось сяє…
 ru У окна что-то светится…
-
-tutorial.speed
-cs Je klid. Můžu nechat hodiny běžet trochu rychleji.
-en It's quiet. I could let the clock run a little faster.
-uk Тихо. Можна пустити годинник трохи швидше.
-ru Тихо. Можно пустить часы чуть быстрее.
 
 tutorial.closing
 cs Dveře jsou zavřené. Vzkaz pro zítřejší já, zhasnout okno — a nakonec spočítat kasu ({key.doors}).

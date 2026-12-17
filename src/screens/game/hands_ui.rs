@@ -549,6 +549,17 @@ pub fn hud_avoid(g: &GameScreen) -> Vec<Rect> {
     .collect()
 }
 
+/// The recipes on the card of Mirek's first order (night 1): the match first.
+const FIRST_ORDER: [&str; 2] = ["r_black", "r_lemon_tea"];
+
+/// Mirek's first order on story night 1 (his "like Lida" wish, still open).
+fn first_order(g: &GameScreen, p: &sim::Party, wish: Option<&str>) -> bool {
+    g.world.mode() == sim::Mode::Story
+        && g.world.night() == 1
+        && p.regular.as_deref() == Some("mirek")
+        && wish == Some("mirek.like_lida")
+}
+
 /// The order card's view of a guest (and the recipe ids behind its chips).
 pub fn order_view(
     g: &GameScreen,
@@ -579,7 +590,20 @@ pub fn order_view(
             loc.tr_owned(&format!("menu.{item}.name"))
         }
     };
-    let matches = w.best_matches(content, guest);
+    let mut matches = w.best_matches(content, guest);
+    // night 1, Mirek's "black, the way Lida poured it" (design/handson.md §8): the very first
+    // choice is an easy one — two chips, Black (the match, highlighted) and Tea with lemon
+    let first = first_order(g, p, wish_def.map(|d| d.id.as_str()));
+    if first {
+        let two: Vec<_> = FIRST_ORDER
+            .iter()
+            .filter_map(|id| matches.iter().find(|m| m.0 == *id).cloned())
+            .collect();
+        if two.len() == FIRST_ORDER.len() {
+            matches = two;
+        }
+    }
+    let highlight = highlight || first;
     let ids: Vec<String> = matches.iter().map(|m| m.0.clone()).collect();
     let recipes = matches
         .iter()

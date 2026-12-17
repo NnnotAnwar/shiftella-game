@@ -24,8 +24,6 @@ pub const STEPS: &[(&str, u32, bool)] = &[
     // night 1 (solo, rain)
     ("light_window", 1, false),
     ("machine", 1, false),
-    ("equipment", 1, false),
-    ("checklist_open", 1, false),
     ("greet", 1, false),
     ("take_order", 1, false),
     ("pick_recipe", 1, false),
@@ -34,7 +32,6 @@ pub const STEPS: &[(&str, u32, bool)] = &[
     ("tip_coin", 1, false),
     ("clear_table", 1, false),
     ("moment", 1, false),
-    ("speed", 1, false),
     ("checklist_close", 1, false),
     ("closing", 1, false),
     ("journal", 1, false),
@@ -57,12 +54,12 @@ pub const STEPS: &[(&str, u32, bool)] = &[
     ("garlands", 21, false),
 ];
 
-/// The steps the night-1 count shows ("TUTORIAL · 3/15").
+/// The steps the night-1 count shows ("TUTORIAL · 3/13"). The stove, the opening list and the
+/// quiet-hour speed-up explain themselves now (station glow, the prep toast, the doors chip,
+/// the lull chip), so they have no coach mark.
 pub const NIGHT1: &[&str] = &[
     "light_window",
     "machine",
-    "equipment",
-    "checklist_open",
     "greet",
     "take_order",
     "pick_recipe",
@@ -71,7 +68,6 @@ pub const NIGHT1: &[&str] = &[
     "tip_coin",
     "clear_table",
     "moment",
-    "speed",
     "checklist_close",
     "closing",
     "journal",
@@ -198,15 +194,6 @@ pub(super) fn trigger(g: &GameScreen, content: &crate::content::Content, id: &st
     match id {
         "light_window" => night && !g.world.window_light_on(content),
         "machine" => after("light_window") && night && checklist_open(g, "coffee_warmup"),
-        // v0.2: the rest of the kitchen has small jobs too (the soup pot, the milk)
-        "equipment" => {
-            after("machine")
-                && night
-                && !busy
-                && furniture_with(g, content, "station:stove").is_some()
-        }
-        // the opening list as a whole: the rest of the ritual lives in the Shiftella app
-        "checklist_open" => after("machine") && night && !busy,
         // the closing list (after last call), before the closing half hour
         "checklist_close" => !busy && night && g.world.minute() >= 440,
         "greet" => night && mirek(g).is_some_and(|(_, p)| !p.greeted),
@@ -223,7 +210,6 @@ pub(super) fn trigger(g: &GameScreen, content: &crate::content::Content, id: &st
         "tip_coin" => !busy && coin_table(g).is_some(),
         "clear_table" => !busy && after("tip_coin") && dirty_table(g, content).is_some(),
         "moment" => !busy && night && moment_on(g, "m_fogged_window"),
-        "speed" => g.anchors.iter().any(|a| a.0 == "hud.lull"),
         // the doors closed at 06:00: the handover note and the window light
         "closing" => !busy && night && g.world.in_closing(),
         "journal" => g.summary.is_some() && g.anchors.iter().any(|a| a.0 == "summary.polaroid"),
@@ -275,8 +261,6 @@ fn finished(
                     .any(|c| c.id == "light_window" && c.claim.is_some())
         }
         "machine" => !checklist_open(g, "coffee_warmup"),
-        "equipment" => age > 10.0 || more("equip_done"),
-        "checklist_open" => age > 10.0 || g.panel == Some(Panel::App),
         "checklist_close" => {
             age > 12.0 || g.panel == Some(Panel::App) || g.world.phase() != Phase::Night
         }
@@ -292,7 +276,6 @@ fn finished(
         "tip_coin" => more("tip_collected") || coin_table(g).is_none(),
         "clear_table" => more("table_cleared") || dirty_table(g, content).is_none(),
         "moment" => more("moment_picked") || !moment_on(g, "m_fogged_window"),
-        "speed" => age > 8.0 || g.speed >= 2,
         "closing" => {
             more("handover_written")
                 || g.world.handover_picks().len() >= 2
@@ -381,9 +364,6 @@ fn target(
         "machine" => {
             furniture_with(g, content, "station:coffee").and_then(|u| furniture_rect(g, ui, u, 0.6))
         }
-        "equipment" => {
-            furniture_with(g, content, "station:stove").and_then(|u| furniture_rect(g, ui, u, 0.5))
-        }
         "greet" | "take_order" => {
             let (leader, _) = mirek(g)?;
             let head = g.scene.head_of(AgentRef::Guest(leader), g.time)?;
@@ -406,11 +386,8 @@ fn target(
         "moment" => marker_rect(g, ui, "m_fogged_window"),
         "cat" => marker_rect(g, ui, "m_station_cat"),
         "garlands" => marker_rect(g, ui, "m_hang_garlands"),
-        "speed" => anchor(g, "hud.lull"),
         "closing" => anchor(g, "app.handover").or_else(|| anchor(g, "dock.app")),
-        "checklist_open" | "checklist_close" => {
-            anchor(g, "app.checklist").or_else(|| anchor(g, "dock.app"))
-        }
+        "checklist_close" => anchor(g, "app.checklist").or_else(|| anchor(g, "dock.app")),
         "journal" => anchor(g, "summary.polaroid"),
         "book" => anchor(g, "dock.book"),
         "experiment" => anchor(g, "book"),
@@ -480,10 +457,7 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         if let Some(id) = next {
             // a step already satisfied just counts as learned
             let snap = g.hands.tut.clone();
-            let optional = matches!(
-                id,
-                "speed" | "greet" | "rail" | "atmosphere" | "fairness" | "journal"
-            );
+            let optional = matches!(id, "greet" | "rail" | "atmosphere" | "fairness" | "journal");
             if !optional && finished(g, content, id, &snap, 0.0) {
                 mark_done(g, id);
                 return;

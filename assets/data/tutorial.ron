@@ -5,18 +5,14 @@
 #![enable(implicit_some)]
 [
     // ------------------------------------------------------------------ night 1 (solo, rain)
-    // 21:30–22:00 is the preparation half hour (doors closed): the window, the machine and the
-    // opening list come first, before Mirek's visit at 22:04
+    // 21:30–22:00 is the preparation half hour (doors closed): the window and the machine come
+    // first, before Mirek's visit at 22:04 (the stove, the rest of the opening list and the quiet-
+    // hour speed-up have no mark: the station glow, the prep toast, the doors chip and the lull
+    // chip explain them)
     (id: "light_window", night: 1, trigger: At("21:30"), anchor: Tag("window"), voice: Lida,
      done_when: Event(WindowLightOn)),
     (id: "machine", night: 1, trigger: After("light_window"), anchor: Tag("station:coffee"),
      done_when: Event(MachineWarmed)),
-    // v0.2 equipment: the other appliances have small jobs too (a pot of soup, the milk out)
-    (id: "equipment", night: 1, trigger: After("machine"), anchor: Tag("station:stove"),
-     done_when: GotIt(seconds: 10.0)),
-    // the opening checklist as a whole (the rest of the items, the 22:30 ritual)
-    (id: "checklist_open", night: 1, trigger: After("machine"), anchor: Widget("app.checklist"),
-     done_when: GotIt(seconds: 10.0)),
     // Mirek's scripted early visit: his "so the light's on again" scene plays as he walks in
     // (without the tutorial he comes at 23:00 and the scene plays then; never twice)
     (id: "greet", night: 1, trigger: At("22:04"), anchor: Guest(Regular("mirek")), optional: true,
@@ -35,8 +31,6 @@
     // the Os 2141 passes at 22:47
     (id: "moment", night: 1, trigger: At("22:46"), anchor: Moment("m_fogged_window"),
      on_show: [SpawnMoment("m_fogged_window")], done_when: Event(MomentResolved)),
-    (id: "speed", night: 1, trigger: Event(LullChip), anchor: Widget("hud.lull"), optional: true,
-     done_when: GotIt(seconds: 8.0)),
     // the closing checklist (dishes, machine, till, fridge) before the handover note
     (id: "checklist_close", night: 1, trigger: At("05:20"), anchor: Widget("app.checklist"),
      done_when: GotIt(seconds: 12.0)),
