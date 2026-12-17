@@ -21,10 +21,11 @@ struct HIndex<'a> {
     phases: HashSet<&'a str>,
     lattes: HashSet<&'a str>,
     napkins: HashSet<&'a str>,
+    restores: HashSet<&'a str>,
 }
 
 impl<'a> HIndex<'a> {
-    fn build(h: &'a HandsOn) -> HIndex<'a> {
+    fn build(h: &'a HandsOn, b: &'a crate::content::build::BuildContent) -> HIndex<'a> {
         HIndex {
             // + the café's own drink, composed in the game (`sim::signature`)
             recipes: h
@@ -51,6 +52,7 @@ impl<'a> HIndex<'a> {
                 .map(|p| p.id.as_str())
                 .collect(),
             napkins: h.extras.napkins.iter().map(|n| n.id.as_str()).collect(),
+            restores: b.restore.projects.iter().map(|p| p.id.as_str()).collect(),
         }
     }
 }
@@ -78,6 +80,7 @@ impl Ctx<'_, '_> {
             XRef::Latte(x) => self.hx.lattes.contains(x),
             XRef::MusicTrack(x) => MUSIC_TRACKS.contains(&x),
             XRef::Napkin(x) => self.hx.napkins.contains(x),
+            XRef::Restore(x) => self.hx.restores.contains(x),
         };
         if !ok {
             self.out.push(format!("{ctx}: unknown reference {r:?}"));
@@ -151,7 +154,7 @@ pub(super) fn theme_tag_ok(c: &Content, tag: &str) -> bool {
 
 pub(super) fn validate(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<String>) {
     let h = &c.handson;
-    let hx = HIndex::build(h);
+    let hx = HIndex::build(h, &c.build);
     let mut v = Ctx {
         ix,
         hx: &hx,

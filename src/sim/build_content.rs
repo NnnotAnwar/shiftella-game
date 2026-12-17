@@ -109,6 +109,8 @@ pub(crate) fn on_day_start(w: &mut World, content: &Content) {
     super::restore::on_day_start(w, content);
     super::build_wishes::refresh(w, content);
     super::corners::on_furniture_changed(w, content);
+    // after the restorations: a finished one may bring a new piece (the piano, the poster)
+    super::decor::check_unlocks(w, content);
 }
 
 pub(crate) fn on_night_start(w: &mut World, content: &Content) {

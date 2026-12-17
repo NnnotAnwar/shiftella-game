@@ -1360,6 +1360,22 @@ impl GameScreen {
         if self.world.phase() == Phase::Day {
             bot.day(&mut self.world, content);
         }
+        // `SHIFTELLA_DECOR=1|rain|snow` (screenshots): the 0.3.11 decor pieces placed first
+        // (and that weather for the night)
+        let decor = std::env::var("SHIFTELLA_DECOR")
+            .ok()
+            .filter(|v| !v.is_empty());
+        if decor.is_some() {
+            let missed = self.world.debug_decorate(content);
+            if !missed.is_empty() {
+                eprintln!("SHIFTELLA_DECOR: no room for {missed:?}");
+            }
+        }
+        let decor_weather = match decor.as_deref() {
+            Some("rain") => Some(crate::content::Weather::Rain),
+            Some("snow") => Some(crate::content::Weather::Snow),
+            _ => None,
+        };
 
         let _ = self.world.drain_events();
         self.deferred.clear();
@@ -1368,6 +1384,9 @@ impl GameScreen {
         if let Some(m) = minute {
             bot.hold_doors = m < 0 || m >= sim::NIGHT_MINUTES as i32;
             self.world.start_night(content);
+            if let Some(wt) = decor_weather {
+                self.world.debug_weather(content, wt);
+            }
             let mut g = 0;
             // (minutes since 22:00: negative = the preparation half hour)
             // (21:59 / 06:29: on until the clock waits there)

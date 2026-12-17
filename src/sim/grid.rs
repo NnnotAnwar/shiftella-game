@@ -515,6 +515,15 @@ impl Grid {
         v
     }
 
+    /// An indoor floor tile right beside a door tile (the doorway's inner side).
+    pub fn inside_door(&self, t: (i32, i32)) -> bool {
+        self.is_indoor_floor(t.0, t.1)
+            && [(0, -1), (0, 1), (1, 0), (-1, 0)].iter().any(|(dx, dy)| {
+                self.tile(t.0 + dx, t.1 + dy)
+                    .is_some_and(|k| k.kind == TileKind::Door)
+            })
+    }
+
     /// Indoor tile just inside the main door.
     pub fn entrance(&self) -> (i32, i32) {
         for (x, y) in self.door_tiles() {
@@ -873,6 +882,15 @@ pub fn can_place(
             ));
         }
         _ => {}
+    }
+    // the doorway stays clear: nothing solid (nor a seat) on a tile right inside a door — a
+    // rug or a doormat-flat piece is fine (0.3.11: an umbrella stand narrowed the way in)
+    if !is_rug_layer(def)
+        && footprint(def, x, y, rot)
+            .iter()
+            .any(|t| grid.inside_door(*t))
+    {
+        return Err(CommandError::BlocksPath);
     }
     for (tx, ty) in footprint(def, x, y, rot) {
         let Some(i) = grid.idx(tx, ty) else {

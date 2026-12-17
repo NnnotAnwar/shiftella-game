@@ -97,7 +97,7 @@ impl MomentMarkerKind {
             "m_drone_wrong_address" => Drone,
             "m_lost_traveller" => Traveller,
             "m_sleeping_guest" | "m_tired_parent" => Blanket,
-            "m_record_request" | "m_radio_tuning" => Jukebox,
+            "m_record_request" | "m_radio_tuning" | "m_piano_late" => Jukebox,
             "m_hang_garlands" => Garland,
             "m_first_snow" => Snow,
             "m_parcel_lviv" | "m_forgotten_item" => Parcel,

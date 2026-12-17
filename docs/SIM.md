@@ -765,6 +765,33 @@ don't come, Karolina says her own (`restore.<id>.own`) from `fallback_at` (02:30
 the log, the planner row glows that day until the panel is opened. Works in Story, Sandbox and
 Challenge.
 The platform clock, once restored, runs with the game clock and stands still in minute 03:33.
+### 11.8 Decor that does a little something (0.3.11, `sim::decor`)
+
+Eleven decor pieces (`furniture.ron` → `perks`) each do one small, readable thing, shown as a
+chip and a tooltip line on the build card. Only pieces in the hall count, each **kind** once:
+
+| piece | unlock | perk |
+|---|---|---|
+| umbrella stand | night 1 | +1.5 coziness on rainy / snowy nights, within 3 tiles of a door |
+| coat rack (old) | night 1 | +1 coziness on wet nights by the door |
+| hanging plants | night 1 | beauty only (hangs over tables, shares tiles like a pendant lamp) |
+| newspaper stand | night 3 | solo guests +15 % patience |
+| waiting-room bench | night 5 | 2 seats; travelers / train crew +15 % patience |
+| station clock | night 8 | +2 satisfaction for shift workers, nurses, taxi drivers, train crew |
+| radiator with a cat bed | night 10 | +2 coziness in frost / Advent / first snow / snow; the cat sleeps on it |
+| board-game shelf | reputation 30 | +3 satisfaction for parties of 3+ |
+| railway poster | photos restored or night 16 | beauty, station-retro theme |
+| fish tank | reputation 50 | +2 satisfaction within 2 tiles |
+| upright piano | jukebox restored, or rep. 60 + night 18 | the `m_piano_late` moment (01:30–04:30) |
+| little Christmas tree | Advent / first snow | +2 coziness in Advent / first snow |
+
+Caps: coziness +4, patience ×1.25, satisfaction +4. No RNG; a café without these pieces plays
+exactly as before (grandma's layout and the player-bot never place them). `furniture_views`
+sets `active` = the Cozy perk works now (dripping umbrellas, steaming radiator, tree lights).
+Placement: nothing but rugs and hanging pieces may stand on a doorway's inner tile (`Grid::inside_door`,
+`CommandError::BlocksPath`). Screenshots: `SHIFTELLA_DECOR=1|rain|snow` places every piece
+(`World::debug_decorate`).
+
 ## 11. Hands-on appliances (v0.2, `sim::equipment`, design/v0.2.md §B)
 
 Karolina can use the coffee machine, the stove, the oven, the fridge, the register and the

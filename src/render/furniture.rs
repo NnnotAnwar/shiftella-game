@@ -115,7 +115,7 @@ impl Default for FurnitureState {
 }
 
 /// Every id `draw_furniture` can draw (the contract with the content data).
-pub const FURNITURE_IDS: [&str; 35] = [
+pub const FURNITURE_IDS: [&str; 46] = [
     "table_round_2",
     "table_square_4",
     "chair",
@@ -151,6 +151,18 @@ pub const FURNITURE_IDS: [&str; 35] = [
     "garland_box",
     "tip_jar",
     "advent_wreath",
+    // decor pieces (0.3.11, `decor_pieces`)
+    "umbrella_stand",
+    "plant_hanging",
+    "czech_poster",
+    "newspaper_stand",
+    "waiting_bench",
+    "station_clock",
+    "board_games",
+    "radiator_bed",
+    "fish_tank",
+    "upright_piano",
+    "tiny_tree",
 ];
 
 /// Height of the counter / kitchen units' work surface.
@@ -162,7 +174,7 @@ pub fn furniture_sort_key(sprite: &str, tile_origin: Vec2, size: (u8, u8)) -> f3
     let d = size.1.max(1) as f32 * TILE;
     match sprite {
         "rug" => tile_origin.y - 100_000.0,
-        "pendant_lamp" => tile_origin.y + 100_000.0,
+        "pendant_lamp" | "plant_hanging" => tile_origin.y + 100_000.0,
         "grandma_photo" => tile_origin.y,
         // a seat piece turned along the y axis sorts by its first row, so whoever sits on
         // that row (drawn at their seat's row) is drawn after it, not sunk into it
@@ -267,7 +279,7 @@ pub fn furniture_lights(sprite: &str, o: Vec2, size: (u8, u8), st: &FurnitureSta
         "grandma_photo" => {
             v.push(Light::new(vec2(cx, o.y - 30.0), 1.0 * TILE, c::AMBER, 0.35).flicker(0.1));
         }
-        _ => {}
+        _ => v.extend(super::decor_pieces::lights(sprite, o, size, st)),
     }
     v
 }
@@ -280,7 +292,7 @@ fn dims(size: (u8, u8)) -> (f32, f32) {
 
 /// A box: footprint on the floor (x, y0, w, d), height h. Draws the shadow, front, top, edge.
 #[allow(clippy::too_many_arguments)]
-fn box3(x: f32, y0: f32, w: f32, d: f32, h: f32, top: Color, front: Color, r: f32) {
+pub(super) fn box3(x: f32, y0: f32, w: f32, d: f32, h: f32, top: Color, front: Color, r: f32) {
     let y1 = y0 + d;
     soft_shadow(
         x + w / 2.0 + 3.0,
@@ -327,7 +339,7 @@ fn counter_base(o: Vec2, w: f32, d: f32, front: Color, top: Color) {
 }
 
 /// A plant leaf — a convex "lens" from `base` at angle `ang`.
-fn leaf(base: Vec2, ang: f32, len: f32, width: f32, col: Color) {
+pub(super) fn leaf(base: Vec2, ang: f32, len: f32, width: f32, col: Color) {
     let dir = vec2(ang.cos(), ang.sin());
     let n = vec2(-dir.y, dir.x);
     let mut pts = [Vec2::ZERO; 10];
@@ -1541,6 +1553,7 @@ pub fn draw_furniture(sprite: &str, tile_origin: Vec2, size: (u8, u8), state: &F
                 floating_notes(vec2(cx + 4.0, top - 22.0), t, seed, c::AMBER);
             }
         }
+        s if super::decor_pieces::draws(s) => super::decor_pieces::draw(s, o, size, state, seed),
         "candle" => draw_candle(vec2(cx, cy), t, seed),
         "bucket" => draw_bucket(vec2(cx, cy + 8.0), state, seed),
         // festive and hands-on pieces (`active` = lights on / box open; `dirty` = how much is

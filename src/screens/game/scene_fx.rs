@@ -344,6 +344,12 @@ pub fn cat_at(world: &World, content: &Content, feet: Option<Vec2>, t: f32) -> O
         }
         "follows" => (feet.unwrap_or(at), CatPose::Sit, cat.left),
         "radiator" if !waiting => (at, CatPose::Sleep, false),
+        // curled up on the radiator's cat bed: on top of it (render::decor_pieces)
+        "radiator_bed" if !waiting => (
+            vec2(at.x, at.y - crate::render::RADIATOR_BED_TOP),
+            CatPose::Sleep,
+            false,
+        ),
         "window_seat" if !waiting => (
             at,
             if (t * 0.05).sin() > 0.0 {
@@ -356,6 +362,18 @@ pub fn cat_at(world: &World, content: &Content, feet: Option<Vec2>, t: f32) -> O
         _ => (at, CatPose::Sit, false),
     };
     Some((feet, pose, left, affection))
+}
+
+/// The cat's draw order: its feet, or just after the radiator it sleeps on.
+pub fn cat_sort_key(world: &World, content: &Content, c: &CatDraw) -> f32 {
+    let on_bed = world
+        .station_cat(content)
+        .is_some_and(|k| k.perch == "radiator_bed");
+    if on_bed {
+        c.0.y + crate::render::RADIATOR_BED_TOP + 0.5 * TILE
+    } else {
+        c.0.y
+    }
 }
 
 pub fn draw_the_cat(c: CatDraw, t: f32) {
@@ -372,7 +390,9 @@ pub fn draw_the_cat(c: CatDraw, t: f32) {
 /// Tall pieces float their marker higher (the jukebox, the counter, a window).
 fn lift_for(sprite: &str) -> f32 {
     match sprite {
-        "jukebox" | "bookshelf" | "fridge" | "coat_rack" => 112.0,
+        "jukebox" | "bookshelf" | "fridge" | "coat_rack" | "upright_piano" | "station_clock" => {
+            112.0
+        }
         "bar_counter" | "register" | "coffee_machine" | "espresso_grinder" => 92.0,
         "radio" | "menu_holo_board" => 96.0,
         _ => crate::render::MARKER_LIFT,

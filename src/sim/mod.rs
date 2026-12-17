@@ -22,6 +22,7 @@ mod commands;
 pub mod companions;
 mod corners;
 mod crew;
+mod decor;
 #[cfg(feature = "dev")]
 mod dev_cheats;
 mod duties;
@@ -93,6 +94,8 @@ mod tests_challenge;
 mod tests_closing;
 #[cfg(test)]
 mod tests_combos;
+#[cfg(test)]
+mod tests_decor;
 #[cfg(test)]
 mod tests_door;
 #[cfg(test)]

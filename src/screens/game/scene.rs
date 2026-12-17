@@ -1276,7 +1276,9 @@ impl WorldScene {
         if cs.is_none()
             && let Some(cat) = fx::cat_at(world, content, self.cat_feet, t)
         {
-            q.push_custom(cat.0.y, move || fx::draw_the_cat(cat, t));
+            // on a radiator's cat bed it lies on top: drawn after the radiator
+            let key = fx::cat_sort_key(world, content, &cat);
+            q.push_custom(key, move || fx::draw_the_cat(cat, t));
         }
         // blackout candles: lit table by table once Karolina lights them
         let candles: Vec<(Vec2, f32)> = if world.candles_lit() {

@@ -107,6 +107,12 @@ pub(crate) fn cond(
         TipsLifetimeAtLeast(czk) => w.hands.tips_lifetime >= *czk as i64,
         NapkinsAtLeast(n) => w.sys.extras.napkins.len() as u32 >= *n,
         ThemeOwned(t) => super::atmos::theme_owned(w, content, t),
+        RestoreDone(r) => w
+            .build
+            .restore
+            .projects
+            .get(r)
+            .is_some_and(|p| p.done.is_some()),
     }
 }
 

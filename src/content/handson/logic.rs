@@ -90,6 +90,8 @@ pub enum XCondition {
     NapkinsAtLeast(u32),
     /// The decor theme is owned (bought or unlocked for free).
     ThemeOwned(String),
+    /// This restoration (`restore.ron`) is finished.
+    RestoreDone(String),
 }
 
 /// Variant names of [`XCondition`] (keep in sync; a test checks every name parses).
@@ -115,6 +117,7 @@ pub const XCONDITION_NAMES: &[&str] = &[
     "TipsLifetimeAtLeast",
     "NapkinsAtLeast",
     "ThemeOwned",
+    "RestoreDone",
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -393,6 +396,7 @@ pub enum XRef<'a> {
     Latte(&'a str),
     MusicTrack(&'a str),
     Napkin(&'a str),
+    Restore(&'a str),
 }
 
 impl Cond {
@@ -420,6 +424,7 @@ impl Cond {
                     f(XRef::Core(Ref::Staff(b)));
                 }
                 ThemeOwned(t) => f(XRef::Theme(t)),
+                RestoreDone(r) => f(XRef::Restore(r)),
                 HallMood(_)
                 | QuietHour
                 | Blackout

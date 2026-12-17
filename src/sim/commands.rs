@@ -12,15 +12,8 @@ pub(crate) fn furniture_unlocked(w: &World, f: &FurnitureDef) -> bool {
     if w.story.unlocked_furniture.contains(&f.id) {
         return true;
     }
-    let flag_ok = f
-        .unlock_flag
-        .as_ref()
-        .is_none_or(|fl| w.story.flags.contains(fl));
-    let night_ok = match w.mode {
-        Mode::Story => f.unlock_night <= w.night,
-        Mode::Sandbox => f.unlock_night <= super::guests::sandbox_tier(w) + 2,
-    };
-    flag_ok && night_ok && f.category != BuildCategory::Structure
+    // a piece with extra conditions waits for `decor::check_unlocks` (day start)
+    f.unlock_when.is_empty() && super::decor::base_unlocked(w, f)
 }
 
 pub(super) fn def<'a>(content: &'a Content, id: &str) -> Result<&'a FurnitureDef, CommandError> {

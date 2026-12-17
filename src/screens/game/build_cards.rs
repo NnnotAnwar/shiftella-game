@@ -10,6 +10,7 @@ use macroquad::prelude::*;
 
 use super::world_view::sim;
 use super::{Ctx, GameScreen};
+use crate::content::build::DecorPerk;
 use crate::content::{BuildCategory, Content, FurnitureDef};
 use crate::i18n::{format_decimal, format_money};
 use crate::render::PersonLook;
@@ -57,6 +58,14 @@ pub fn lock_hint(loc: &Locale, world: &World, d: &FurnitureDef) -> Option<String
         && !world.story().flags.contains(flag)
     {
         let key = format!("bux.lock.flag.{flag}");
+        return loc.has(&key).then(|| loc.tr_owned(&key));
+    }
+    // extra conditions (decor, 0.3.11): the night first, then the piece's own words
+    if !d.unlock_when.is_empty() && !world.story().unlocked_furniture.contains(&d.id) {
+        if world.mode() == sim::Mode::Story && d.unlock_night > world.night() {
+            return Some(loc.trf("bux.lock.night", &[("night", &d.unlock_night.to_string())]));
+        }
+        let key = d.lock_key();
         return loc.has(&key).then(|| loc.tr_owned(&key));
     }
     match world.mode() {
@@ -113,8 +122,69 @@ struct Chip {
     color: Color,
 }
 
+/// A decor perk's chip: what it does, at a glance (the tooltip has the words).
+fn perk_chip(loc: &Locale, t: &Theme, p: &DecorPerk) -> Chip {
+    let n = |v: f32| num(loc, v);
+    match p {
+        DecorPerk::Cozy { add, tip, .. } => Chip {
+            icon: match tip.as_str() {
+                "wet" => Icon::Rain,
+                "cold" => Icon::Snowflake,
+                _ => Icon::Sparkle,
+            },
+            text: format!("+{}", n(*add)),
+            color: t.violet_400,
+        },
+        DecorPerk::Patience { mul, .. } => Chip {
+            icon: Icon::Stopwatch,
+            text: format!("+{}%", perk_percent(*mul)),
+            color: t.emerald_400,
+        },
+        DecorPerk::Satisfaction { add, .. } => Chip {
+            icon: Icon::Star,
+            text: format!("+{}", n(*add)),
+            color: t.amber,
+        },
+        DecorPerk::CatBed { .. } => Chip {
+            icon: Icon::Moon,
+            text: String::new(),
+            color: t.indigo_300,
+        },
+        DecorPerk::Moment { .. } => Chip {
+            icon: Icon::Note,
+            text: String::new(),
+            color: t.violet_400,
+        },
+    }
+}
+
+/// A patience multiplier in whole per cent (1.15 → 15).
+fn perk_percent(mul: f32) -> i32 {
+    ((mul - 1.0) * 100.0).round() as i32
+}
+
+/// A decor perk's tooltip line (+ where it works, for a piece that wants the door).
+fn perk_lines(loc: &Locale, p: &DecorPerk) -> Vec<String> {
+    let (n, r) = match p {
+        DecorPerk::Cozy { add, near_door, .. } => (num(loc, *add), near_door.unwrap_or(0)),
+        DecorPerk::Patience { mul, .. } => (perk_percent(*mul).to_string(), 0),
+        DecorPerk::Satisfaction { add, near, .. } => (num(loc, *add), near.unwrap_or(0)),
+        DecorPerk::CatBed { .. } | DecorPerk::Moment { .. } => (String::new(), 0),
+    };
+    let r = r.to_string();
+    let mut v = vec![loc.trf(&p.tip_key(), &[("n", &n), ("r", &r)])];
+    if let DecorPerk::Cozy {
+        near_door: Some(d), ..
+    } = p
+    {
+        v.push(loc.trf("bux.tip.perk.near_door", &[("n", &d.to_string())]));
+    }
+    v
+}
+
 fn chips(loc: &Locale, t: &Theme, d: &FurnitureDef) -> Vec<Chip> {
-    let mut v = Vec::new();
+    // what the piece does comes first (beauty and the rest after; extra chips go to the tooltip)
+    let mut v: Vec<Chip> = d.perks.iter().map(|p| perk_chip(loc, t, p)).collect();
     if d.beauty > 0.0 {
         v.push(Chip {
             icon: Icon::Heart,
@@ -193,6 +263,9 @@ fn tooltip(
         ));
     }
     let n = |v: f32| num(loc, v);
+    for p in &d.perks {
+        lines.extend(perk_lines(loc, p));
+    }
     if d.beauty > 0.0 {
         lines.push(loc.trf("bux.tip.beauty", &[("n", &n(d.beauty))]));
     }
@@ -292,9 +365,18 @@ pub fn row(
     if right.is_some_and(|r| r.clicked) {
         nudge += page;
     }
+    // screenshots: `SHIFTELLA_BUILD_SCROLL=<n>` starts the row n cards in
+    let shot_off = g
+        .automation
+        .then(|| std::env::var("SHIFTELLA_BUILD_SCROLL").ok())
+        .flatten()
+        .and_then(|n| n.parse::<f32>().ok())
+        .map(|n| n * (CARD_W + GAP));
     let off = {
         let a = ui.anim(id);
-        a.v = (a.v - wheel * 40.0 + nudge).clamp(0.0, max_off);
+        a.v = shot_off
+            .unwrap_or(a.v - wheel * 40.0 + nudge)
+            .clamp(0.0, max_off);
         a.v
     };
     ui.push_clip(rest);

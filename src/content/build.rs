@@ -263,6 +263,73 @@ impl Default for RestoreFile {
     }
 }
 
+/// What a decor piece does besides beauty / comfort / light (`furniture.ron` → `perks`, 0.3.11).
+/// Small and readable: every perk has a tooltip line `bux.tip.perk.<tip>` (with `{n}` — the
+/// amount, a patience perk in per cent — and `{r}`, a reach in tiles). A kind of piece counts
+/// once however many of it stand in the hall; different pieces add up to the caps
+/// ([`PERK_COZY_MAX`], [`PERK_PATIENCE_MAX`], [`PERK_SATISFACTION_MAX`]). `sim::decor`.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+pub enum DecorPerk {
+    /// + coziness (0–100 scale) while `when` holds — wet nights, the cold months, Advent; with
+    /// `near_door` only when the piece stands within that many tiles of a door.
+    Cozy {
+        add: f32,
+        #[serde(default)]
+        when: Vec<Cond>,
+        #[serde(default)]
+        near_door: Option<u32>,
+        tip: String,
+    },
+    /// Guests wait longer (patience ×`mul`, set when they come in): those who came alone
+    /// (`solo`), or of these archetypes (empty = anyone).
+    Patience {
+        mul: f32,
+        #[serde(default)]
+        solo: bool,
+        #[serde(default)]
+        archetypes: Vec<String>,
+        tip: String,
+    },
+    /// + satisfaction once seated and served: parties of at least `min_party`, of these
+    /// archetypes (empty = anyone), seated within `near` tiles of the piece (`None` = anywhere
+    /// in the hall).
+    Satisfaction {
+        add: f32,
+        #[serde(default)]
+        min_party: u32,
+        #[serde(default)]
+        archetypes: Vec<String>,
+        #[serde(default)]
+        near: Option<u32>,
+        tip: String,
+    },
+    /// The station cat sleeps on it (friendship 4+, before the cat bed and the window).
+    CatBed { tip: String },
+    /// A night moment (`moments.ron`) that happens at this piece.
+    Moment { id: String, tip: String },
+}
+
+impl DecorPerk {
+    /// The tooltip line's key.
+    pub fn tip_key(&self) -> String {
+        let tip = match self {
+            DecorPerk::Cozy { tip, .. }
+            | DecorPerk::Patience { tip, .. }
+            | DecorPerk::Satisfaction { tip, .. }
+            | DecorPerk::CatBed { tip }
+            | DecorPerk::Moment { tip, .. } => tip,
+        };
+        format!("bux.tip.perk.{tip}")
+    }
+}
+
+/// All decor perks' coziness together (on the 0–100 scale, like the corners' `max_bonus`).
+pub const PERK_COZY_MAX: f32 = 4.0;
+/// All decor perks' patience together (× at most this).
+pub const PERK_PATIENCE_MAX: f32 = 1.25;
+/// All decor perks' satisfaction at a serve together.
+pub const PERK_SATISFACTION_MAX: f32 = 4.0;
+
 /// Everything of package C, loaded together.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildContent {
@@ -362,4 +429,5 @@ pub const UI_KEYS: &[(&str, &[&str])] = &[
     ("ui.restore.cancelled", &["money"]),
     ("ui.restore.hint", &[]),
     ("ui.restore.attic_short", &[]),
+    ("bux.tip.perk.near_door", &["n"]),
 ];

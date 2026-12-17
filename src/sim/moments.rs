@@ -857,7 +857,8 @@ pub(crate) fn arrive(w: &mut World, content: &Content, id: &str, option: &str) {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CatView {
     pub tile: (i32, i32),
-    /// `doormat`, `radiator`, `window_seat`, `follows`.
+    /// `doormat`, `radiator`, `window_seat`, `radiator_bed` (on top of a radiator with a cat
+    /// bed, a decor piece), `follows`.
     pub perch: &'static str,
     pub level: u32,
     /// `cat.name.<id>` once named.
@@ -910,7 +911,9 @@ pub(crate) fn cat_view(w: &World, content: &Content) -> Option<CatView> {
     if level >= 4
         && let Some(t) = cat::sleep_spot(w, content, level >= 6)
     {
-        let perch = if level >= 6 {
+        let perch = if super::decor::cat_bed(w, content) == Some(t) {
+            "radiator_bed"
+        } else if level >= 6 {
             "window_seat"
         } else {
             "radiator"

@@ -7,6 +7,9 @@
 //! - `SHIFTELLA_NIGHT=0.55` (night progress 0..1), `SHIFTELLA_BLACKOUT=1`, `SHIFTELLA_TRAIN=0.5`;
 //! - `SHIFTELLA_STRESS=1` — 40+ people and ~150 objects (performance check);
 //! - `SHIFTELLA_DEMO=portraits|people|furniture` — galleries of portraits, people, furniture;
+//! - `SHIFTELLA_DEMO=decor` — the 0.3.11 decor pieces, each in its four facings (Down, Left,
+//!   Up, Right) and once "idle" (the perk not at work); `SHIFTELLA_PIECE=<sprite>` shows one
+//!   piece close up, `SHIFTELLA_LIT=1` with the night lighting;
 //! - `SHIFTELLA_DEMO=season_autumn|season_frost|season_festive|season_snow` — the café in a
 //!   season (`SHIFTELLA_GARLANDS=0..1` garlands progress, `SHIFTELLA_THEME=<theme id>`,
 //!   `SHIFTELLA_COZY=0..1` coziness);
@@ -434,6 +437,7 @@ async fn main() {
         "portraits" => return portraits_demo(shot, t0).await,
         "people" => return people_demo(shot, t0).await,
         "furniture" => return furniture_demo(shot, t0).await,
+        "decor" => return decor_demo(shot, t0).await,
         "themes" => return themes_demo(shot, t0).await,
         "polaroid" => return polaroid_demo(shot, t0).await,
         _ => {}
@@ -1233,6 +1237,129 @@ async fn furniture_demo(shot: Option<String>, t0: f32) {
                     13.0,
                     Color::from_hex(0xece8f7),
                     true,
+                )
+            });
+        }
+        q.flush();
+        if lit {
+            lighting.begin(&cam, ambient_for(0.4));
+            for (id, o, size, st) in &placed {
+                for l in furniture_lights(id, *o, *size, st) {
+                    lighting.add_light(l);
+                }
+            }
+            lighting.apply();
+        }
+        if finish_frame(&shot, &mut frame).await {
+            break;
+        }
+    }
+}
+
+/// The 0.3.11 decor pieces in their four facings (+ idle): a row per piece, or one piece close
+/// up (`SHIFTELLA_PIECE`).
+async fn decor_demo(shot: Option<String>, t0: f32) {
+    const DECOR: [&str; 11] = [
+        "umbrella_stand",
+        "plant_hanging",
+        "czech_poster",
+        "newspaper_stand",
+        "waiting_bench",
+        "station_clock",
+        "board_games",
+        "radiator_bed",
+        "fish_tank",
+        "upright_piano",
+        "tiny_tree",
+    ];
+    let one = std::env::var("SHIFTELLA_PIECE").ok();
+    let pieces: Vec<&str> = DECOR
+        .iter()
+        .copied()
+        .filter(|p| one.as_deref().is_none_or(|o| o == *p))
+        .collect();
+    let mut frame = 0;
+    let lit = std::env::var("SHIFTELLA_LIT").is_ok();
+    let mut lighting = Lighting::new();
+    let facings = [Facing::Down, Facing::Left, Facing::Up, Facing::Right];
+    loop {
+        let t = if shot.is_some() {
+            t0 + frame as f32 / 60.0
+        } else {
+            t0 + get_time() as f32
+        };
+        let cols = 5;
+        let (cw, ch) = (3.0 * TILE, 3.2 * TILE);
+        let rows = pieces.len();
+        let ww = cols as f32 * cw;
+        let wh = rows as f32 * ch;
+        let zoom = (screen_width() / ww).min(screen_height() / wh);
+        let cam = Camera2D {
+            target: vec2(ww / 2.0, wh / 2.0),
+            zoom: vec2(2.0 * zoom / screen_width(), 2.0 * zoom / screen_height()),
+            ..Default::default()
+        };
+        set_camera(&cam);
+        clear_background(pal::NIGHT_1);
+        for y in 0..(wh / TILE).ceil() as i32 {
+            for x in 0..(ww / TILE) as i32 {
+                draw_floor("floor_wood", vec2(x as f32, y as f32));
+            }
+        }
+        let mut q = RenderQueue::new();
+        let mut placed = Vec::new();
+        for (r, id) in pieces.iter().enumerate() {
+            let base: (u8, u8) = match *id {
+                "waiting_bench" | "upright_piano" => (2, 1),
+                _ => (1, 1),
+            };
+            for col in 0..cols {
+                let facing = facings[col % 4];
+                let size = if matches!(facing, Facing::Left | Facing::Right) {
+                    (base.1, base.0)
+                } else {
+                    base
+                };
+                let cell = vec2(col as f32 * cw, r as f32 * ch);
+                let o = cell
+                    + vec2(
+                        (3.0 - size.0 as f32) / 2.0 * TILE,
+                        1.75 * TILE - (size.1 as f32 - 1.0) * 0.5 * TILE,
+                    );
+                let st = FurnitureState {
+                    t,
+                    facing,
+                    active: col < 4,
+                    ..Default::default()
+                };
+                q.push_furniture(id, o, size, st);
+                placed.push((*id, o, size, st));
+                if r == 0 || one.is_some() {
+                    let label = if col < 4 {
+                        format!("{facing:?}")
+                    } else {
+                        "idle".to_string()
+                    };
+                    q.push_custom(1e9, move || {
+                        world_text(
+                            &label,
+                            cell + vec2(1.5 * TILE, 0.35 * TILE),
+                            12.0,
+                            Color::from_hex(0xa5b4fc),
+                            true,
+                        )
+                    });
+                }
+            }
+            let label = (*id).to_string();
+            let cell = vec2(0.0, r as f32 * ch);
+            q.push_custom(1e9, move || {
+                world_text(
+                    &label,
+                    cell + vec2(0.1 * TILE, 3.05 * TILE),
+                    12.0,
+                    Color::from_hex(0xece8f7),
+                    false,
                 )
             });
         }

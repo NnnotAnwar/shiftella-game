@@ -819,6 +819,18 @@ pub const SPRITES: &[&str] = &[
     "drone_dock",
     "grandma_photo",
     "radio",
+    // decor pieces (0.3.11, `render::decor_pieces`)
+    "umbrella_stand",
+    "plant_hanging",
+    "czech_poster",
+    "newspaper_stand",
+    "waiting_bench",
+    "station_clock",
+    "board_games",
+    "radiator_bed",
+    "fish_tank",
+    "upright_piano",
+    "tiny_tree",
     "floor_wood",
     "floor_tile",
     "floor_carpet",
@@ -901,6 +913,14 @@ pub struct FurnitureDef {
     /// `pendant_lamp`); the render draws `sprite` when it doesn't know the skin.
     #[serde(default)]
     pub skin: Option<String>,
+    /// More to unlock it (besides `unlock_night` / `unlock_flag`): checked at each day start,
+    /// and once it holds the piece stays in the catalogue (`sim::decor::check_unlocks`).
+    /// The locked card says `furniture.<id>.lock` (no key = hidden until then).
+    #[serde(default)]
+    pub unlock_when: Vec<super::handson::Cond>,
+    /// What it does besides beauty / comfort / light (`content::build::DecorPerk`).
+    #[serde(default)]
+    pub perks: Vec<super::build::DecorPerk>,
 }
 
 impl FurnitureDef {
@@ -912,6 +932,9 @@ impl FurnitureDef {
     }
     pub fn has_tag(&self, tag: &str) -> bool {
         self.tags.iter().any(|t| t == tag)
+    }
+    pub fn lock_key(&self) -> String {
+        format!("furniture.{}.lock", self.id)
     }
 }
 

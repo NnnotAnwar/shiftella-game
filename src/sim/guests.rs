@@ -830,6 +830,8 @@ pub(crate) fn spawn_party_from(
         * pmul;
     // a cosy hall makes waiting easier (handson.md §11.3)
     patience *= super::atmos::patience_mul(w, content);
+    // decor: the newspapers for whoever came alone, a bench for passengers…
+    patience *= super::decor::patience_mul(w, content, archetype, size);
     if reg.is_some() && w.difficulty.gentle() {
         patience = patience.max(content.handson.tuning.cozy_regular_patience_floor);
     }
@@ -2110,6 +2112,7 @@ pub(crate) fn item_served(w: &mut World, content: &Content, iid: u32, staff: u32
             ambience(w, content, pid)
                 + super::atmos::archetype_bonus(w, content, &w.parties[pi].archetype)
                 + super::moments::window_seat_bonus(w, content, pi)
+                + super::decor::serve_bonus(w, content, pi)
         };
         w.parties[pi].satisfaction = (w.parties[pi].satisfaction + amb).clamp(0.0, 100.0);
     }

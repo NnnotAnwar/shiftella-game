@@ -168,6 +168,17 @@
          effects: [TraitMood("light_sleeper", 5.0)]),
      ]),
 
+    // 0.3.11 decor: the upright piano (furniture.ron, a DecorPerk::Moment) — late at night a
+    // guest lifts the lid and asks; Lori, when she is in, plays for the whole hall
+    (id: "m_piano_late", kind: Music, tier: Should, anchor: Furniture("upright_piano"), quiet: true, cooldown_nights: 2, expires_minutes: 25,
+     conditions: [HasFurniture("upright_piano"), TimeBetween("01:30", "04:30"), GuestsAtLeast(3)],
+     options: [
+        (id: "play", effects: [HallMood(mood: Nostalgic, minutes: 25), GuestSatisfactionNear(add: 4.0, tiles: 5), Coziness(add: 2.0, minutes: 30), Highlight(MomentWarm)]),
+        (id: "lori", show_if: [RegularPresent("lori")],
+         effects: [Trust("lori", 2.0), HallMood(mood: Tender, minutes: 35), GuestSatisfactionNear(add: 5.0, tiles: 6), Coziness(add: 3.0, minutes: 40), Highlight(MomentWarm)]),
+        (id: "later"),
+     ]),
+
     (id: "m_bulb_flicker", kind: Light, tier: Should, anchor: Tag("window"), quiet: true, cooldown_nights: 3,
      conditions: [TimeBetween("03:15", "03:30"), NightAtLeast(4), WindowLightOn],
      options: [(id: "spare_bulb")]),

@@ -153,9 +153,14 @@ fn beside_piece(w: &World, content: &Content, p: &grid::Placed) -> Option<(i32, 
 }
 
 /// Where the cat sleeps inside (friendship 4–7). `window_seat` = beside the window seat
-/// when the café has one. The cat bed wins; then the window; then any rug; then the floor
-/// nearest the door. `None` only in a café with no free floor at all.
+/// when the café has one. A radiator's cat bed wins (the piece's own tile: it lies on top,
+/// `CatView::perch` `radiator_bed`), then the cat bed; then the window; then any rug; then
+/// the floor nearest the door. `None` only in a café with no free floor at all.
 pub(crate) fn sleep_spot(w: &World, content: &Content, window_seat: bool) -> Option<(i32, i32)> {
+    // a radiator with a cat bed on it (a decor perk): on top of it, warm
+    if let Some(t) = super::decor::cat_bed(w, content) {
+        return Some(t);
+    }
     // the cat bed: its own place (a rug-layer piece, so its tile is plain floor)
     if let Some(p) = tagged_pieces(w, content, |d| d.id == "cat_bed").min_by_key(|p| p.uid)
         && floor_ok(w, (p.x, p.y))

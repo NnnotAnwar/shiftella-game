@@ -48,6 +48,6 @@
     ],
     moments: [
         "m_blackout_candles", "m_lost_traveller", "m_sleeping_guest", "m_coffee_for_helper",
-        "m_busker", "m_tired_parent", "m_advent_candle",
+        "m_busker", "m_tired_parent", "m_advent_candle", "m_piano_late",
     ],
 )

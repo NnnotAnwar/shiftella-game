@@ -42,7 +42,43 @@
     (id: "radio", sprite: "radio", category: Decor, size: (1, 1), price: 1200, tags: ["music", "grandma"], beauty: 2.0, unique: true, unlock_night: 8),
     (id: "rug", sprite: "rug", category: Decor, size: (2, 2), price: 1400, tags: ["decor"], comfort: 1.0, beauty: 2.0, walkable: true),
     (id: "stage_corner", sprite: "rug", category: Decor, size: (2, 2), price: 3500, tags: ["stage", "decor"], beauty: 2.0, walkable: true, unique: true, unlock_flag: "lori_invited"),
-    (id: "coat_rack", sprite: "coat_rack", category: Decor, size: (1, 1), price: 650, tags: ["coats", "decor"], comfort: 1.0),
+    (id: "coat_rack", sprite: "coat_rack", category: Decor, size: (1, 1), price: 650, tags: ["coats", "decor"], comfort: 1.0,
+     perks: [Cozy(add: 1.0, when: [Any([Raining, Weather(Snow)])], near_door: 3, tip: "wet")]),
+    // --- decor that does a little something (0.3.11, sim::decor; DecorPerk in content::build) ---
+    // Each kind counts once; `perks` tips are bux.tip.perk.<tip>; `unlock_when` keeps a piece
+    // locked until it holds (day start), its card says furniture.<id>.lock. Pacing over the 30
+    // nights: the stand and the plants from night 1, the newspapers 3, the bench 5, the clock 8,
+    // the radiator 10 (before the frost), the board games with the reputation, the poster
+    // with the restored photos, the fish tank later, the piano with the restored jukebox,
+    // the little tree with Advent. Never in grandma's default café: the balance doesn't move.
+    (id: "umbrella_stand", sprite: "umbrella_stand", category: Decor, size: (1, 1), price: 380, tags: ["decor"], beauty: 0.5,
+     perks: [Cozy(add: 1.5, when: [Any([Raining, Weather(Snow)])], near_door: 3, tip: "wet")]),
+    // hangs from the ceiling (rug layer, like a pendant lamp: over a table is fine); a plant
+    // for the touches (`plant_` sprite)
+    (id: "hanging_plants", sprite: "plant_hanging", category: Decor, size: (1, 1), price: 700, tags: ["decor"], beauty: 2.5, walkable: true),
+    (id: "newspaper_stand", sprite: "newspaper_stand", category: Decor, size: (1, 1), price: 900, tags: ["decor"], beauty: 1.0, unlock_night: 3,
+     perks: [Patience(mul: 1.15, solo: true, tip: "solo")]),
+    (id: "waiting_bench", sprite: "waiting_bench", category: Furniture, size: (2, 1), price: 2400, tags: ["seat"], comfort: 3.0, beauty: 1.5, seats: 2, unlock_night: 5,
+     perks: [Patience(mul: 1.15, archetypes: ["travelers", "train_crew"], tip: "passengers")]),
+    (id: "station_clock", sprite: "station_clock", category: Decor, size: (1, 1), price: 2400, tags: ["decor"], beauty: 2.0, unlock_night: 8,
+     perks: [Satisfaction(add: 2.0, archetypes: ["nurses", "shift_workers", "taxi_drivers", "train_crew"], tip: "clock")]),
+    (id: "radiator_bed", sprite: "radiator_bed", category: Decor, size: (1, 1), price: 2200, tags: ["decor", "comfort"], comfort: 1.0, beauty: 1.0, unlock_night: 10,
+     perks: [Cozy(add: 2.0, when: [Any([SeasonPhase("frost"), SeasonPhase("advent"), SeasonPhase("first_snow"), Weather(Snow)])], tip: "cold"),
+             CatBed(tip: "cat")]),
+    (id: "board_games", sprite: "board_games", category: Decor, size: (1, 1), price: 1900, tags: ["decor"], beauty: 1.5,
+     unlock_when: [ReputationAtLeast(30.0)],
+     perks: [Satisfaction(add: 3.0, min_party: 3, tip: "groups")]),
+    (id: "czech_poster", sprite: "czech_poster", category: Decor, size: (1, 1), price: 600, tags: ["decor", "theme:station_retro"], beauty: 2.5,
+     unlock_when: [Any([RestoreDone("photos"), NightAtLeast(16)])]),
+    (id: "fish_tank", sprite: "fish_tank", category: Decor, size: (1, 1), price: 4200, tags: ["decor"], beauty: 3.0,
+     unlock_when: [ReputationAtLeast(50.0)],
+     perks: [Satisfaction(add: 2.0, near: 2, tip: "near")]),
+    (id: "upright_piano", sprite: "upright_piano", category: Decor, size: (2, 1), price: 7200, tags: ["decor"], beauty: 3.0,
+     unlock_when: [Any([RestoreDone("jukebox"), All([ReputationAtLeast(60.0), NightAtLeast(18)])])],
+     perks: [Moment(id: "m_piano_late", tip: "piano")]),
+    (id: "tiny_tree", sprite: "tiny_tree", category: Decor, size: (1, 1), price: 800, tags: ["decor"], beauty: 2.0,
+     unlock_when: [Any([SeasonPhase("advent"), SeasonPhase("first_snow")])],
+     perks: [Cozy(add: 2.0, when: [Any([SeasonPhase("advent"), SeasonPhase("first_snow")])], tip: "festive")]),
     (id: "grandma_photo", sprite: "grandma_photo", category: Decor, size: (1, 1), price: 0, tags: ["grandma", "decor"], beauty: 4.0, unique: true),
     // --- hands-on rewards (tip-jar goals, napkins) and theme accents ---
     // Hidden behind the never-set flag `reward_decor`: they appear only via UnlockFurniture

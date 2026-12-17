@@ -1,0 +1,286 @@
+# Decor pieces that do a little something (0.3.11, sim::decor): names, descriptions, how a
+# locked one unlocks (furniture.<id>.lock), the perk lines of the build card's tooltip
+# (bux.tip.perk.<tip>: {n} the amount — a patience perk in per cent — {r} a reach in tiles),
+# and the upright piano's night moment.
+
+furniture.umbrella_stand.name
+cs Stojan na deštníky
+en Umbrella stand
+uk Стійка для парасольок
+ru Подставка для зонтов
+
+furniture.umbrella_stand.desc
+cs Plechový válec u dveří. Deštníky kapou do něj, ne na podlahu.
+en A tin tube by the door. The umbrellas drip into it, not onto the floor.
+uk Бляшаний циліндр біля дверей. Парасольки капають у нього, а не на підлогу.
+ru Жестяной цилиндр у двери. Зонты капают в него, а не на пол.
+
+furniture.hanging_plants.name
+cs Závěsné květiny
+en Hanging plants
+uk Підвісні рослини
+ru Подвесные растения
+
+furniture.hanging_plants.desc
+cs Tři květináče na šňůrách ze stropu. Může viset i nad stolem a počítá se mezi rostliny.
+en Three pots on cords from the ceiling. It can hang over a table, and it counts as a plant.
+uk Три вазони на шнурах зі стелі. Можна повісити й над столом, і він рахується як рослина.
+ru Три горшка на шнурах с потолка. Можно повесить и над столом, и он считается растением.
+
+furniture.newspaper_stand.name
+cs Stojan s novinami
+en Newspaper stand
+uk Стійка з газетами
+ru Стойка с газетами
+
+furniture.newspaper_stand.desc
+cs Ranní vydání už v noci. Kdo přišel sám, má co číst a nikam nespěchá.
+en Tomorrow's papers tonight. Whoever came alone has something to read and no hurry.
+uk Завтрашні газети вже вночі. Хто прийшов сам, має що почитати й нікуди не поспішає.
+ru Завтрашние газеты уже ночью. Кто пришёл один, тому есть что почитать и некуда спешить.
+
+furniture.waiting_bench.name
+cs Čekárenská lavice
+en Waiting-room bench
+uk Лава із зали очікування
+ru Скамья из зала ожидания
+
+furniture.waiting_bench.desc
+cs Dřevěná lavice z nádražní čekárny, se smaltovanou cedulkou jízdního řádu. Cestující na ní čekají rádi.
+en A wooden bench from the station's waiting room, with an enamel timetable plate. Passengers don't mind waiting on it.
+uk Дерев'яна лава з вокзальної зали очікування, з емальованою табличкою розкладу. Пасажири охоче на ній чекають.
+ru Деревянная скамья из вокзального зала ожидания, с эмалированной табличкой расписания. Пассажиры охотно на ней ждут.
+
+furniture.station_clock.name
+cs Nádražní hodiny
+en Station clock
+uk Вокзальний годинник
+ru Вокзальные часы
+
+furniture.station_clock.desc
+cs Kopie hodin z nástupiště na litinovém sloupku. Kdo počítá minuty do směny, ten se uklidní.
+en A copy of the platform clock on a cast-iron post. Those who count the minutes to their shift can relax.
+uk Копія годинника з платформи на чавунному стовпчику. Хто рахує хвилини до зміни, може видихнути.
+ru Копия часов с платформы на чугунном столбике. Кто считает минуты до смены, может выдохнуть.
+
+furniture.radiator_bed.name
+cs Radiátor s pelíškem
+en Radiator with a cat bed
+uk Батарея з котячим ліжком
+ru Батарея с кошачьей лежанкой
+
+furniture.radiator_bed.desc
+cs Starý litinový radiátor a na něm pelíšek. V zimě hřeje celý sál — a kočka ví, kde je nejtepleji.
+en An old cast-iron radiator with a cat bed on top. In winter it warms the whole hall, and the cat knows where it's warmest.
+uk Стара чавунна батарея, а на ній котяче ліжко. Узимку гріє всю залу — і кицька знає, де найтепліше.
+ru Старая чугунная батарея, а на ней кошачья лежанка. Зимой греет весь зал — и кошка знает, где теплее всего.
+
+furniture.board_games.name
+cs Police s deskovkami
+en Board-game shelf
+uk Полиця з настілками
+ru Полка с настолками
+
+furniture.board_games.desc
+cs Dáma, Člověče, nezlob se a karty s ohnutými rohy. Partě se u stolu hned lépe sedí.
+en Draughts, Ludo and a deck with dog-eared corners. A group settles in at once.
+uk Шашки, «Не сердься, друже» і колода з загнутими кутиками. Компанії одразу затишніше.
+ru Шашки, «Не сердись, дружище» и колода с загнутыми уголками. Компании сразу уютнее.
+
+furniture.board_games.lock
+cs Až se o kavárně začne mluvit (pověst 30)
+en Once people talk about the café (reputation 30)
+uk Коли про кав'ярню заговорять (репутація 30)
+ru Когда о кафе заговорят (репутация 30)
+
+furniture.czech_poster.name
+cs Plakát z ČSD
+en Vintage railway poster
+uk Старий залізничний плакат
+ru Старый железнодорожный плакат
+
+furniture.czech_poster.desc
+cs Zarámovaný plakát „Jezděte vlakem“ ze sedmdesátých let. Hodí se k nádražnímu stylu.
+en A framed «Travel by train» poster from the seventies, in Czech. It suits the Station Retro look.
+uk Плакат «Їздьте потягом» сімдесятих років, чеською, у рамці. Пасує до вокзального ретро.
+ru Плакат «Ездите поездом» семидесятых годов, по-чешски, в рамке. Подходит к вокзальному ретро.
+
+furniture.czech_poster.lock
+cs Až zarámuješ babiččiny fotky (nebo od noci 16)
+en When grandma's photos are reframed (or from night 16)
+uk Коли бабусині фото отримають нові рамки (або з ночі 16)
+ru Когда бабушкины фото получат новые рамки (или с ночи 16)
+
+furniture.fish_tank.name
+cs Akvárium
+en Fish tank
+uk Акваріум
+ru Аквариум
+
+furniture.fish_tank.desc
+cs Pár neonek, rostlinka a tiché bublání. Kdo sedí kousek od něj, kouká a odpočívá.
+en A few neon tetras, a plant and a quiet bubbling. Whoever sits near it watches and rests.
+uk Кілька неонів, рослинка й тихе булькання. Хто сидить поруч, дивиться й відпочиває.
+ru Несколько неонов, растение и тихое бульканье. Кто сидит рядом, смотрит и отдыхает.
+
+furniture.fish_tank.lock
+cs Až má kavárna dobré jméno (pověst 50)
+en Once the café has a good name (reputation 50)
+uk Коли в кав'ярні добре ім'я (репутація 50)
+ru Когда у кафе доброе имя (репутация 50)
+
+furniture.upright_piano.name
+cs Pianino
+en Upright piano
+uk Піаніно
+ru Пианино
+
+furniture.upright_piano.desc
+cs Rozladěné jen trochu. Pozdě v noci se k němu někdy někdo posadí.
+en Only a little out of tune. Late at night someone sometimes sits down at it.
+uk Розстроєне зовсім трохи. Пізно вночі за нього інколи хтось сідає.
+ru Расстроено совсем чуть-чуть. Поздно ночью за него иногда кто-нибудь садится.
+
+furniture.upright_piano.lock
+cs Až bude jukebox opravený (nebo pověst 60 od noci 18)
+en When the jukebox is restored (or reputation 60 from night 18)
+uk Коли джукбокс відреставрують (або репутація 60 з ночі 18)
+ru Когда джукбокс отреставрируют (или репутация 60 с ночи 18)
+
+furniture.tiny_tree.name
+cs Malý stromeček
+en Little Christmas tree
+uk Маленька ялинка
+ru Маленькая ёлочка
+
+furniture.tiny_tree.desc
+cs Smrček v kbelíku na stoličce, se světýlky. Svítí od adventu do Vánoc.
+en A little spruce in a bucket on a stool, with lights. It glows from Advent to Christmas.
+uk Ялинка у відерці на табуретці, з вогниками. Світиться від адвенту до Різдва.
+ru Ёлочка в ведёрке на табуретке, с огоньками. Светится с адвента до Рождества.
+
+furniture.tiny_tree.lock
+cs Přijde s adventem
+en Comes with Advent
+uk З'явиться з адвентом
+ru Появится с адвентом
+
+bux.tip.perk.wet
+cs V dešti a sněhu útulnost +{n}
+en Rain or snow: coziness +{n}
+uk У дощ і сніг затишок +{n}
+ru В дождь и снег уют +{n}
+
+bux.tip.perk.near_door
+cs Funguje do {n} polí od dveří
+en Works within {n} tiles of the door
+uk Діє в межах {n} клітинок від дверей
+ru Работает в пределах {n} клеток от двери
+
+bux.tip.perk.cold
+cs V mrazech a v zimě útulnost +{n}
+en In the cold months: coziness +{n}
+uk У морози й узимку затишок +{n}
+ru В морозы и зимой уют +{n}
+
+bux.tip.perk.festive
+cs O adventu útulnost +{n}
+en In Advent: coziness +{n}
+uk На адвент затишок +{n}
+ru На адвент уют +{n}
+
+bux.tip.perk.solo
+cs Kdo přijde sám, počká o {n} % déle
+en Guests who come alone wait {n} % longer
+uk Хто приходить сам, чекає на {n} % довше
+ru Кто приходит один, ждёт на {n} % дольше
+
+bux.tip.perk.passengers
+cs Cestující a vlakové čety počkají o {n} % déle
+en Travellers and train crews wait {n} % longer
+uk Мандрівники й поїзні бригади чекають на {n} % довше
+ru Путешественники и поездные бригады ждут на {n} % дольше
+
+bux.tip.perk.clock
+cs Sestry, řidiči a lidé ze směny: spokojenost +{n}
+en Nurses, drivers and shift workers: satisfaction +{n}
+uk Медсестри, водії й ті, хто зі зміни: задоволення +{n}
+ru Медсёстры, водители и те, кто со смены: удовольствие +{n}
+
+bux.tip.perk.groups
+cs Partě tří a víc: spokojenost +{n}
+en Groups of three or more: satisfaction +{n}
+uk Компанії з трьох і більше: задоволення +{n}
+ru Компании из трёх и больше: удовольствие +{n}
+
+bux.tip.perk.near
+cs Kdo sedí do {r} polí od něj: spokojenost +{n}
+en Guests seated within {r} tiles: satisfaction +{n}
+uk Хто сидить у межах {r} клітинок: задоволення +{n}
+ru Кто сидит в пределах {r} клеток: удовольствие +{n}
+
+bux.tip.perk.cat
+cs Nádražní kočka na něm spí (od přátelství 4)
+en The station cat sleeps on it (from friendship 4)
+uk Вокзальна кицька спить на ньому (від дружби 4)
+ru Вокзальная кошка спит на нём (с дружбы 4)
+
+bux.tip.perk.piano
+cs Pozdě v noci se může někdo zeptat, jestli smí hrát
+en Late at night a guest may ask to play it
+uk Пізно вночі хтось із гостей може попросити зіграти
+ru Поздно ночью кто-то из гостей может попросить сыграть
+
+moment.m_piano_late.title
+cs Někdo u pianina
+en Someone at the piano
+uk Хтось біля піаніно
+ru Кто-то у пианино
+
+moment.m_piano_late.text
+cs Host zvedl víko pianina a ohlíží se po tobě. Smí?
+en A guest has lifted the piano lid and looks round at you. May they?
+uk Гість підняв кришку піаніно й озирається на тебе. Можна?
+ru Гость поднял крышку пианино и оглядывается на тебя. Можно?
+
+moment.m_piano_late.opt.play
+cs Ať hraje
+en Let them play
+uk Хай грає
+ru Пусть играет
+
+moment.m_piano_late.opt.lori
+cs Poprosit Lori
+en Ask Lori
+uk Попросити Лорі
+ru Попросить Лори
+
+moment.m_piano_late.opt.later
+cs Teď ne, ať se spí
+en Not now, let it sleep
+uk Не зараз, хай спить
+ru Не сейчас, пусть спит
+
+moment.m_piano_late.result.play
+cs Stará píseň, trochu falešně a moc hezky. Půl sálu zpívá potichu s ním.
+en An old song, a little off key and very lovely. Half the hall hums along.
+uk Стара пісня, трохи фальшиво й дуже гарно. Пів зали тихенько підспівує.
+ru Старая песня, чуть фальшиво и очень красиво. Ползала тихонько подпевает.
+
+moment.m_piano_late.result.lori
+cs Lori si sedne, protáhne prsty a hraje pro celý sál. Nikdo nemluví.
+en Lori sits down, stretches her fingers and plays for the whole hall. Nobody talks.
+uk Лорі сідає, розминає пальці й грає для всієї зали. Ніхто не говорить.
+ru Лори садится, разминает пальцы и играет для всего зала. Никто не разговаривает.
+
+moment.m_piano_late.result.later
+cs Víko zase klapne. Možná zítra.
+en The lid clicks shut again. Maybe tomorrow.
+uk Кришка знову клацає. Може, завтра.
+ru Крышка снова щёлкает. Может, завтра.
+
+journal.caption.moment.m_piano_late
+cs Pianino ve tři ráno, falešně a krásně.
+en The piano at three in the morning, off key and lovely.
+uk Піаніно о третій ночі, фальшиво й гарно.
+ru Пианино в три часа ночи, фальшиво и прекрасно.

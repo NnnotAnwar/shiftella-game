@@ -307,6 +307,13 @@ to finish the story.
 * **Moving**: press on a placed piece and drag it — a table takes its chairs along. **R**
   turns the whole group. It's free and **Ctrl+Z** puts it back. A piece somebody uses (a
   guest on the chair, a helper at the machine) says so and stays put.
+* **Decor that does a little something.** Some pieces have one small perk, shown as a chip
+  and a line in the tooltip: an umbrella stand by the door warms wet nights, a newspaper
+  stand keeps solo guests patient, a waiting-room bench suits passengers, a station clock
+  pleases those who live by shifts, the radiator steams in the cold and the cat sleeps on its
+  bed, board games please groups, a fish tank the tables beside it, and an upright piano may
+  get played late at night. Some unlock by night, others with reputation, a restoration or
+  Advent — a locked card says how. A doorway always stays free.
 * **While holding a piece** the atmosphere meter and a little label over the piece show how
   much coziness it would add or take (`+0,6`), the lamps' warm pools appear with the seats
   they light (a warm dot = lit, a violet ring = in the dark), and decor shows its 3-tile

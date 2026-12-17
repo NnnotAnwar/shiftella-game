@@ -100,6 +100,7 @@ mod brand;
 pub mod cat;
 pub mod colors;
 pub mod dawn;
+mod decor_pieces;
 pub mod draw;
 mod equipment;
 pub mod exterior;
@@ -123,6 +124,7 @@ mod theme;
 mod tiles;
 
 pub use brand::{draw_brand_mark, init as init_brand};
+pub use decor_pieces::RADIATOR_BED_TOP;
 pub use equipment::{
     ApplianceKind, ApplianceLook, CakeLook, EquipGlyph, PotLook, appliance_sort_key,
     draw_appliance_state, draw_equip_cue, draw_work_ring,

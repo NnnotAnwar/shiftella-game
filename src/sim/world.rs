@@ -2577,6 +2577,10 @@ impl World {
                 } else {
                     active
                 };
+                // a decor perk at work (the umbrellas drip by the door, the radiator steams)
+                let active = def
+                    .and_then(|d| super::decor::perk_active(self, content, d, p))
+                    .unwrap_or(active);
                 let mut dirty = (p.dirt + p.dishes as f32 * 0.2).min(1.0);
                 if def.is_some_and(|d| d.has_tag("sink")) {
                     // the dirty pile waiting at the sink

@@ -102,7 +102,7 @@ Times are `"HH:MM"` strings → `ClockTime`. Money is CZK (`i64`/`u32`). IDs are
 | menu.ron | `Vec<MenuItem>` | 16 items |
 | guests.ron | `Vec<GuestArchetype>` | 12 pools |
 | regulars.ron | `Vec<RegularDef>` | 7 story regulars with staged arcs + the `guest_anwar` and `guest_kseniia` cameos |
-| furniture.ron | `Vec<FurnitureDef>` | 38 pieces incl. floors / walls / window / door |
+| furniture.ron | `Vec<FurnitureDef>` | 49 pieces incl. floors / walls / window / door (11 decor pieces with perks, §11) |
 | events.ron | `Vec<EventDef>` | 41 events |
 | narrator.ron | `NarratorDef` | night curve, witching hour, story act pacing |
 | story.ron | `StoryDef` | 30 nights, payments, 10 notes, **2 endings** + the optional "Answer" extra, declared flags/vars/counters/items |
@@ -615,3 +615,12 @@ Loaded into `content.build: BuildContent { wishes, corners, attic }` and validat
   `restore.<id>.name/.desc/.line` (the regular's line) `/.own` (Karolina's).
 * Journal: `HighlightKind::BeforeAfter` (`journal.caption.before_after` with `{what}`).
 * Fixed keys: `content::build::UI_KEYS` (with placeholders).
+* **Decor perks** (0.3.11, `sim::decor`): `FurnitureDef.perks: Vec<DecorPerk>` and
+  `unlock_when: Vec<Cond>` (extra unlock, checked each day start, stays unlocked; lock hint
+  `furniture.<id>.lock`). `DecorPerk` = `Cozy { add (0–3], when, near_door, tip }` ·
+  `Patience { mul (1–1.25], solo, archetypes, tip }` · `Satisfaction { add (0–4], min_party,
+  archetypes, near, tip }` · `CatBed { tip }` · `Moment { id, tip }`. Each kind of piece counts
+  once; totals are capped (`PERK_COZY_MAX` 4, `PERK_PATIENCE_MAX` 1.25,
+  `PERK_SATISFACTION_MAX` 4). Tooltip line `bux.tip.perk.<tip>` (`{n}` amount, `{r}` reach).
+  `unlock_when` may use `XCondition::RestoreDone(id)` but not coziness. Texts:
+  `assets/i18n/src/decor.tr`. Art: `render/decor_pieces.rs` (`SHIFTELLA_DEMO=decor`).

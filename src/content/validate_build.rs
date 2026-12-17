@@ -8,7 +8,7 @@ use crate::content::build::{ATTIC_FLAG, WishWho};
 use crate::content::handson::logic::{XRef, visit_conds, visit_fx};
 use crate::content::handson::{Cond, Fx};
 use crate::content::{BuildCategory, Content};
-use crate::i18n::I18n;
+use crate::i18n::{I18n, Lang};
 
 fn xrefs(
     c: &Content,
@@ -32,6 +32,7 @@ fn xrefs(
             XRef::Theme(x) => h.theme(x).is_some(),
             XRef::SeasonPhase(x) => h.phase(x).is_some(),
             XRef::Napkin(x) => h.extras.napkins.iter().any(|n| n.id == x),
+            XRef::Restore(x) => c.build.restore_project(x).is_some(),
             XRef::Latte(_) | XRef::MusicTrack(_) => true,
         };
         if !ok {
@@ -73,6 +74,7 @@ pub(super) fn validate(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<S
     );
     duplicates("attic", b.attic.pieces.iter().map(|w| w.id.as_str()), out);
     validate_restore(c, ix, out);
+    validate_decor(c, i18n, ix, out);
     if !ix.flags.contains(ATTIC_FLAG) {
         out.push(format!(
             "story.ron: flag `{ATTIC_FLAG}` (attic pieces) is not declared"
@@ -267,6 +269,80 @@ fn validate_restore(c: &Content, ix: &Index<'_>, out: &mut Vec<String>) {
     }
 }
 
+/// A condition list that reads the coziness meter (`CozinessAtLeast`, also inside `All` /
+/// `Any` / `Not`).
+fn uses_coziness(list: &[Cond]) -> bool {
+    use crate::content::handson::XCondition as X;
+    list.iter().any(|c| match c {
+        Cond::X(X::CozinessAtLeast(_)) => true,
+        Cond::X(X::All(l) | X::Any(l)) => uses_coziness(l),
+        Cond::X(X::Not(b)) => uses_coziness(std::slice::from_ref(b.as_ref())),
+        _ => false,
+    })
+}
+
+/// Decor perks and extra unlock conditions on `furniture.ron` (0.3.11, `sim::decor`).
+fn validate_decor(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<String>) {
+    use crate::content::build::DecorPerk;
+    let arch = |a: &[String], ctx: &str, out: &mut Vec<String>| {
+        for g in a {
+            if !ix.guests.contains(g.as_str()) {
+                out.push(format!("{ctx}: unknown guest archetype `{g}`"));
+            }
+        }
+    };
+    for f in &c.furniture {
+        let ctx = format!("furniture.ron `{}`", f.id);
+        conds(c, i18n, ix, &f.unlock_when, &ctx, out);
+        // the coziness itself depends on what stands in the café (a loop)
+        if uses_coziness(&f.unlock_when) {
+            out.push(format!("{ctx}: unlock_when can't depend on the coziness"));
+        }
+        if !f.perks.is_empty() && f.category == BuildCategory::Structure {
+            out.push(format!("{ctx}: structure can't have perks"));
+        }
+        for p in &f.perks {
+            let key = p.tip_key();
+            if !Lang::ALL.iter().all(|l| i18n.get(*l, &key).is_some()) {
+                out.push(format!("{ctx}: missing tooltip `{key}` in some language"));
+            }
+            match p {
+                DecorPerk::Cozy { add, when, .. } => {
+                    if !(0.0..=3.0).contains(add) || *add == 0.0 {
+                        out.push(format!("{ctx}: Cozy add {add} out of (0, 3]"));
+                    }
+                    if uses_coziness(when) {
+                        out.push(format!("{ctx}: a Cozy perk can't depend on the coziness"));
+                    }
+                    conds(c, i18n, ix, when, &ctx, out);
+                }
+                DecorPerk::Patience {
+                    mul, archetypes, ..
+                } => {
+                    if !(1.0..=1.25).contains(mul) || *mul == 1.0 {
+                        out.push(format!("{ctx}: Patience mul {mul} out of (1, 1.25]"));
+                    }
+                    arch(archetypes, &ctx, out);
+                }
+                DecorPerk::Satisfaction {
+                    add, archetypes, ..
+                } => {
+                    if !(0.0..=4.0).contains(add) || *add == 0.0 {
+                        out.push(format!("{ctx}: Satisfaction add {add} out of (0, 4]"));
+                    }
+                    arch(archetypes, &ctx, out);
+                }
+                DecorPerk::CatBed { .. } => {}
+                DecorPerk::Moment { id, .. } => {
+                    if c.handson.moment(id).is_none() {
+                        out.push(format!("{ctx}: unknown moment `{id}`"));
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn required_keys(c: &Content) -> Vec<String> {
     let b = &c.build;
     let mut keys = Vec::new();
@@ -281,6 +357,10 @@ pub(super) fn required_keys(c: &Content) -> Vec<String> {
     }
     for p in &b.restore.projects {
         keys.extend([p.name_key(), p.desc_key(), p.line_key(), p.own_key()]);
+    }
+    // decor pieces with an extra unlock say how on their locked card
+    for f in c.furniture.iter().filter(|f| !f.unlock_when.is_empty()) {
+        keys.push(f.lock_key());
     }
     keys.extend(
         crate::content::build::UI_KEYS
