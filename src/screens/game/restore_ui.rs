@@ -138,16 +138,6 @@ fn project_card(
             .color(if locked { t.text_dim } else { t.text }),
     );
     ui.fonts.draw_in(&name, title_r, &name_style, Align::Left);
-    // its line about grandma Lida (up to three lines of plain small text — it is prose, not
-    // a label; a larger text size gives way first)
-    let desc = loc.tr_owned(&def.desc_key());
-    let dr = Rect::new(r.x + 12.0, r.y + 32.0, r.w - 24.0, r.h - 32.0 - 36.0);
-    let ds = ui
-        .fonts
-        .fit_lines(&desc, dr, &t.small().color(t.text_dim), DESC_LINES);
-    ui.fonts
-        .draw_wrapped(&desc, dr, &ds, Align::Left, Some(DESC_LINES));
-    ui.tooltip(&resp, &desc);
     // the bottom row: how long and what it gives · the state or the one tap
     let row = Rect::new(r.x + 12.0, r.bottom() - 32.0, r.w - 24.0, 24.0);
     let takes = loc.tr(if p.days >= 2 {
@@ -259,17 +249,36 @@ fn project_card(
             bw + 8.0
         }
     };
-    // the facts on the left, as much as the right side leaves
+    // the facts on the left, as much as the right side leaves. When «takes · cozy» would not
+    // fit even shrunk (a large text size, a long language), the effect keeps its own line on
+    // the row and «takes» moves up one line — the cozy gain is never cut to «…»
     let fr = Rect::new(row.x, row.y, (row.w - used).max(0.0), row.h);
-    if fr.w > 40.0 {
+    let fst = t.micro().color(if done { t.amber } else { t.indigo_300 });
+    let floor = fst.scaled((fst.size * 0.8).max(9.0).min(fst.pt()) / fst.size);
+    let split = fr.w > 40.0 && ui.fonts.measure(&facts, &floor) > fr.w;
+    let lift = if split { fst.line_h() } else { 0.0 };
+    if split {
         ui.fonts.draw_fit(
-            &facts,
-            fr,
-            &t.micro().color(if done { t.amber } else { t.indigo_300 }),
+            takes,
+            Rect::new(fr.x, fr.y - lift + 4.0, fr.w, lift),
+            &fst,
             Align::Left,
             0.8,
         );
+        ui.fonts.draw_fit(&cozy, fr, &fst, Align::Left, 0.8);
+    } else if fr.w > 40.0 {
+        ui.fonts.draw_fit(&facts, fr, &fst, Align::Left, 0.8);
     }
+    // its line about grandma Lida (up to three lines of plain small text — it is prose, not
+    // a label; a larger text size gives way first; a split facts row takes one line of it)
+    let desc = loc.tr_owned(&def.desc_key());
+    let dr = Rect::new(r.x + 12.0, r.y + 32.0, r.w - 24.0, r.h - 32.0 - 36.0 - lift);
+    let ds = ui
+        .fonts
+        .fit_lines(&desc, dr, &t.small().color(t.text_dim), DESC_LINES);
+    ui.fonts
+        .draw_wrapped(&desc, dr, &ds, Align::Left, Some(DESC_LINES));
+    ui.tooltip(&resp, &desc);
 }
 
 /// One tap: the craftsman is booked (and the toast says so).
