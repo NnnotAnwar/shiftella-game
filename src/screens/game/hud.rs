@@ -1050,11 +1050,17 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let lh = style.line_h();
     let h = lines.len() as f32 * lh + 18.0 + if b.talk.is_some() { 34.0 } else { 0.0 };
     let mut r = Rect::new(anchor.x - w / 2.0, anchor.y - h - 12.0, w, h);
-    // never under the top HUD / the ticket rail: then the bubble hangs below the head
+    // never under the top HUD / the ticket rail / the chips under them (the lamp, the mood,
+    // tonight's jar…): then the bubble hangs below the head (QA 2026-12-17: with the door on
+    // the platform side, a platform guest's line could sit under the chips at the top)
+    let sh = ui.screen().h;
     let top = g
         .anchors
         .iter()
-        .filter(|a| matches!(a.0, "hud.clock" | "hud.ticker" | "hud.money" | "rail"))
+        .filter(|a| {
+            matches!(a.0, "hud.clock" | "hud.ticker" | "hud.money" | "rail")
+                || (a.0.starts_with("hud.") && a.1.bottom() < sh * 0.3)
+        })
         .filter(|a| a.1.x < r.right() && a.1.right() > r.x)
         .map(|a| a.1.bottom())
         .fold(0.0, f32::max);
