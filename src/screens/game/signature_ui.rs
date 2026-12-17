@@ -720,6 +720,18 @@ pub fn board_feet(g: &mut GameScreen, content: &Content) -> Option<(Vec2, f32)> 
     }
 }
 
+/// How far (UI px) the board's centre shifts off its tile, away from the door (`side`):
+/// a board wider than its tile (`tile` UI px) reaches away from the door, and its near edge
+/// keeps a small gap from the tile's door-side edge so the frame never touches the door's
+/// jamb or the sign over it (seen zoomed out at 1280x720, where the board is ~4 tiles wide).
+fn board_lean(side: f32, bw: f32, tile: f32) -> f32 {
+    let over = bw / 2.0 - tile / 2.0;
+    if side == 0.0 || over <= 0.0 {
+        return 0.0;
+    }
+    side * (over + (0.3 * tile).max(8.0))
+}
+
 /// The house drink chalked on a little A-frame board just inside the door, like a
 /// sidewalk board. Drawn in the UI pass (under the HUD) at the board's place in the café,
 /// never smaller than readable; hover shows the tastes, a click opens the card.
@@ -741,7 +753,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let k = (zl * 1.6).clamp(1.0, 2.0);
     let bw = 108.0 * k;
     // (wider than its tile: it reaches away from the door, not over the doorway)
-    let lean = side * (bw / 2.0 - 0.5 * TILE * zl).max(0.0);
+    let lean = board_lean(side, bw, TILE * zl);
     let feet = super::hud::world_to_ui(g, ui, at) + vec2(lean, 0.0);
     let bh = 62.0 * k;
     let legs = 12.0 * k;
@@ -1140,6 +1152,22 @@ mod tests {
         .unwrap();
         let (moved, _) = board_feet(&mut g, &c).unwrap();
         assert_ne!(moved, feet);
+    }
+
+    #[test]
+    fn a_wide_board_keeps_a_gap_from_the_door() {
+        // zoomed out: the board (108 px) is far wider than its tile (24 px)
+        for side in [-1.0f32, 1.0] {
+            let (bw, tile) = (108.0, 24.0);
+            let c = board_lean(side, bw, tile);
+            // the near edge (towards the door) stays clear of the tile's door-side edge
+            let near = if side < 0.0 { c + bw / 2.0 } else { c - bw / 2.0 };
+            let edge = side * -tile / 2.0;
+            assert!((near - edge) * side >= 8.0, "side {side}: near {near} edge {edge}");
+        }
+        // zoomed in, a board no wider than its tile stays on it; in front of the door: centred
+        assert_eq!(board_lean(1.0, 108.0, 120.0), 0.0);
+        assert_eq!(board_lean(0.0, 108.0, 24.0), 0.0);
     }
 
     #[test]
