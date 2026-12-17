@@ -1241,6 +1241,18 @@ fn walk(w: &mut World, content: &Content, idx: usize) {
         let goal = *w.staff[idx].path.last().unwrap_or(&w.staff[idx].tile());
         if !staff::go(w, idx, goal) {
             drop_current(w, content);
+        } else if w.staff[idx].path.iter().any(|t| w.grid.is_taken(t.0, t.1)) {
+            // the way there is now only over a seated guest (chaos find, screen seed 90403:
+            // a counter moved back while she carried a tray to the gap behind a bar stool —
+            // the gap's only way in left was that stool, its guest on it): a tray picks its
+            // spot by the guest again (`carry_tray`), never through that way
+            if let Some(c) = w.hands.player.current.as_mut()
+                && matches!(c.act, PlayerAct::Brew { .. } | PlayerAct::Serve { .. })
+                && c.stage == 2
+            {
+                c.stage = 1;
+                w.staff[idx].path.clear();
+            }
         }
     }
     if w.staff[idx].stuck_ticks > 300 {

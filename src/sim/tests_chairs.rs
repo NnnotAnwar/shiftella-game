@@ -1014,3 +1014,108 @@ fn a_night_build_never_walls_a_bar_guest_in_behind_the_others() {
         assert_eq!(place(&mut w, &c, "table_round", (5, 12)), Ok(()));
     }
 }
+
+/// Cause 10 (chaos find, screen seed 90403, story Cozy night 6): Karolina carried a tray to
+/// a guest on a bar stool, to the gap in the counter behind the stool. On her way the gap's
+/// way in from the staff side closed (a counter moved back); her blocked walk took the same
+/// spot again — now only reached over the guest — and she climbed over the stool. The tray
+/// picks its spot by the guest again instead.
+#[test]
+fn karolinas_tray_never_goes_over_a_bar_guest_when_the_way_behind_the_bar_closes() {
+    let c = content();
+    let mut w = night(&c, 6);
+    // the counter behind the stool at (18, 9) is gone: a gap reached from the staff floor
+    let i = w
+        .furniture
+        .iter()
+        .position(|p| (p.x, p.y) == (18, 10))
+        .expect("a counter at (18, 10)");
+    let d = c.furniture_def(&w.furniture[i].def).unwrap().clone();
+    let old = w.furniture.remove(i);
+    super::commands::occupy(&mut w, &d, &old, false);
+    w.grid.rebuild(&w.furniture, &c);
+    // a guest on each stool (17, 9), (18, 9), (19, 9); the one in the middle orders
+    let mut leader = 0;
+    for t in [(17, 9), (18, 9), (19, 9)] {
+        let pid = guests::spawn_party(&mut w, &c, "students", 1, None, 1.0, 1.0, &[], None, false)
+            .expect("spawned");
+        let gid = w.parties.iter().find(|p| p.id == pid).unwrap().members[0];
+        let p = w.parties.iter_mut().find(|p| p.id == pid).unwrap();
+        p.order_kind = OrderKind::Plain;
+        p.wish_open = false;
+        p.wishes = vec!["black_coffee".into()];
+        if let Some((u, k)) = w.guests.iter().find(|g| g.id == gid).unwrap().seat
+            && let Some(p) = w.furniture.iter_mut().find(|p| p.uid == u)
+        {
+            p.seat_by[k as usize] = None;
+        }
+        let stool = w
+            .furniture
+            .iter_mut()
+            .find(|p| p.def == "stool" && (p.x, p.y) == t)
+            .unwrap();
+        stool.seat_by[0] = Some(gid);
+        let seat = (stool.uid, 0u8);
+        let g = w.guests.iter_mut().find(|g| g.id == gid).unwrap();
+        g.seat = Some(seat);
+        g.goal = Some(t);
+        g.pos = grid::tile_center(t);
+        guests::settle_now(&mut w, pid);
+        if t == (18, 9) {
+            leader = gid;
+        }
+    }
+    w.refresh_taken();
+    w.apply(&c, Command::PlayerTakeOrder { guest: leader }).unwrap();
+    let k = karolina(&w);
+    for _ in 0..1500 {
+        w.tick(&c);
+        if w.items.iter().any(|i| i.guest == leader) {
+            break;
+        }
+    }
+    w.apply(
+        &c,
+        Command::PlayerBrew {
+            guest: leader,
+            recipe: "r_black".into(),
+            quality: 0.0,
+            mode: BrewMode::Quick,
+        },
+    )
+    .unwrap();
+    // she carries it to the gap behind the stool, over the staff floor
+    let mut closed = false;
+    for _ in 0..3000 {
+        w.tick(&c);
+        let s = &w.staff[k];
+        if s.carrying.is_some()
+            && s.path.last() == Some(&(18, 10))
+            && s.path.len() > 2
+            && !s.path.iter().any(|t| w.grid.is_seat(t.0, t.1))
+        {
+            // …and the way in from behind the bar closes
+            let b = w.grid.idx(18, 11).unwrap();
+            w.grid.blocked[b] = true;
+            w.grid.rebuild(&w.furniture, &c);
+            closed = true;
+            break;
+        }
+    }
+    assert!(closed, "she took the tray to the gap behind the stool");
+    let mut served = false;
+    for _ in 0..3000 {
+        w.tick(&c);
+        let bad = super::chaos::people(&w, &c);
+        assert!(bad.is_empty(), "{bad:#?}");
+        if w
+            .drain_events()
+            .iter()
+            .any(|e| matches!(e, SimEvent::PlayerServed { guest, .. } if *guest == leader))
+        {
+            served = true;
+            break;
+        }
+    }
+    assert!(served, "the coffee reached her from the hall side");
+}
