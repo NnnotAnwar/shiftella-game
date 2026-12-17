@@ -215,6 +215,8 @@ pub struct Hands {
     pub duties: DutiesState,
     /// Regulars announced on the rail: (regular, party, until game minute).
     pub incoming: Vec<(String, u32, u32)>,
+    /// The strangers' baked face slots (`#guest<slot>`): which guest holds each one.
+    pub face_slots: super::hands_ui::FaceSlots,
     /// "It's quiet — ×2?" until `GameScreen::time`.
     pub lull_until: f32,
     /// Cozy: a glass of water over a party (until `GameScreen::time`).

@@ -86,6 +86,48 @@ pub fn dish_of(content: &Content, recipe_or_menu: &str) -> Dish {
     Dish::new(glyph, tint).steam(steam)
 }
 
+/// How many strangers' faces stay baked at once (each one is a small texture).
+const FACE_SLOTS: usize = 32;
+
+/// The strangers' face slots: each guest on the rail keeps one slot (and its baked face)
+/// while it is there. (Keyed by `guest % 32`, two guests 32 ids apart took turns on one
+/// slot: both showed the same face and it was baked again every frame, a render target
+/// each time — 8 a frame on a full house.)
+#[derive(Default)]
+pub struct FaceSlots {
+    /// The guest each slot belongs to.
+    held: [Option<u32>; FACE_SLOTS],
+}
+
+impl FaceSlots {
+    /// The slot of `guest`, if it has one.
+    fn of(&self, guest: u32) -> Option<usize> {
+        self.held.iter().position(|h| *h == Some(guest))
+    }
+
+    /// Gives every guest in `wanted` a slot, keeping the ones they hold; a new guest takes
+    /// a free slot, else one whose guest is not wanted now (its face is baked again).
+    fn assign(&mut self, wanted: &[u32]) {
+        for &g in wanted {
+            if self.of(g).is_some() {
+                continue;
+            }
+            let free = self
+                .held
+                .iter()
+                .position(|h| h.is_none())
+                .or_else(|| {
+                    self.held
+                        .iter()
+                        .position(|h| h.is_some_and(|h| !wanted.contains(&h)))
+                });
+            if let Some(i) = free {
+                self.held[i] = Some(g);
+            }
+        }
+    }
+}
+
 /// Display name of a guest and the key of their face (`Ui::register_face`).
 fn guest_name(g: &GameScreen, loc: &Locale, guest: u32) -> (String, String) {
     let p = g.world.party_of_guest(guest);
@@ -97,8 +139,12 @@ fn guest_name(g: &GameScreen, loc: &Locale, guest: u32) -> (String, String) {
         None => (
             // a stranger: the description until Karolina knows them, then the name
             super::guest_label::party_label(&g.world, loc, guest),
-            // a bounded set of face slots (each baked face is a small texture)
-            format!("#guest{}", guest % 32),
+            // a bounded set of face slots (each baked face is a small texture); a guest
+            // without one (more than 32 strangers on the rail) shows the initials
+            match g.hands.face_slots.of(guest) {
+                Some(i) => format!("#guest{i}"),
+                None => format!("#guest-none-{guest}"),
+            },
         ),
     }
 }
@@ -123,6 +169,7 @@ pub fn faces(g: &mut GameScreen, ui: &mut Ui, content: &Content, loc: &Locale) {
             .iter()
             .map(|t| t.guest)
             .collect();
+        g.hands.face_slots.assign(&guests);
         for id in guests {
             let (_, key) = guest_name(g, loc, id);
             if let Some(look) = guest_look(g, id) {
@@ -1319,4 +1366,34 @@ fn family_color(f: crate::content::handson::Family) -> Color {
         F::Savoury => 0x8aa05a,
         F::Dough => 0xe2c48e,
     })
+}
+
+#[cfg(test)]
+mod face_slot_tests {
+    use super::*;
+
+    #[test]
+    fn guests_32_ids_apart_get_their_own_slots_and_keep_them() {
+        let mut s = FaceSlots::default();
+        s.assign(&[3, 35, 67]);
+        let (a, b, c) = (s.of(3), s.of(35), s.of(67));
+        assert!(a.is_some() && b.is_some() && c.is_some());
+        assert!(a != b && b != c && a != c);
+        // the same rail again: nobody moves (no face is baked again)
+        s.assign(&[35, 3, 67]);
+        assert_eq!((s.of(3), s.of(35), s.of(67)), (a, b, c));
+    }
+
+    #[test]
+    fn a_full_set_hands_over_the_slot_of_a_guest_who_left() {
+        let mut s = FaceSlots::default();
+        let first: Vec<u32> = (0..FACE_SLOTS as u32).collect();
+        s.assign(&first);
+        let mut now: Vec<u32> = (1..FACE_SLOTS as u32).collect();
+        now.push(100);
+        s.assign(&now);
+        assert_eq!(s.of(100), Some(0));
+        assert_eq!(s.of(0), None);
+        assert_eq!(s.of(5), Some(5));
+    }
 }

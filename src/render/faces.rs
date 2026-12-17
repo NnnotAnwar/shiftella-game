@@ -16,11 +16,14 @@ thread_local! {
     static FACES: RefCell<HashMap<String, (PersonLook, RenderTarget)>> = RefCell::new(HashMap::new());
 }
 
-fn bake(look: &PersonLook) -> RenderTarget {
-    let rt = render_target(SIDE, SIDE);
-    crate::profile::count(crate::profile::Counter::RenderTargets, 1);
+fn bake(look: &PersonLook, reuse: Option<RenderTarget>) -> RenderTarget {
+    let rt = reuse.unwrap_or_else(|| {
+        let rt = render_target(SIDE, SIDE);
+        crate::profile::count(crate::profile::Counter::RenderTargets, 1);
+        rt.texture.set_filter(FilterMode::Linear);
+        rt
+    });
     crate::profile::count(crate::profile::Counter::FaceBakes, 1);
-    rt.texture.set_filter(FilterMode::Linear);
     let s = SIDE as f32;
     let mut cam = Camera2D::from_display_rect(Rect::new(0.0, 0.0, s, s));
     cam.render_target = Some(rt.clone());
@@ -46,7 +49,9 @@ pub fn prepare(key: &str, look: &PersonLook) -> bool {
         if f.get(key).is_some_and(|(l, _)| l == look) {
             return false;
         }
-        let t = bake(look);
+        // (a slot that changes hands is baked again into its own target: no new texture)
+        let old = f.remove(key).map(|(_, rt)| rt);
+        let t = bake(look, old);
         f.insert(key.to_string(), (*look, t));
         true
     })
