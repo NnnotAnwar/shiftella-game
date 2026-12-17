@@ -76,6 +76,10 @@ pub mod stats {
     pub static BUFFER_BYTES: AtomicU64 = AtomicU64::new(0);
     pub static DRAW_CALLS: AtomicU64 = AtomicU64::new(0);
     pub static VERTICES: AtomicU64 = AtomicU64::new(0);
+    /// Real `glBindTexture` calls (the binding cache let them through).
+    pub static TEXTURE_BINDS: AtomicU64 = AtomicU64::new(0);
+    /// Clears of the screen or a render target (each one a full pass over its pixels).
+    pub static CLEARS: AtomicU64 = AtomicU64::new(0);
     #[inline]
     pub(crate) fn add(c: &AtomicU64, n: u64) {
         c.fetch_add(n, Ordering::Relaxed);
@@ -87,6 +91,13 @@ pub mod stats {
             BUFFER_BYTES.load(Ordering::Relaxed),
             DRAW_CALLS.load(Ordering::Relaxed),
             VERTICES.load(Ordering::Relaxed),
+        )
+    }
+    /// (texture binds, clears) since the start.
+    pub fn read_binds() -> (u64, u64) {
+        (
+            TEXTURE_BINDS.load(Ordering::Relaxed),
+            CLEARS.load(Ordering::Relaxed),
         )
     }
 }

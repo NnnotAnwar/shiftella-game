@@ -1800,6 +1800,7 @@ pub async fn run() {
             }
             break;
         }
+        crate::profile::mark("app.end_frame_debug");
         {
             let _p = crate::profile::span(crate::profile::Sec::Present);
             next_frame().await;

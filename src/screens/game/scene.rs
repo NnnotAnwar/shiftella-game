@@ -634,6 +634,7 @@ impl WorldScene {
         let counter = fx::counter_span(world, content);
         let ckey = counter.map_or(0, |c| (c.0 as u64) << 40 ^ (c.1 as u64) << 20 ^ c.2 as u64);
         let key = Self::statics_key(world, &vis) ^ ckey;
+        crate::profile::mark("world.pre");
         if key != self.statics_key || !self.statics.as_ref().is_some_and(|s| s.is_built()) {
             self.rebuild_statics(world, content);
             self.statics_key = key;
@@ -754,9 +755,12 @@ impl WorldScene {
             Some(p) => p.train_progress().unwrap_or(-1.0),
             None => self.train.unwrap_or(-1.0),
         };
+        crate::profile::mark("world.bg");
         draw_outside(self.street, t);
+        crate::profile::mark("world.outside");
         draw_outside_season(self.street, &look, t);
         draw_train(self.street, train_p, t);
+        crate::profile::mark("world.outside_season_train");
         // the café's sign: on its post on the sidewalk (an old save's street below), or on
         // the wall over the door facing the station (drawn with the walls, below)
         let wall_sign = self
@@ -787,9 +791,11 @@ impl WorldScene {
                 false,
             );
         }
+        crate::profile::mark("world.sign");
         weather.draw_rain(self.street, t);
         Snowfall::from_look(&look).draw(self.street, t);
         draw_falling_leaves(self.street, look.leaves * 0.7, 0.25 + weather.wind, t);
+        crate::profile::mark("world.street_weather");
         // the door's light on the station side's wet cobbles (before the people out there)
         if let Some(d) = self.door_x.filter(|_| self.door_above) {
             let wet = weather.intensity.min(1.0).max(look.wet * 0.7).max(0.3);
@@ -838,9 +844,11 @@ impl WorldScene {
             }
             oq.flush();
         }
+        crate::profile::mark("world.outside_people");
         if let Some(st) = &self.statics {
             st.draw();
         }
+        crate::profile::mark("world.statics");
         if let Some(sign) = wall_sign {
             draw_sign(sign, true);
         }
@@ -886,6 +894,7 @@ impl WorldScene {
         {
             win.draw(vis.garlands, t);
         }
+        crate::profile::mark("world.windows_decor");
         // dirt blots on the hall floor (mop them with a swipe), and the shine where she mopped
         if cs.is_none() {
             for (x, y) in world.dirt_spots() {
@@ -912,6 +921,7 @@ impl WorldScene {
                 }
             }
         }
+        crate::profile::mark("world.dirt");
         // the sidewalk: wet reflections of the lamps and the door, puddles, rain rings
         if let Some(r) = self.sidewalk {
             let wet = weather.intensity.min(1.0).max(look.wet * 0.7).max(0.3);
@@ -932,6 +942,7 @@ impl WorldScene {
             Snowfall::from_look(&look).draw(walk, t + 1.7);
         }
 
+        crate::profile::mark("world.sidewalk");
         // furniture
         let placed = world.furniture();
         let views = world.furniture_views(content);
@@ -1273,7 +1284,9 @@ impl WorldScene {
             }
         }
         extra(&mut q);
+        crate::profile::mark("world.queue_build");
         q.flush();
+        crate::profile::mark("world.queue_draw");
 
         // light
         let ambient = if blackout {
@@ -1471,8 +1484,10 @@ impl WorldScene {
                 }
             }
         }
+        crate::profile::mark("world.light_collect");
         lighting.apply();
         drop(p_light);
+        crate::profile::mark("world.light_apply");
         lighting.draw_dust_motes(t);
         if look.festive > 0.01
             && let Some((win, cg)) = &self.garlands
@@ -1507,6 +1522,7 @@ impl WorldScene {
             );
         }
 
+        crate::profile::mark("world.post_light");
         // hover ring + emotes on top of the light (not in cutscenes)
         if cs.is_some() {
             self.people = all_people;
@@ -1527,6 +1543,7 @@ impl WorldScene {
                 draw_emote_ex(emote_anchor(look, pose), *e, age, t);
             }
         }
+        crate::profile::mark("world.markers_emotes");
         self.people = all_people;
     }
 

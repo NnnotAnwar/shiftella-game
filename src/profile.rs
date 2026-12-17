@@ -3,7 +3,8 @@
 //! static layer rebuilds, light map / render target creations, face bakes, snapshots).
 //!
 //! Off (the default) every call is one relaxed atomic load and nothing else: no clock reads,
-//! no allocation. `tools/profile_summary.py path.csv` prints medians / p95 / p99 per part.
+//! no allocation. The game binary's allocator ([`CountingAlloc`]) counts the main thread's
+//! heap allocations per frame while profiling (one relaxed load per allocation when off). `tools/profile_summary.py path.csv` prints medians / p95 / p99 per part.
 //!
 //! Times are the main thread's **CPU** time (`CLOCK_THREAD_CPUTIME_ID`), not wall time, so
 //! other processes loading the machine don't show up as "slow frames"; `frame_wall` and
@@ -95,9 +96,18 @@ pub enum Counter {
     UiVerts,
     /// Vertices of the world's mesh brushes (`render::draw`: fans, radial gradients, quads).
     BrushVerts,
+    /// Real texture binds (`glBindTexture` past miniquad's binding cache).
+    TexBinds,
+    /// Clears of the screen or a render target (light map, static layer, faces, photos):
+    /// each one a full pass over its pixels (a fill-rate hint).
+    Clears,
+    /// Heap allocations on the main thread (binary only: [`CountingAlloc`]).
+    Allocs,
+    /// Kilobytes allocated on the main thread.
+    AllocKb,
 }
 
-const COUNTERS: [&str; 13] = [
+const COUNTERS: [&str; 17] = [
     "glyphs",
     "glyph_flushes",
     "statics",
@@ -111,6 +121,10 @@ const COUNTERS: [&str; 13] = [
     "vertices",
     "ui_verts",
     "brush_verts",
+    "tex_binds",
+    "clears",
+    "allocs",
+    "alloc_kb",
 ];
 
 struct State {
@@ -123,6 +137,60 @@ struct State {
     present_wall_ns: u64,
     /// miniquad's GL counters at the start of this frame.
     gl0: (u64, u64, u64, u64),
+    /// miniquad's (texture binds, clears) at the start of this frame.
+    binds0: (u64, u64),
+    /// The allocator's (count, bytes) at the start of this frame.
+    alloc0: (u64, u64),
+}
+
+thread_local! {
+    /// Set on the thread that profiles (the main thread): only its allocations count.
+    static COUNT_ALLOCS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+static ALLOCS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static ALLOC_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The system allocator, counting the main thread's allocations while profiling
+/// (`#[global_allocator]` in the game binary). Off it adds one relaxed load per allocation.
+pub struct CountingAlloc;
+
+// SAFETY: every call goes straight to the system allocator; the counting only reads a
+// const-initialised thread-local `Cell` (no allocation, no destructor) and bumps atomics.
+unsafe impl std::alloc::GlobalAlloc for CountingAlloc {
+    #[inline]
+    unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+        note_alloc(layout.size());
+        unsafe { std::alloc::System.alloc(layout) }
+    }
+    #[inline]
+    unsafe fn alloc_zeroed(&self, layout: std::alloc::Layout) -> *mut u8 {
+        note_alloc(layout.size());
+        unsafe { std::alloc::System.alloc_zeroed(layout) }
+    }
+    #[inline]
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
+        unsafe { std::alloc::System.dealloc(ptr, layout) }
+    }
+    #[inline]
+    unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new: usize) -> *mut u8 {
+        note_alloc(new);
+        unsafe { std::alloc::System.realloc(ptr, layout, new) }
+    }
+}
+
+#[inline(always)]
+fn note_alloc(bytes: usize) {
+    if on() && COUNT_ALLOCS.with(|c| c.get()) {
+        ALLOCS.fetch_add(1, Ordering::Relaxed);
+        ALLOC_BYTES.fetch_add(bytes as u64, Ordering::Relaxed);
+    }
+}
+
+fn read_allocs() -> (u64, u64) {
+    (
+        ALLOCS.load(Ordering::Relaxed),
+        ALLOC_BYTES.load(Ordering::Relaxed),
+    )
 }
 
 thread_local! {
@@ -172,8 +240,12 @@ pub fn init() {
             counts: [0; COUNTERS.len()],
             present_wall_ns: 0,
             gl0: macroquad::miniquad::stats::read(),
+            binds0: macroquad::miniquad::stats::read_binds(),
+            alloc0: read_allocs(),
         })
     });
+    COUNT_ALLOCS.with(|c| c.set(true));
+    marks_init();
     ON.store(true, Ordering::Relaxed);
 }
 
@@ -258,6 +330,13 @@ pub fn frame_end(scene: &str) {
         s.counts[Counter::DrawCalls as usize] += gl.2 - s.gl0.2;
         s.counts[Counter::Vertices as usize] += gl.3 - s.gl0.3;
         s.gl0 = gl;
+        let binds = macroquad::miniquad::stats::read_binds();
+        s.counts[Counter::TexBinds as usize] += binds.0 - s.binds0.0;
+        s.counts[Counter::Clears as usize] += binds.1 - s.binds0.1;
+        s.binds0 = binds;
+        let allocs = read_allocs();
+        s.counts[Counter::Allocs as usize] += allocs.0 - s.alloc0.0;
+        s.counts[Counter::AllocKb as usize] += (allocs.1 - s.alloc0.1) / 1024;
         let ms = |ns: u64| ns as f64 / 1e6;
         let mut row = format!(
             "{},{:.3},{},{:.3},{:.3}",
@@ -274,11 +353,95 @@ pub fn frame_end(scene: &str) {
             row.push_str(&format!(",{v}"));
         }
         let _ = writeln!(s.out, "{row}");
+        // (the row's own formatting is not the next frame's)
+        s.alloc0 = read_allocs();
+        if MARKS_ON.load(Ordering::Relaxed) {
+            MARKS.with(|m| m.borrow_mut().frames += 1);
+            marks_frame();
+        }
         s.frame += 1;
         s.frame_wall = now;
         s.cpu = [0; SECS.len()];
         s.counts = [0; COUNTERS.len()];
         s.present_wall_ns = 0;
+    });
+}
+
+static MARKS_ON: AtomicBool = AtomicBool::new(false);
+
+/// One mark's totals: calls, main-thread CPU ns and vertices since the mark before it.
+#[derive(Default)]
+struct MarkTotal {
+    calls: u64,
+    cpu_ns: u64,
+    verts: u64,
+    draw_calls: u64,
+}
+
+struct Marks {
+    /// (CPU ns, vertices, draw calls) at the last mark.
+    last: (u64, u64, u64),
+    totals: Vec<(&'static str, MarkTotal)>,
+    frames: u64,
+}
+
+thread_local! {
+    static MARKS: RefCell<Marks> = const {
+        RefCell::new(Marks { last: (0, 0, 0), totals: Vec::new(), frames: 0 })
+    };
+}
+
+/// `SHIFTELLA_PROFILE_MARKS=1` (with `SHIFTELLA_PROFILE`): [`mark`] flushes the GL batch and
+/// credits the CPU time and vertices since the mark before to its label; the totals per
+/// frame go to stderr at exit. The flushes add draw calls: use it to find what costs, not to
+/// time the frame.
+fn marks_init() {
+    if std::env::var("SHIFTELLA_PROFILE_MARKS").is_ok_and(|v| v != "0") {
+        MARKS_ON.store(true, Ordering::Relaxed);
+        marks_frame();
+    }
+}
+
+/// Credits everything drawn since the previous mark to `label` (see [`marks_init`]); off
+/// it is one relaxed load.
+#[inline]
+pub fn mark(label: &'static str) {
+    if !MARKS_ON.load(Ordering::Relaxed) {
+        return;
+    }
+    // SAFETY: the main thread, between draw calls (macroquad's own flush)
+    unsafe { macroquad::window::get_internal_gl() }.flush();
+    let (_, _, dc, verts) = macroquad::miniquad::stats::read();
+    let cpu = thread_cpu_ns();
+    MARKS.with(|m| {
+        let mut m = m.borrow_mut();
+        let (c0, v0, d0) = m.last;
+        let i = match m.totals.iter().position(|(l, _)| *l == label) {
+            Some(i) => i,
+            None => {
+                m.totals.push((label, MarkTotal::default()));
+                m.totals.len() - 1
+            }
+        };
+        let t = &mut m.totals[i].1;
+        t.calls += 1;
+        t.cpu_ns += cpu.saturating_sub(c0);
+        t.verts += verts.saturating_sub(v0);
+        t.draw_calls += dc.saturating_sub(d0);
+        // (the bookkeeping itself is not the next part's)
+        m.last = (thread_cpu_ns(), verts, dc);
+    });
+}
+
+/// Starts a frame's marks (the time before it is nobody's).
+fn marks_frame() {
+    if !MARKS_ON.load(Ordering::Relaxed) {
+        return;
+    }
+    let (_, _, dc, verts) = macroquad::miniquad::stats::read();
+    MARKS.with(|m| {
+        let mut m = m.borrow_mut();
+        m.last = (thread_cpu_ns(), verts, dc);
     });
 }
 
@@ -292,6 +455,22 @@ pub fn finish() {
             let _ = s.out.flush();
         }
     });
+    if MARKS_ON.load(Ordering::Relaxed) {
+        MARKS.with(|m| {
+            let m = m.borrow();
+            let n = m.frames.max(1) as f64;
+            eprintln!("marks per frame ({} frames):", m.frames);
+            eprintln!("{:>28} {:>8} {:>9} {:>6}", "mark", "cpu ms", "verts", "draws");
+            for (l, t) in &m.totals {
+                eprintln!(
+                    "{l:>28} {:8.3} {:9.0} {:6.1}",
+                    t.cpu_ns as f64 / 1e6 / n,
+                    t.verts as f64 / n,
+                    t.draw_calls as f64 / n
+                );
+            }
+        });
+    }
 }
 
 #[cfg(test)]

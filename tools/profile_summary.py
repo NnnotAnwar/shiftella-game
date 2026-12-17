@@ -42,6 +42,10 @@ COUNTS = [
     "vertices",
     "ui_verts",
     "brush_verts",
+    "tex_binds",
+    "clears",
+    "allocs",
+    "alloc_kb",
 ]
 
 
@@ -67,7 +71,7 @@ def summarise(title, rows):
         )
     tot = {c: sum(int(r[c]) for r in rows if c in r) for c in COUNTS}
     print("   counters: " + ", ".join(f"{c}={v}" for c, v in tot.items()))
-    per = {c: pct([float(r[c]) for r in rows if c in r], 50) for c in ("draw_calls", "upload_kb", "vertices", "ui_verts", "brush_verts")}
+    per = {c: pct([float(r[c]) for r in rows if c in r], 50) for c in ("draw_calls", "upload_kb", "vertices", "ui_verts", "brush_verts", "tex_binds", "clears", "allocs", "alloc_kb")}
     print("   per frame (median): " + ", ".join(f"{c}={v:.0f}" for c, v in per.items()))
     late = [r for r in rows[len(rows) // 2 :]]
     late_tot = {c: sum(int(r[c]) for r in late if c in r) for c in COUNTS if c != "ticks"}

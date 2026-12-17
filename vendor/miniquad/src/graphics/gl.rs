@@ -1621,6 +1621,7 @@ impl RenderingBackend for GlContext {
         depth: Option<f32>,
         stencil: Option<i32>,
     ) {
+        crate::stats::add(&crate::stats::CLEARS, 1); // [shiftella patch]
         let mut bits = 0;
         if let Some((r, g, b, a)) = color {
             bits |= GL_COLOR_BUFFER_BIT;

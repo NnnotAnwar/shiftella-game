@@ -53,7 +53,9 @@ fn window_conf() -> macroquad::conf::Conf {
         window_title: WINDOW_TITLE.to_owned(),
         window_width,
         window_height,
-        high_dpi: true, // crisp on Retina
+        // crisp on Retina; `SHIFTELLA_HIGH_DPI=0` renders at the window's point size (perf
+        // checks: a 1280x720 window is a 1280x720 framebuffer, as on a 100 % Windows screen)
+        high_dpi: std::env::var("SHIFTELLA_HIGH_DPI").map_or(true, |v| v != "0"),
         // MSAA; `SHIFTELLA_MSAA=n` overrides it for perf checks
         sample_count: std::env::var("SHIFTELLA_MSAA")
             .ok()
@@ -119,6 +121,10 @@ fn find_assets() {
         let _ = std::env::set_current_dir(dir);
     }
 }
+
+/// Counts the main thread's allocations per frame while `SHIFTELLA_PROFILE` runs.
+#[global_allocator]
+static ALLOC: shiftella_game::profile::CountingAlloc = shiftella_game::profile::CountingAlloc;
 
 #[macroquad::main(window_conf)]
 async fn main() {

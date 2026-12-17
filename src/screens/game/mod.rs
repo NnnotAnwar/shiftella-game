@@ -1711,6 +1711,7 @@ impl GameScreen {
 
         let t_sim = std::time::Instant::now();
         // 2. world
+        profile::mark("game.sim_refresh");
         let p_world = profile::span(profile::Sec::World);
         if self.player.is_playing() {
             // the endings' epilogues cut to the café seen from outside; every other story
@@ -1800,6 +1801,7 @@ impl GameScreen {
             };
             self.scene
                 .draw(&self.world, content, &cam, t, sel, hov, &mut extra);
+            profile::mark("world.scene_draw");
             let _p_overlay = profile::span(profile::Sec::Overlay);
             let target = if wants_mouse || self.pause.is_some() || self.panel == Some(Panel::Build)
             {
@@ -1847,6 +1849,7 @@ impl GameScreen {
             }
         }
 
+        profile::mark("world.overlays");
         drop(p_world);
         let t_world = std::time::Instant::now();
         // 3. UI (photos for polaroids render first: they use their own camera)
@@ -1866,9 +1869,12 @@ impl GameScreen {
             // the storm's 03:00 talk holds the café (letterbox, dialogue)
         } else {
             // the floats over the café first: every card and panel covers them
+            profile::mark("ui.pre");
             hands_ui::floats(self, ui, cx);
+            profile::mark("ui.floats");
             signature_ui::board(self, ui, cx);
             hud::draw(self, ui, cx);
+            profile::mark("ui.hud");
             if self.summary.is_none() {
                 extras_ui::atmosphere(self, ui, cx);
                 // screenshot runs: SHIFTELLA_COZY_HINT=1 shows the meter's world hint
@@ -1908,6 +1914,7 @@ impl GameScreen {
                 // "E · Take the order" over the thing beside her
                 steer_ui::prompt(self, ui, cx);
             }
+            profile::mark("ui.rail_chips");
             match self.panel {
                 Some(Panel::Crew) => crew_ui::panel(self, ui, cx),
                 Some(Panel::Duties) => duties::board(self, ui, cx),
@@ -1924,6 +1931,7 @@ impl GameScreen {
             if self.world.phase() == Phase::Day && self.summary.is_none() {
                 day::planning(self, ui, cx);
             }
+            profile::mark("ui.panel");
             hands_ui::overlays(self, ui, cx, dt);
             stories_ui::card(self, ui, cx);
             signature_ui::overlays(self, ui, cx);
@@ -1937,6 +1945,7 @@ impl GameScreen {
             if self.pause.is_some() {
                 pause::draw(self, ui, cx);
             }
+            profile::mark("ui.overlays_cards");
         }
         // the mini-game loops (steam hiss, pour trickle) follow the game; silence otherwise
         let loops = self
@@ -1979,6 +1988,7 @@ impl GameScreen {
         }
         // after the walk home / the back step: the café comes up from their dusk
         walk_home::after_veil(self, ui, dt);
+        profile::mark("ui.toasts_reading");
         let ms = |a: std::time::Instant, b: std::time::Instant| (b - a).as_secs_f32() * 1000.0;
         let t_end = std::time::Instant::now();
         self.times = FrameTimes {

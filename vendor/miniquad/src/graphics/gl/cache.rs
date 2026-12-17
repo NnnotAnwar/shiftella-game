@@ -93,6 +93,7 @@ impl GlCache {
                 || self.textures[slot_index].texture != texture
             {
                 let target = if target == 0 { GL_TEXTURE_2D } else { target };
+                crate::stats::add(&crate::stats::TEXTURE_BINDS, 1); // [shiftella patch]
                 glBindTexture(target, texture);
                 self.textures[slot_index] = CachedTexture { target, texture };
             }
