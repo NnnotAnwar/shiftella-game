@@ -435,6 +435,9 @@ fn staff_tiles(w: &World) -> Vec<(i32, i32)> {
     }
     if v.iter().any(|t| w.grid.clear(t.0, t.1)) {
         v.retain(|t| w.grid.clear(t.0, t.1));
+    } else if v.iter().any(|t| nook_open(w, *t)) {
+        // the whole staff floor behind chairs: at least not behind one somebody sits on
+        v.retain(|t| nook_open(w, *t));
     }
     v
 }

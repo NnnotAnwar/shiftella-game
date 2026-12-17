@@ -145,6 +145,57 @@ fn a_party_of_four_takes_the_bar_stools_when_the_tables_are_full() {
     assert!(mine.iter().all(|t| stools.contains(t)), "{mine:?}");
 }
 
+/// Bar-stool rows (the "staff stands on the seat" leftover, 0.2.6–0.3.5; its causes have
+/// their own tests in `tests_chairs`): grandma's bar with the stools taken, the tables full,
+/// guests walking in and the crew serving the bar and working the counter behind it for two
+/// hours — nobody stands on a stool somebody sits on, nor walks through furniture
+/// (`chaos::people`, every tick).
+#[test]
+fn the_crew_never_stands_on_a_taken_bar_stool() {
+    let c = content();
+    for (n, d, seed) in [
+        (6, Difficulty::Cozy, 1u64),
+        (12, Difficulty::Classic, 2),
+        (20, Difficulty::Relaxed, 3),
+    ] {
+        let mut w = night(&c, n, d);
+        fill_tables(&mut w, &c);
+        // a wish party on all four stools, then a solo guest who wants the bar too
+        spawn(&mut w, &c, "students", 4, true, &[]);
+        spawn(&mut w, &c, "travelers", 1, false, &["black_coffee"]);
+        // walk-ins again: the bar keeps filling as stools free up
+        w.mods
+            .retain(|m| !(m.kind == ModKind::GuestRate && m.mul == 0.0));
+        let stools = stool_tiles(&w);
+        let mut bot = bot::PlayerBot::new(bot::BotConfig {
+            seed,
+            ..Default::default()
+        });
+        let mut sat_ticks = 0u32;
+        let mut bad = Vec::new();
+        for _ in 0..120 * TICKS_PER_MINUTE {
+            if w.phase() != Phase::Night {
+                break;
+            }
+            bot.finish_scenes(&mut w, &c);
+            bot.step(&mut w, &c);
+            w.tick(&c);
+            sat_ticks += w
+                .guests
+                .iter()
+                .filter(|g| g.pose == Pose::Sit && stools.contains(&g.tile()))
+                .count() as u32;
+            for v in super::chaos::people(&w, &c) {
+                if bad.len() < 10 {
+                    bad.push(format!("night {n} {}: {v}", w.clock_label()));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
+        assert!(sat_ticks > 2000, "night {n}: the stools were used ({sat_ticks} ticks)");
+    }
+}
+
 #[test]
 fn a_big_party_finds_a_free_cluster_even_when_the_best_seat_stands_alone() {
     let c = content();

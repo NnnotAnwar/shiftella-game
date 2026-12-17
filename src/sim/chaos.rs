@@ -6,7 +6,9 @@
 //! The screen-level harness (`screens::game::tests_chaos`) drives `GameScreen` with the same
 //! invariants. Heavy runs are `#[ignore]`d:
 //! `CHAOS_SEEDS=6 CHAOS_NIGHTS=30 cargo test --release --lib chaos_heavy -- --ignored --nocapture`
-//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_STEPS` sets the raw fuzz length).
+//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_KIND=0..3` picks one mode of `chaos_heavy_sim` —
+//! story Cozy, Carefree, Classic, sandbox —, `CHAOS_MAP=1` prints the floor with a run's first
+//! violation, `CHAOS_STEPS` sets the raw fuzz length).
 
 use super::grid::{footprint, is_rug_layer};
 use super::rng::Rng;
@@ -17,6 +19,54 @@ use crate::content::{BuildCategory, Content, Job};
 /// Agents stuck longer than this many ticks count as a violation (the sim's own safety resets
 /// guests at 600 and staff at 300 — both should never trigger).
 pub(crate) const STUCK_LIMIT: u32 = 300;
+
+/// `CHAOS_TRACE=<id>[,<id>…]`: every change of those guests' (or staff members') tile, pose,
+/// seat, goal or next steps, as the checks see it (`[trace]` lines on stderr).
+fn trace(w: &World) {
+    use std::cell::RefCell;
+    use std::sync::OnceLock;
+    static IDS: OnceLock<Vec<u32>> = OnceLock::new();
+    thread_local! {
+        static LAST: RefCell<std::collections::HashMap<u32, String>> =
+            RefCell::new(std::collections::HashMap::new());
+    }
+    let ids = IDS.get_or_init(|| {
+        std::env::var("CHAOS_TRACE")
+            .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+            .unwrap_or_default()
+    });
+    for &id in ids {
+        let line = if let Some(g) = w.guests.iter().find(|g| g.id == id) {
+            let party = w.parties.iter().find(|p| p.id == g.party).map(|p| p.state);
+            format!(
+                "guest {id} {:?} {:?} gone {} party {party:?} seat {:?} goal {:?} path {:?}",
+                g.tile(),
+                g.pose,
+                g.gone,
+                g.seat,
+                g.goal,
+                g.path.iter().take(3).collect::<Vec<_>>()
+            )
+        } else if let Some(s) = w.staff.iter().find(|s| s.id == id) {
+            format!(
+                "staff {id} {:?} {} task {:?} path {:?}",
+                s.tile(),
+                staff_doing(w, s),
+                s.task.as_ref().map(|t| t.id()),
+                s.path.iter().take(3).collect::<Vec<_>>()
+            )
+        } else {
+            continue;
+        };
+        LAST.with(|l| {
+            let mut l = l.borrow_mut();
+            if l.get(&id) != Some(&line) {
+                eprintln!("[trace] n{} t{} {line}", w.night, w.tick);
+                l.insert(id, line);
+            }
+        });
+    }
+}
 
 /// Hard invariants of a world. Returns the broken ones (empty = fine).
 pub(crate) fn check(w: &World, c: &Content) -> Vec<String> {
@@ -417,6 +467,7 @@ pub(crate) fn check(w: &World, c: &Content) -> Vec<String> {
         }
     }
     bad.extend(people(w, c));
+    trace(w);
     bad
 }
 
@@ -621,7 +672,8 @@ fn staff_doing(w: &World, s: &Staff) -> String {
             act.map(|a| a.stage)
         )
     } else {
-        format!("helper {:?}", s.status)
+        let life = s.life.as_ref().map(|l| (l.kind, l.spot));
+        format!("helper {:?}, life {life:?}", s.status)
     }
 }
 
@@ -1384,6 +1436,9 @@ pub(crate) fn sim_chaos(w: &mut World, c: &Content, seed: u64, nights: u32, rate
             guard += 1;
             {
                 let v = check(w, c);
+                if !v.is_empty() && rep.kinds.is_empty() && std::env::var("CHAOS_MAP").is_ok() {
+                    eprintln!("[map] night {night} tick {}:\n{}", w.tick_count(), map(w, c));
+                }
                 rep.violation(&format!("night {night} tick {}", w.tick_count()), v, &last);
                 let off: Vec<String> = Vec::new();
                 rep.off_floor += off.len() as u64;
@@ -1690,9 +1745,15 @@ fn chaos_heavy_sim() {
     let seeds = env_u32("CHAOS_SEEDS", 6);
     let nights = env_u32("CHAOS_NIGHTS", 30);
     let base = env_u32("CHAOS_SEED0", 100) as u64;
+    let only = std::env::var("CHAOS_KIND")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok());
     let mut all = Vec::new();
     for s in 0..seeds as u64 {
         for kind in 0..4 {
+            if only.is_some_and(|k| k != kind) {
+                continue;
+            }
             let seed = base + s * 7 + kind as u64;
             let mut w = world_for(&c, kind, seed);
             let rep = sim_chaos(&mut w, &c, seed, nights, 0.01);

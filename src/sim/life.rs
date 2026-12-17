@@ -413,7 +413,7 @@ fn radius(duties: &[Duty], kind: Pastime) -> i32 {
 }
 
 /// Picks and starts the next pastime (or just waits a little longer).
-fn start(w: &mut World, content: &Content, idx: usize) {
+pub(super) fn start(w: &mut World, content: &Content, idx: usize) {
     #[cfg(test)]
     if OFF.with(|c| c.get()) {
         rest(w, idx);
@@ -437,6 +437,7 @@ fn start(w: &mut World, content: &Content, idx: usize) {
         wt[i] = 0.0;
         let rad = radius(&duties, kind);
         if let Some((spot, look, with, piece)) = spot_for(w, content, idx, kind, post, rad, &mut r)
+            && way_in(w, w.staff[idx].tile(), spot)
         {
             let (lo, hi) = kind.length();
             let len = r.range_u32(lo, hi);
@@ -479,6 +480,22 @@ fn taken(w: &World, idx: usize) -> Vec<(i32, i32)> {
     }
     v.extend(w.guests.iter().filter(|g| !g.gone).map(|g| g.tile()));
     v
+}
+
+/// A pastime spot one walks to from `here` without climbing over a seated guest: never a
+/// seat, and not a nook whose way in is a chair somebody sits on or is headed to — unless
+/// the helper is in that very nook already (chaos find, seed 2015: a gap in the counter
+/// behind a bar stool, a spot for "wipe the counter" in it, and helper after helper walked
+/// over the guest on the stool to get there).
+fn way_in(w: &World, here: (i32, i32), t: (i32, i32)) -> bool {
+    if w.grid.is_seat(t.0, t.1) {
+        return false;
+    }
+    if super::staff::nook_open(w, t) {
+        return true;
+    }
+    let gates = w.grid.nook_gates(t);
+    !gates.is_empty() && gates == w.grid.nook_gates(here)
 }
 
 /// A free floor tile next to `t` (no object, nobody on it), nearest to `from`.
@@ -571,7 +588,9 @@ fn spot_for(
 ) -> Option<Spot> {
     let here = w.staff[idx].tile();
     let avoid = taken(w, idx);
-    let near = |t: (i32, i32)| grid::manhattan(t, post) <= rad && !avoid.contains(&t);
+    let near = |t: (i32, i32)| {
+        grid::manhattan(t, post) <= rad && !avoid.contains(&t) && way_in(w, here, t)
+    };
     let pick = |r: &mut Rng, v: Vec<((i32, i32), (i32, i32))>| -> Option<Spot> {
         let v: Vec<_> = v.into_iter().filter(|(t, _)| near(*t)).collect();
         r.pick(&v).map(|(t, l)| (*t, *l, None, None))
@@ -635,6 +654,7 @@ fn spot_for(
                 };
                 if let Some(t) = beside(w, target, here, &avoid)
                     && grid::manhattan(t, post) <= rad
+                    && way_in(w, here, t)
                 {
                     opts.push(((t, target), uid));
                 }
@@ -688,7 +708,7 @@ fn spot_for(
                 .collect();
             let o = *r.pick(&mates)?;
             let ot = w.staff[o].tile();
-            let t = beside(w, ot, here, &avoid)?;
+            let t = beside(w, ot, here, &avoid).filter(|t| way_in(w, here, *t))?;
             Some((t, ot, Some(w.staff[o].id), None))
         }
         Pastime::Window => {

@@ -5,6 +5,7 @@
 use super::guests;
 use super::*;
 use crate::content::Content;
+use crate::content::handson::Duty;
 
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/data");
 
@@ -663,4 +664,119 @@ fn a_night_build_never_walls_the_crew_in_behind_a_seated_guest() {
         place(&mut w, &c, "table_round", (27, 1)),
         Err(CommandError::BlocksPath)
     );
+}
+
+/// Cause 7 — the "staff stands on the seat" leftover in the bar-stool row (chaos seed 2015,
+/// story Carefree, night 18): a counter piece moved one row back left a pocket of staff floor
+/// in the counter at (17, 10), reached only over the bar stool in front of it. With a guest
+/// on that stool, idle helpers still picked "wipe the counter" in the pocket and walked over
+/// the guest to get there. Pastime spots (and the idle post) now skip a nook whose way in is
+/// a chair somebody sits on or is headed to.
+#[test]
+fn an_idle_helper_never_climbs_over_a_bar_guest_into_a_pocket_of_the_counter() {
+    let c = content();
+    let mut w = World::new_story(&c, Difficulty::Cozy);
+    w.sys.tutorial_off = true;
+    w.night = 6;
+    w.begin_day(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.econ.money = 1_000_000;
+    let ids: Vec<u32> = w.candidates().iter().map(|x| x.id).take(3).collect();
+    for id in ids {
+        w.apply(&c, Command::Hire { candidate: id }).expect("hired");
+    }
+    let uid = w
+        .furniture
+        .iter()
+        .find(|p| (p.x, p.y) == (17, 10))
+        .expect("a counter at (17, 10)")
+        .uid;
+    w.apply(
+        &c,
+        Command::MoveFurniture {
+            uid,
+            x: 17,
+            y: 11,
+            rot: 0,
+        },
+    )
+    .expect("the counter piece moves a row back");
+    assert!(w.grid.walkable(17, 10) && !w.grid.clear(17, 10));
+    assert!(w.grid.nook_gates((17, 10)).contains(&(17, 9)), "the stool is the way in");
+    w.start_night(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.skip_prep(&c);
+    w.mods.push(Modifier {
+        kind: ModKind::GuestRate,
+        mul: 0.0,
+        until: None,
+        event: None,
+    });
+    for _ in 0..30 * TICKS_PER_MINUTE {
+        w.tick(&c);
+    }
+    let helpers = w.staff.iter().filter(|s| !s.owner && s.on_duty()).count();
+    assert!(helpers >= 1, "a helper on the floor");
+    // every table taken, then a party of four on the bar stools
+    for _ in 0..8 {
+        guests::spawn_party(&mut w, &c, "students", 2, None, 1.0, 1.0, &[], None, true)
+            .expect("spawned");
+    }
+    guests::spawn_party(&mut w, &c, "students", 4, None, 1.0, 1.0, &[], None, true)
+        .expect("spawned");
+    let seated = |w: &World| -> Vec<(i32, i32)> {
+        w.guests
+            .iter()
+            .filter(|g| g.pose == Pose::Sit)
+            .map(|g| g.tile())
+            .collect()
+    };
+    for _ in 0..15 * TICKS_PER_MINUTE {
+        if seated(&w).contains(&(17, 9)) {
+            break;
+        }
+        w.tick(&c);
+    }
+    assert!(seated(&w).contains(&(17, 9)), "a guest on the stool");
+    // a helper at the bar with a free moment whose post is near the pocket (the post goes
+    // by the helper's place in the crew), over and over, just outside the counter
+    let first = w
+        .staff
+        .iter()
+        .position(|s| !s.owner && s.on_duty())
+        .expect("a helper on the floor");
+    let mut idx = first;
+    while grid::manhattan(staff::idle_tile(&w, &c, idx), (17, 10)) > 3 {
+        assert!(w.staff.len() < 24, "no post near the pocket");
+        let mut s = w.staff[first].clone();
+        s.id = w.alloc_id();
+        s.pos = grid::tile_center((3, 3));
+        w.staff.push(s);
+        idx = w.staff.len() - 1;
+    }
+    w.staff[idx].duties = vec![Duty::Bar];
+    let sat = seated(&w);
+    let (mut picks, mut pocket) = (0, 0);
+    let mut bad = Vec::new();
+    for k in 0..400 {
+        w.tick += 23;
+        let from = [(15, 8), (18, 8), (16, 7), (20, 9)][k % 4];
+        let s = &mut w.staff[idx];
+        s.pos = grid::tile_center(from);
+        s.path.clear();
+        s.task = None;
+        s.life = None;
+        super::life::start(&mut w, &c, idx);
+        let s = &w.staff[idx];
+        let Some(l) = &s.life else { continue };
+        picks += 1;
+        if l.spot == (17, 10) {
+            pocket += 1;
+        }
+        if let Some(t) = s.path.iter().find(|t| sat.contains(t)) {
+            bad.push(format!("{:?} from {from:?}: over the guest at {t:?}", l.kind));
+        }
+    }
+    assert!(picks > 100, "pastimes picked ({picks})");
+    assert!(bad.is_empty(), "{} of {picks} (pocket {pocket}): {bad:?}", bad.len());
 }
