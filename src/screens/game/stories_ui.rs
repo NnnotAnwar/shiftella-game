@@ -674,6 +674,39 @@ fn storm_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 
 // ───────────────────────── the talk ─────────────────────────
 
+/// The autoplayer listens a moment to each line, then goes on (like a story scene).
+fn autoplay_listen(g: &GameScreen, tp: &mut TalkPlay, lines: usize) {
+    if (g.hands.autoplay.is_some() || g.hands.skip_scenes) && tp.closing.is_none() {
+        let wait = if g.hands.skip_scenes { 0.3 } else { 2.5 };
+        if tp.t > wait * (tp.line + 1) as f32 {
+            tp.line += 1;
+            if tp.line > lines {
+                tp.closing = Some(tp.t);
+            }
+        }
+    }
+}
+
+/// The talk without a window (`GameScreen::play_headless`): the same listening and fade as
+/// [`talk_ui`], so a headless story run doesn't hold still at 03:00 on the storm night.
+pub fn talk_headless(g: &mut GameScreen, dt: f32) {
+    let Some(mut tp) = g.stories.talk.take() else {
+        return;
+    };
+    tp.t += dt;
+    let Some(lines) = g.world.storm_talk_def(&tp.id).map(|d| d.lines.len()) else {
+        return;
+    };
+    if !talk_still_on(g, &tp.speakers) {
+        return;
+    }
+    autoplay_listen(g, &mut tp, lines);
+    if tp.closing.is_some_and(|c| tp.t - c >= 0.5) {
+        return;
+    }
+    g.stories.talk = Some(tp);
+}
+
 /// Plays the 03:00 talk over the held café: `true` = the talk owns the UI this frame.
 pub fn talk_ui(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) -> bool {
     let Some(mut tp) = g.stories.talk.take() else {
@@ -689,16 +722,7 @@ pub fn talk_ui(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) -> bool {
     if !talk_still_on(g, &tp.speakers) {
         return false;
     }
-    // the autoplayer listens a moment, then goes on (like a story scene)
-    if (g.hands.autoplay.is_some() || g.hands.skip_scenes) && tp.closing.is_none() {
-        let wait = if g.hands.skip_scenes { 0.3 } else { 2.5 };
-        if tp.t > wait * (tp.line + 1) as f32 {
-            tp.line += 1;
-            if tp.line > def.lines.len() {
-                tp.closing = Some(tp.t);
-            }
-        }
-    }
+    autoplay_listen(g, &mut tp, def.lines.len());
     let fade_in = (tp.t / 0.6).clamp(0.0, 1.0);
     let fade_out = tp
         .closing
@@ -945,5 +969,36 @@ mod tests {
         }
         g.start_talk("snow", &speakers);
         assert!(g.stories.talk.is_none(), "no talk once the night is over");
+    }
+
+    /// QA 2026-12-17: a headless story run (`game_autoplay 30`) held still at 03:00 on the
+    /// storm night for good — the talk only advanced when drawn.
+    #[test]
+    fn a_headless_run_listens_through_the_storm_talk() {
+        let c = content();
+        let i = i18n();
+        let loc = Locale::new(&i, Lang::En);
+        let mut g = GameScreen::new_story(&c, "cozy", true);
+        g.fast_forward(&c, &loc, 29, Some(0), true);
+        let mut guard = 0;
+        while g.stories.talk.is_none() && g.world.phase() == Phase::Night && guard < 40_000 {
+            if g.cutscene_playing() {
+                g.finish_cutscene_now(&c, &loc);
+            }
+            g.advance(&c, TICK_SECONDS * 3.0, Some(&loc));
+            guard += 1;
+        }
+        assert!(g.stories.talk.is_some(), "the 03:00 talk opens");
+        let clock = g.world.minute();
+        g.play_headless(&c, &loc, 120.0, &|g| g.stories.talk.is_none());
+        assert!(
+            g.stories.talk.is_none(),
+            "the autoplayer listened it through"
+        );
+        g.play_headless(&c, &loc, 30.0, &|_| false);
+        assert!(
+            g.world.phase() != Phase::Night || g.world.minute() > clock,
+            "and the night goes on"
+        );
     }
 }

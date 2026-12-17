@@ -639,7 +639,12 @@ impl GameScreen {
         else {
             return;
         };
-        self.toast_key(ToastKind::Info, Icon::Info, "ui.hands.taken", &[("name", name)]);
+        self.toast_key(
+            ToastKind::Info,
+            Icon::Info,
+            "ui.hands.taken",
+            &[("name", name)],
+        );
     }
 
     fn queue(&mut self, content: &Content, act: PlayerAct, front: bool) -> bool {
@@ -2220,6 +2225,8 @@ impl GameScreen {
             if self.cutscene_playing() {
                 self.finish_cutscene_now(content, loc);
             }
+            // the storm night's 03:00 talk plays without a window too
+            super::stories_ui::talk_headless(self, dt);
             // the autoplayer never stops to read: a story card queued before it took over
             // (the night's opening hint in a windowed run) would hold the clock for good
             self.reading.clear();
