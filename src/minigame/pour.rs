@@ -24,6 +24,9 @@ use crate::ui::{Align, Ui, approach, ease_out};
 
 const C: Vec2 = Vec2::new(172.0, 124.0);
 const RIM: f32 = 110.0;
+/// The kettle body's centre (top view, radius 64): its lid and knob inside the stage,
+/// clear of the cup's rim (`C`, `RIM`) and of the water carafe (`CARAFE`).
+const KETTLE: Vec2 = Vec2::new(316.0, 12.0);
 const CONE: f32 = 96.0;
 const BED: f32 = 68.0;
 const RINGS: [f32; 3] = [24.0, 40.0, 56.0];
@@ -771,8 +774,10 @@ impl Pour {
         // gooseneck kettle spout coming from the top-right
         let p = o + self.point;
         let tip = p + vec2(10.0, -12.0);
-        // kettle body peeking in from the top edge (top view: lid + knob)
-        let kc = vec2(o.x + 300.0, o.y - 34.0);
+        // kettle body in the top-right corner (top view: lid + knob); far enough in that the
+        // lid and its knob show (QA 2026-12-17: it sat 34 px above the stage, so only a dark
+        // sliver of it was left under the card's header and it read as a clipped shape)
+        let kc = o + KETTLE;
         rd::soft_shadow(kc.x + 8.0, kc.y + 14.0, 74.0, 66.0, 0.45);
         fill_circle(
             kc,
@@ -1108,5 +1113,25 @@ impl Pour {
             &micro,
             Align::Center,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// QA 2026-12-17: the kettle sat 34 px above the stage, so only a dark sliver of it
+    /// showed under the card's header. Its lid knob is inside the stage now, and the body
+    /// clears the cup's rim and the water carafe.
+    #[test]
+    fn the_kettle_shows_its_lid_and_clears_the_cup_and_the_carafe() {
+        let r = 64.0;
+        let knob = KETTLE + vec2(0.0, 6.0);
+        assert!(knob.y - 12.0 >= 0.0 && knob.x + 12.0 <= super::super::STAGE_SIZE.x);
+        assert!(
+            KETTLE.distance(C) >= RIM + r,
+            "the kettle covers the cup's rim"
+        );
+        assert!(KETTLE.x + r <= CARAFE.x, "the kettle covers the carafe");
     }
 }
