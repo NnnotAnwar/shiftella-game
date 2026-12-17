@@ -370,6 +370,12 @@ walls (the wall hides them), the doorway (`draw_back_door`) over it; `floor_fx` 
 side (`draw_doorstep_above`, `draw_door_reflection_above`). Cutscenes: spots `door` (inside it),
 `entrance`, `street_door` (the sidewalk in front); exits end in the doorway, the platform's
 comings and goings (`staging::PLATFORM_END`) resolve to it (an old save: the platform's end).
+The "Café Nocturne" sign hangs on the front wall over the door (`draw_holo_sign_on_wall` /
+`draw_nonstop_sign_on_wall`, drawn after the cached statics); without a door in row 0 it stays
+on its post. The overview (`Scene::overview_camera`, layout from `Scene::sync_layout`) frames the
+road and sidewalk below the top HUD and only a thin edge of the bottom wall; build mode clamps
+to the hall above its panel; the restored photos and clock keep 2 tiles clear of the door
+(`scene_fx::back_wall_spots`).
 
 ## 9. Hands-on: Karolina behind the counter (design/handson.md §1, §3, §10)
 
