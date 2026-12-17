@@ -135,6 +135,41 @@ fn story_reaches_an_ending_and_asks_for_credits() {
     assert!(g.extra.ending_played);
 }
 
+/// QA 2026-12-17: a windowed autoplay (`SHIFTELLA_AUTOPLAY=1`) sat on the night-30 summary
+/// for good — the autoplayer closed every morning summary but the last one, so the ending
+/// never played.
+#[test]
+fn the_autoplayer_closes_the_last_summary_and_the_ending_plays() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 30, None, true);
+    g.start_night(&c);
+    g.hands.autoplay = Some(hands::Autoplay {
+        cooldown: 0.0,
+        keyboard: false,
+        skip_minigames: true,
+    });
+    g.play_headless(&c, &loc, 7200.0, &|_| false);
+    let mut exit = None;
+    let mut guard = 0;
+    while exit.is_none() && guard < 2_000 {
+        if g.cutscene_playing() {
+            g.finish_cutscene_now(&c, &loc);
+        }
+        g.autoplay_day(&c, 1.0, 0.0);
+        g.advance(&c, 0.1, Some(&loc));
+        exit = g.exit();
+        guard += 1;
+    }
+    assert!(g.world.ending().is_some(), "night 30 brings an ending");
+    assert!(
+        matches!(exit, Some(GameExit::Credits { .. })),
+        "the ending plays after the last summary: {exit:?}"
+    );
+}
+
 /// Sandbox «Challenge»: a second missed season goal closes the café; the morning summary
 /// carries the season lines, then the game asks for the Challenge's final page.
 #[test]

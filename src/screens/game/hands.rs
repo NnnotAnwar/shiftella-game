@@ -2175,7 +2175,7 @@ impl GameScreen {
             || self.world.phase() != Phase::Day
             || self.cutscene_playing()
             || self.world.playing_cutscene().is_some()
-            || self.world.ending().is_some()
+            || (self.world.ending().is_some() && self.summary.is_none())
         {
             self.hands.day_wait = 0.0;
             return;
@@ -2185,9 +2185,14 @@ impl GameScreen {
             return;
         }
         self.hands.day_wait = 0.0;
+        // the last morning's summary too (QA 2026-12-17: a windowed autoplay sat on the
+        // night-30 summary for good, so the ending never played)
         if self.summary.is_some() {
             super::journal_ui::keep_morning(self, content);
             self.summary = None;
+            return;
+        }
+        if self.world.ending().is_some() {
             return;
         }
         let seed = self.world.seed();
