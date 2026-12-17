@@ -1128,6 +1128,15 @@ impl SceneBuilder<'_> {
                     .unwrap_or(1);
                 self.game(g)
             }
+            // «Lida's café, restored» (SHIFTELLA_RESTORE=panel|work|done|vignette), night 24
+            "restore" => {
+                let n = night.unwrap_or(24);
+                let loc = Locale::new(&self.i18n, lang);
+                let variant = env("SHIFTELLA_RESTORE").unwrap_or_else(|| "panel".into());
+                let mut g = story_at(n, None, &self.i18n, lang);
+                game::restore_scene(&mut g, &content, &loc, &variant, n, minute);
+                self.game(g)
+            }
             "attic" | "backroom" | "requests" | "corner" | "before_after" => {
                 let n = night.unwrap_or(match name {
                     "attic" => 13,

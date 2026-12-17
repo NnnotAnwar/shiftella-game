@@ -1022,6 +1022,8 @@ impl World {
             }
             Command::BuyAtticPiece { id } => super::attic::buy(self, content, &id),
             Command::OpenBackRoom => super::backroom::open(self, content),
+            Command::Restore { id } => super::restore::start(self, content, &id),
+            Command::CancelRestore { id } => super::restore::cancel(self, content, &id),
         };
         if r.is_ok() && (furniture_cmd || crew_cmd) {
             super::build_content::after_furniture_change(self, content);

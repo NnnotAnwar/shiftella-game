@@ -96,6 +96,8 @@ pub struct BuildState {
     pub corners_ever: BTreeSet<String>,
     pub memory: Option<HallMemory>,
     pub before_after: Option<BeforeAfterPlan>,
+    /// «Lida's café, restored» (`sim::restore`).
+    pub restore: super::restore::RestoreState,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -104,6 +106,7 @@ pub struct BuildState {
 
 pub(crate) fn on_day_start(w: &mut World, content: &Content) {
     super::attic::on_day_start(w, content);
+    super::restore::on_day_start(w, content);
     super::build_wishes::refresh(w, content);
     super::corners::on_furniture_changed(w, content);
 }
@@ -116,6 +119,7 @@ pub(crate) fn on_night_start(w: &mut World, content: &Content) {
 
 pub(crate) fn on_minute(w: &mut World, content: &Content) {
     super::build_wishes::on_minute(w, content);
+    super::restore::on_minute(w, content);
     let at = content
         .build
         .corners

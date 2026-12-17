@@ -414,6 +414,8 @@ pub(crate) fn compute(w: &World, content: &Content) -> Coziness {
     let mut value: f32 = parts.iter().sum();
     // corners (pieces placed together: a reading nook, a window spot…)
     value += super::corners::coziness_bonus(w, content);
+    // «Lida's café, restored»: the finished projects
+    value += super::restore::coziness_bonus(w, content);
     if let Some(mood) = w.hall_mood(content) {
         for (m, add) in &def.mood_bonus {
             if *m == mood {

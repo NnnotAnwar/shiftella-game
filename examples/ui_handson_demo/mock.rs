@@ -2167,6 +2167,7 @@ pub fn journal_labels(l: Lang) -> JournalLabels {
                 "Пока не найдено",
             ],
         ),
+        ..Default::default()
     }
 }
 

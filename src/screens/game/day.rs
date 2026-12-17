@@ -20,6 +20,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                     | super::Panel::Journal
                     | super::Panel::Payroll
                     | super::Panel::Attic
+                    | super::Panel::Restore
             )
         )
     {
@@ -264,6 +265,34 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         y += 24.0;
     }
+    // grandma's attic (and the back room) and «Lida's café, restored»: one row of two compact
+    // buttons above the shortcuts, once either is there
+    let attic = g.world.attic(content);
+    let attic_label = (attic.open || g.world.back_room(content).available).then(|| {
+        let fresh = attic.offers.iter().filter(|o| !o.owned).count();
+        if fresh > 0 {
+            format!("{} · {fresh}", loc.tr("ui.attic.title"))
+        } else {
+            loc.tr_owned("ui.attic.title")
+        }
+    });
+    let restore = g.world.restorations(content);
+    let restore_label = restore
+        .cards
+        .iter()
+        .any(|c| !matches!(c.status, sim::RestoreStatus::Locked { .. }))
+        .then(|| {
+            if restore.available > 0 {
+                format!("{} · {}", loc.tr("ui.restore.button"), restore.available)
+            } else {
+                loc.tr_owned("ui.restore.button")
+            }
+        });
+    let shop_h = if attic_label.is_some() || restore_label.is_some() {
+        32.0
+    } else {
+        0.0
+    };
     // regulars expected (story knows the schedule)
     if story {
         let regs: Vec<String> = content
@@ -273,7 +302,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .map(|r| loc.tr_owned(&r.name_key()))
             .collect();
         // what still has to fit below: the header, the trains and crew lines, the buttons
-        let room = c.bottom() - 72.0 - 4.0 - y - 18.0 - 44.0;
+        let room = c.bottom() - 72.0 - 4.0 - y - 18.0 - 44.0 - shop_h;
         let rows_max = if room >= 26.0 + 30.0 {
             2
         } else if room >= 30.0 {
@@ -352,33 +381,32 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 || s.owner
         })
         .count();
-    // grandma's attic (and the back room): new things on Saturdays — a compact button at the
-    // right end of the crew line, so it never covers the text above the shortcuts
-    let attic = g.world.attic(content);
-    let attic_label = (attic.open || g.world.back_room(content).available).then(|| {
-        let fresh = attic.offers.iter().filter(|o| !o.owned).count();
-        if fresh > 0 {
-            format!("{} · {fresh}", loc.tr("ui.attic.title"))
-        } else {
-            loc.tr_owned("ui.attic.title")
-        }
-    });
-    let attic_b = attic_label
-        .as_deref()
-        .map(|l| Button::new(l).ghost().icon(Icon::Home));
-    let attic_w = attic_b
-        .as_ref()
-        .map_or(0.0, |b| (ui.button_width(b) + 4.0).min(c.w * 0.55));
     ui.fonts.draw_in(
         &loc.trf("ui.plan.crew_tonight", &[("n", &on.to_string())]),
-        Rect::new(c.x, y, c.w - attic_w - 6.0, 18.0),
+        Rect::new(c.x, y, c.w, 18.0),
         &t.small(),
         Align::Left,
     );
-    if let Some(b) = attic_b {
-        let ar = Rect::new(c.right() - attic_w, y - 5.0, attic_w, 26.0);
-        if ui.button("plan_attic", ar, &b).clicked {
-            super::attic_ui::toggle(g);
+    y += 24.0;
+    if shop_h > 0.0 {
+        // the attic on the left, the restorations on the right (a lone one keeps its half),
+        // right above the shortcuts
+        let row = Rect::new(c.x, c.bottom() - 72.0 - 6.0 - 26.0, c.w, 26.0);
+        let (left, right) = row.split_left(row.w / 2.0 - 3.0, 6.0);
+        if let Some(l) = attic_label.as_deref() {
+            let b = Button::new(l).ghost().icon(Icon::Home);
+            if ui.button("plan_attic", left, &b).clicked {
+                super::attic_ui::toggle(g);
+            }
+        }
+        if let Some(l) = restore_label.as_deref() {
+            let b = Button::new(l)
+                .ghost()
+                .icon(Icon::Sparkle)
+                .tooltip(loc.tr("ui.restore.title"));
+            if ui.button("plan_restore", right, &b).clicked {
+                super::restore_ui::toggle(g);
+            }
         }
     }
     let _ = y;
@@ -468,11 +496,12 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .chain(&sm.rituals)
         .map(|l| payoff_row_h(ui, &payoff_text(&loc, l)))
         .sum();
-    let pay_h = if gave == 0 { 0.0 } else { 24.0 + gave_h } + if sm.challenge.is_empty() {
-        0.0
-    } else {
-        24.0 + 18.0 * sm.challenge.len() as f32
-    };
+    let pay_h = if gave == 0 { 0.0 } else { 24.0 + gave_h }
+        + if sm.challenge.is_empty() {
+            0.0
+        } else {
+            24.0 + 18.0 * sm.challenge.len() as f32
+        };
     // the money block: supplies and rent always, the rest only when they happened
     let money_h = 22.0
         * [sm.other_income, sm.purchases, sm.other_expenses]

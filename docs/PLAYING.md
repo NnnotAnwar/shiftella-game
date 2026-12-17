@@ -645,6 +645,13 @@ Times are UTC; `+12.3s` is the time since the start of that run.
   for 14 000 Kč: the café grows by a small second hall behind the right wall, with two of
   her tables (4 seats) and floor to decorate. A Cozy player usually has the money by night
   16–20. It's optional.
+* **Lida's café, restored** (day card → *Restore*, appears from night 10). Six small
+  restoration projects, 3 000–14 000 Kč each: the 1979 station photos back on the wall, the
+  espresso machine's brass, the window frames, the jukebox cabinet, the parquet, the old
+  platform clock. One tap starts one (Undo the same day gives the money back); a ladder or a
+  dust sheet shows the work for a night or two, then the café looks different, a little
+  cosier, and the regular who remembers it says a word the first night after. The journal's
+  header shows how many are restored. Optional — a late-game place for the money.
 * **Before / after.** When the hall changed noticeably during the day (a new corner, the
   back room, clearly cosier), the next morning's polaroids include a *before / after* print:
   the same spot last night and tonight, side by side.
@@ -663,6 +670,9 @@ Package C scenes: `SHIFTELLA_SCENE=attic` (day 13, the attic panel), `backroom` 
 00:30, the reopened back room), `requests` (night 12, the app's Requests tab), `corner`
 (day 9, a reading nook just placed, build mode), `before_after` (morning after night 9 with
 the before / after polaroid picked); `SHIFTELLA_NIGHT` overrides the night.
+Restoration scenes: `SHIFTELLA_SCENE=restore` (day 24, the panel: two done, one started
+today; `SHIFTELLA_RESTORE=planner` = the same day, panel closed) with `SHIFTELLA_RESTORE=work` (every project in progress), `done` (all restored) or
+`vignette` (all restored, Mirek's line on screen) — night 24 at `SHIFTELLA_TIME` (01:30).
 Character card scenes: `SHIFTELLA_SCENE=crew_karolina|crew_helper|crew_classic|crew_day|crew_hire`
 (story night 8 at 00:30 unless `SHIFTELLA_NIGHT` / `SHIFTELLA_TIME` say otherwise;
 `crew_classic` plays the story on Classic, `crew_day` opens the card in the day phase).

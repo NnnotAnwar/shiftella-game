@@ -32,7 +32,7 @@ fn i18n() -> crate::i18n::I18n {
     load_i18n(&format!("{root}/assets/i18n")).expect("i18n")
 }
 
-const PANELS: [Panel; 9] = [
+const PANELS: [Panel; 10] = [
     Panel::Crew,
     Panel::Duties,
     Panel::App,
@@ -42,6 +42,7 @@ const PANELS: [Panel; 9] = [
     Panel::Journal,
     Panel::Payroll,
     Panel::Attic,
+    Panel::Restore,
 ];
 const LINKS: [AppLink; 8] = [
     AppLink::Rozpis,

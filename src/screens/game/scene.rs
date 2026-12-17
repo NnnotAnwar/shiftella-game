@@ -101,6 +101,8 @@ pub struct WorldScene {
     /// range over it: wet reflections, the lamp pools, the doorstep.
     sidewalk: Option<Rect>,
     door_x: Option<(f32, f32)>,
+    /// The back wall's spots for the restored station photos and platform clock (world px).
+    wall_spots: (Option<Vec2>, Option<Vec2>),
 }
 
 impl Default for WorldScene {
@@ -153,6 +155,7 @@ impl WorldScene {
             hidden_furniture: Vec::new(),
             sidewalk: None,
             door_x: None,
+            wall_spots: (None, None),
         }
     }
 
@@ -362,8 +365,24 @@ impl WorldScene {
                     }
                     let p = vec2(x as f32, y as f32);
                     draw_floor_wear(p, &wear);
-                    if t.kind == sim::TileKind::Floor {
+                    // (waxed: the scuffs are gone, the old path still shows)
+                    if t.kind == sim::TileKind::Floor && vis.restore.parquet != restore::Stage::Done
+                    {
                         draw_floor_marks(p);
+                    }
+                }
+            }
+            // «Lida's café, restored»: the parquet waxed (the whole hall)
+            if vis.restore.parquet == restore::Stage::Done {
+                for y in 0..g.height {
+                    for x in 0..g.width {
+                        if tile(x, y).is_some_and(|t| {
+                            t.kind == sim::TileKind::Floor
+                                && t.floor == sim::Floor::Wood
+                                && t.room == sim::Room::Hall
+                        }) {
+                            restore::draw_parquet_wax(vec2(x as f32, y as f32));
+                        }
                     }
                 }
             }
@@ -398,6 +417,7 @@ impl WorldScene {
             }
         });
         self.low_walls = low;
+        self.wall_spots = fx::back_wall_spots(g);
         if let Some(l) = &mut self.lighting {
             l.set_windows(self.glass.clone());
         }
@@ -628,6 +648,22 @@ impl WorldScene {
             weather.draw_window_rain(*g, t);
             draw_window_season(*g, &look, t);
         }
+        // «Lida's café, restored»: the back wall's photos and clock, the window frames
+        let art = vis.restore;
+        if art.any() {
+            for g in &self.glass {
+                restore::draw_window_restore(*g, art.windows);
+            }
+            if let Some(at) = self.wall_spots.0 {
+                restore::draw_station_photos(at, art.photos);
+            }
+            if let Some(at) = self.wall_spots.1 {
+                let now = world.clock();
+                let sweep = (world.tick_count() % sim::TICKS_PER_MINUTE) as f32
+                    / sim::TICKS_PER_MINUTE as f32;
+                restore::draw_platform_clock(at, art.clock, now.hour(), now.minute(), sweep);
+            }
+        }
         // (the window goes dark once Šindelář has the lamp in his arms)
         let lamp_window = window_lamp
             .filter(|_| !cs.is_some_and(|c| c.scene.window_lamp_gone))
@@ -843,6 +879,9 @@ impl WorldScene {
         }
         for (pos, m, k) in &self.low_walls {
             q.push_wall(*pos, *m, *k);
+        }
+        if art.any() {
+            self.push_restore_props(&mut q, world, &pieces, art, t);
         }
         for ((v, look), pose) in people.iter().zip(&looks).zip(&poses) {
             if Some(v.agent) == selected {
@@ -1151,6 +1190,17 @@ impl WorldScene {
                 }
             }
         }
+        if art.windows == restore::Stage::Done && !blackout {
+            // the mended windows: a warmer light on the sills and the tables below them
+            for g in &self.glass {
+                lighting.add_light(Light::new(
+                    vec2(g.center().x, g.bottom() + 24.0),
+                    1.3 * TILE,
+                    pal::AMBER,
+                    0.22 * level,
+                ));
+            }
+        }
         lighting.train_sweep(train_p, self.street);
         for (i, (sprite, origin, size, st)) in pieces.iter().enumerate() {
             let k = lamp_k(sprite, *origin);
@@ -1331,6 +1381,68 @@ impl WorldScene {
     }
 
     /// What is under the world point `p` (people first, then furniture, then the tile).
+    /// «Lida's café, restored» in the y-sorted queue: the craftsman's ladders, the floor
+    /// sander, the dust sheet; the restored brass and jukebox over their pieces.
+    fn push_restore_props(
+        &self,
+        q: &mut RenderQueue,
+        world: &World,
+        pieces: &[(String, Vec2, (u8, u8), FurnitureState)],
+        art: restore::RestoreArt,
+        t: f32,
+    ) {
+        use restore::Stage;
+        // a ladder below a wall spot being worked on (feet on the first floor row)
+        let ladder = |q: &mut RenderQueue, at: Option<Vec2>, stage: Stage, dx: f32| {
+            if stage == Stage::Work
+                && let Some(at) = at
+            {
+                let feet = vec2(at.x + dx, 1.62 * TILE);
+                q.push_custom(feet.y, move || restore::draw_ladder(feet));
+            }
+        };
+        ladder(q, self.wall_spots.0, art.photos, 26.0);
+        ladder(q, self.wall_spots.1, art.clock, 22.0);
+        if art.windows == Stage::Work
+            && let Some(g) = self.glass.get(self.glass.len() / 2)
+        {
+            let feet = vec2(g.center().x + 10.0, 1.62 * TILE);
+            q.push_custom(feet.y, move || restore::draw_ladder(feet));
+        }
+        if art.parquet == Stage::Work
+            && let Some((x, y)) = fx::free_hall_tile(world.grid())
+        {
+            let feet = vec2((x as f32 + 0.6) * TILE, (y as f32 + 0.75) * TILE);
+            let tiles = [(x - 2, y), (x + 1, y + 1), (x - 1, y - 2), (x + 3, y - 1)];
+            q.push_custom(-90_000.0, move || {
+                for (i, (tx, ty)) in tiles.iter().enumerate() {
+                    restore::draw_sanded_patch(vec2(*tx as f32, *ty as f32), i as u32 * 13 + 5);
+                }
+            });
+            q.push_custom(feet.y, move || restore::draw_floor_sander(feet, t));
+        }
+        for (sprite, origin, size, st) in pieces {
+            let (o, w, d) = (*origin, size.0 as f32 * TILE, size.1 as f32 * TILE);
+            let key = furniture_sort_key(sprite, o, *size) + 0.01;
+            match (sprite.as_str(), art.brass, art.jukebox) {
+                ("coffee_machine", Stage::Done, _) => {
+                    q.push_custom(key, move || restore::draw_brass(o, w, d, t))
+                }
+                ("coffee_machine", Stage::Work, _) => {
+                    q.push_custom(key, move || restore::draw_polish_kit(o, w, d))
+                }
+                ("jukebox", _, Stage::Done) => {
+                    let on = st.active;
+                    q.push_custom(key, move || restore::draw_jukebox_restored(o, w, d, t, on))
+                }
+                ("jukebox", _, Stage::Work) => {
+                    q.push_custom(key, move || restore::draw_dust_sheet(o, w, d, 78.0))
+                }
+                _ => {}
+            }
+        }
+    }
+
     pub fn pick(&self, world: &World, content: &Content, p: Vec2, t: f32) -> Option<Pick> {
         let mut best: Option<(f32, AgentRef)> = None;
         for v in &self.people {

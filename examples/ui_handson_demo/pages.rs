@@ -828,6 +828,7 @@ fn journal_page(ui: &mut Ui, d: &mut Demo) {
         &JournalView {
             entries,
             notes: Vec::new(),
+            ..Default::default()
         },
         &mock::journal_labels(l),
         &mut d.journal_st,

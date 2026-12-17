@@ -44,6 +44,7 @@ mod orders;
 mod pacing;
 mod player;
 pub mod purchases;
+pub mod restore;
 mod rituals;
 pub mod rng;
 mod rozpis;
@@ -120,6 +121,8 @@ mod tests_purchases;
 #[cfg(test)]
 mod tests_qa;
 #[cfg(test)]
+mod tests_restore;
+#[cfg(test)]
 mod tests_rituals;
 #[cfg(test)]
 mod tests_sandbox;
@@ -169,6 +172,7 @@ pub use music::RECORD_PLAYERS;
 pub use names::{Extra, Garment, Persona, StrangerLook, stranger_look};
 pub use orders::PLAIN_CREDIT;
 pub use player::{MOP_AMOUNT, NOT_IN_YET, WASH_PER_SECOND};
+pub use restore::{RestoreCard, RestoreStatus, RestoreView, RestoreVisual};
 pub use rituals::{Habits, MoodView, RitualHold, RitualStep, ritual_gesture, ritual_key};
 pub use signature::{NightPhoto, SIGNATURE_RECIPE, SignatureDrink};
 pub use staff::FIRST_HIRE_NIGHT;

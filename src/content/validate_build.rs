@@ -72,6 +72,7 @@ pub(super) fn validate(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<S
         out,
     );
     duplicates("attic", b.attic.pieces.iter().map(|w| w.id.as_str()), out);
+    validate_restore(c, ix, out);
     if !ix.flags.contains(ATTIC_FLAG) {
         out.push(format!(
             "story.ron: flag `{ATTIC_FLAG}` (attic pieces) is not declared"
@@ -226,6 +227,46 @@ pub(super) fn validate(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<S
     }
 }
 
+/// «Lida's café, restored» (`restore.ron`).
+fn validate_restore(c: &Content, ix: &Index<'_>, out: &mut Vec<String>) {
+    let r = &c.build.restore;
+    duplicates("restore", r.projects.iter().map(|p| p.id.as_str()), out);
+    if r.projects.is_empty() {
+        return;
+    }
+    if r.max_bonus <= 0.0 {
+        out.push("restore.ron: max_bonus must be > 0".into());
+    }
+    if r.fallback_at.minutes_since_open() < 0 {
+        out.push("restore.ron: fallback_at must be within the night".into());
+    }
+    let mut looks = Vec::new();
+    for p in &r.projects {
+        let ctx = format!("restore.ron `{}`", p.id);
+        if p.price == 0 {
+            out.push(format!("{ctx}: price must be > 0"));
+        }
+        if !(1..=2).contains(&p.days) {
+            out.push(format!("{ctx}: days {} out of 1–2", p.days));
+        }
+        if !(0.0..=4.0).contains(&p.coziness) {
+            out.push(format!("{ctx}: coziness {} out of 0–4", p.coziness));
+        }
+        if !ix.regulars.contains_key(p.who.as_str()) {
+            out.push(format!("{ctx}: unknown regular `{}`", p.who));
+        }
+        if let Some(n) = &p.needs
+            && c.furniture_def(n).is_none()
+        {
+            out.push(format!("{ctx}: unknown furniture `{n}`"));
+        }
+        if looks.contains(&p.look) {
+            out.push(format!("{ctx}: look {:?} used twice", p.look));
+        }
+        looks.push(p.look);
+    }
+}
+
 pub(super) fn required_keys(c: &Content) -> Vec<String> {
     let b = &c.build;
     let mut keys = Vec::new();
@@ -237,6 +278,9 @@ pub(super) fn required_keys(c: &Content) -> Vec<String> {
     }
     for p in &b.attic.pieces {
         keys.push(p.story_key());
+    }
+    for p in &b.restore.projects {
+        keys.extend([p.name_key(), p.desc_key(), p.line_key(), p.own_key()]);
     }
     keys.extend(
         crate::content::build::UI_KEYS

@@ -247,11 +247,15 @@ pub struct NoteSlip {
     pub text: String,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct JournalView {
     pub entries: Vec<JournalEntry>,
     /// Lída's notes (story mode): an extra last page. Empty = no notes page.
     pub notes: Vec<NoteSlip>,
+    /// «Lida's café, restored»: one line per restored project (the header chip's tooltip)
+    /// and how many projects there are. `restored_of == 0` = no chip.
+    pub restored: Vec<String>,
+    pub restored_of: usize,
 }
 
 impl JournalView {
@@ -283,6 +287,8 @@ pub struct JournalLabels {
     pub notes: String,
     /// The line under an unfound note's riddle ("Not found yet").
     pub not_found: String,
+    /// The restored chip's tooltip title ("Lida's café, restored").
+    pub restored: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -379,13 +385,16 @@ pub fn journal(
     }
     let pages = v.pages();
     st.page = st.page.min(pages - 1);
+    // header chips, right to left from the close button
+    let mut chip_x = close.x - 8.0;
     // header chip: the notes found so far; a click opens the notes page
     if let Some(np) = v.notes_page() {
         let found = v.notes.iter().filter(|n| n.found).count();
         let label = format!("{found}/{}", v.notes.len());
         let cs = TextStyle::new(12.0, Weight::SemiBold, cream);
         let cw = ui.fonts.measure(&label, &cs) + 30.0;
-        let chip = Rect::new(close.x - 8.0 - cw, head.y + 3.0, cw, 24.0);
+        let chip = Rect::new(chip_x - cw, head.y + 3.0, cw, 24.0);
+        chip_x = chip.x - 6.0;
         let resp = ui.interact(id.with("notes_chip"), chip);
         let on = st.page == np;
         fill_rrect(
@@ -417,6 +426,37 @@ pub fn journal(
             st.page = np;
             st.open = None;
         }
+    }
+    // header chip: «Lida's café, restored» n/m (once something is restored); the tooltip
+    // lists what and for which night
+    if v.restored_of > 0 && !v.restored.is_empty() {
+        let label = format!("{}/{}", v.restored.len(), v.restored_of);
+        let cs = TextStyle::new(12.0, Weight::SemiBold, cream);
+        let cw = ui.fonts.measure(&label, &cs) + 30.0;
+        let chip = Rect::new(chip_x - cw, head.y + 3.0, cw, 24.0);
+        let resp = ui.interact(id.with("restored_chip"), chip);
+        fill_rrect(
+            chip,
+            12.0,
+            Color::new(1.0, 0.95, 0.85, 0.10 + 0.08 * resp.hover_t),
+        );
+        draw_icon(
+            Icon::Sparkle,
+            vec2(chip.x + 13.0, chip.center_y()),
+            12.0,
+            cream,
+        );
+        ui.fonts.draw_in(
+            &label,
+            Rect::new(chip.x + 22.0, chip.y, chip.w - 26.0, chip.h),
+            &cs,
+            Align::Center,
+        );
+        let tip = std::iter::once(l.restored.clone())
+            .chain(v.restored.iter().cloned())
+            .collect::<Vec<_>>()
+            .join("\n");
+        ui.tooltip(&resp, &tip);
     }
 
     // page turn: slide + fade

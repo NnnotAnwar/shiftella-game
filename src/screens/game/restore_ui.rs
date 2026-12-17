@@ -1,0 +1,433 @@
+//! «Lida's café, restored» (`sim::restore`): a compact panel opened from the day card —
+//! six restoration projects as small cards (what it is, a line about grandma Lida, how long,
+//! what it gives), one tap to start, the same day's Undo, no confirm popups. Also the game
+//! screen's reactions to the projects' events (toasts, the one-time line).
+
+use std::rc::Rc;
+
+use macroquad::prelude::*;
+
+use super::world_view::sim;
+use super::{Ctx, GameScreen, Panel};
+use crate::content::Content;
+use crate::content::build::RestoreLook;
+use crate::i18n::{format_decimal, format_money};
+use crate::settings::Locale;
+use crate::ui::draw::{fill_rrect, with_a};
+use crate::ui::{Align, Button, Glass, Icon, RectExt, ToastKind, Ui, draw_icon};
+use sim::{AgentRef, RestoreCard, RestoreStatus, SimEvent};
+
+/// The panel width (the café stays visible around it).
+const W: f32 = 640.0;
+/// A project card's height (at the normal text size).
+const CARD_H: f32 = 104.0;
+
+/// The icon of a project.
+pub fn look_icon(look: RestoreLook) -> Icon {
+    match look {
+        RestoreLook::Photos => Icon::Camera,
+        RestoreLook::Brass => Icon::Coffee,
+        RestoreLook::Windows => Icon::Home,
+        RestoreLook::Jukebox => Icon::Vinyl,
+        RestoreLook::Parquet => Icon::Sparkle,
+        RestoreLook::Clock => Icon::Clock,
+    }
+}
+
+fn card_h() -> f32 {
+    // a larger text size: taller cards (the title and two lines of the story)
+    CARD_H + 22.0 * ((crate::ui::text::text_scale() - 1.0) / 0.3).max(0.0)
+}
+
+pub fn panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    let loc = cx.loc;
+    let content = cx.content;
+    let s = ui.screen();
+    let w = (s.w - 24.0).min(W);
+    let view = g.world.restorations(content);
+    let rows = view.cards.len().div_ceil(2).max(1) as f32;
+    let ch = card_h();
+    let h = 44.0 + 10.0 + rows * (ch + 8.0) + 4.0;
+    let pr = Rect::new((s.w - w) / 2.0, 88.0, w, h.min(s.h - 160.0));
+    g.anchors.push(("panel", pr));
+    ui.region(pr);
+    ui.glass(pr, &Glass::panel());
+    let sub = loc.trf(
+        "ui.restore.sub",
+        &[
+            ("done", &view.done.to_string()),
+            ("total", &view.total.to_string()),
+        ],
+    );
+    let (body, close) = ui.panel_header(pr, loc.tr("ui.restore.title"), None, Some(&sub));
+    if close {
+        g.panel = None;
+        return;
+    }
+    let day = g.world.phase() == sim::Phase::Day;
+    let c = body.inset_xy(12.0, 10.0);
+    let gap = 8.0;
+    let cw = (c.w - gap) / 2.0;
+    for (i, card) in view.cards.iter().enumerate() {
+        let (col, row) = ((i % 2) as f32, (i / 2) as f32);
+        let r = Rect::new(c.x + col * (cw + gap), c.y + row * (ch + gap), cw, ch);
+        if r.bottom() > pr.bottom() + 1.0 {
+            break;
+        }
+        project_card(g, ui, cx, r, card, day);
+    }
+}
+
+fn project_card(
+    g: &mut GameScreen,
+    ui: &mut Ui,
+    cx: &mut Ctx,
+    r: Rect,
+    p: &RestoreCard,
+    day: bool,
+) {
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let content = cx.content;
+    let Some(def) = content.build.restore_project(&p.id) else {
+        return;
+    };
+    let done = matches!(p.status, RestoreStatus::Done { .. });
+    let locked = matches!(
+        p.status,
+        RestoreStatus::Locked { .. } | RestoreStatus::Needs { .. }
+    );
+    ui.glass(r, &Glass::card());
+    let resp = ui.interact(ui.id(("restore_card", p.id.as_str())), r);
+    if done {
+        fill_rrect(r, 10.0, with_a(t.amber, 0.07));
+    } else if resp.hovered && !locked {
+        fill_rrect(r, 10.0, Color::new(1.0, 1.0, 1.0, 0.04));
+    }
+    // the icon in a warm round tile, the name beside it
+    let ic = vec2(r.x + 20.0, r.y + 19.0);
+    draw_circle(
+        ic.x,
+        ic.y,
+        12.0,
+        with_a(if done { t.amber } else { t.violet }, 0.18),
+    );
+    let icol = if done {
+        t.amber
+    } else if locked {
+        t.text_disabled
+    } else {
+        t.violet_400
+    };
+    draw_icon(look_icon(p.look), ic, 13.0, icol);
+    let name = loc.tr_owned(&def.name_key());
+    let title_r = Rect::new(r.x + 38.0, r.y + 9.0, r.w - 46.0, 20.0);
+    let name_style = ui.fonts.fit_width(
+        &name,
+        title_r.w,
+        &t.small_medium()
+            .color(if locked { t.text_dim } else { t.text }),
+    );
+    ui.fonts.draw_in(&name, title_r, &name_style, Align::Left);
+    // its line about grandma Lida (two lines; a larger text size gives way first)
+    let desc = loc.tr_owned(&def.desc_key());
+    let dr = Rect::new(r.x + 12.0, r.y + 32.0, r.w - 24.0, r.h - 32.0 - 38.0);
+    let ds = ui
+        .fonts
+        .fit_lines(&desc, dr, &t.micro().color(t.text_dim), 2);
+    ui.fonts.draw_wrapped(&desc, dr, &ds, Align::Left, Some(2));
+    ui.tooltip(&resp, &desc);
+    // the bottom row: how long and what it gives · the state or the one tap
+    let row = Rect::new(r.x + 12.0, r.bottom() - 32.0, r.w - 24.0, 24.0);
+    let takes = loc.tr(if p.days >= 2 {
+        "ui.restore.takes_2"
+    } else {
+        "ui.restore.takes_1"
+    });
+    let cozy = loc.trf(
+        "ui.restore.cozy",
+        &[("n", &format_decimal(loc.lang, p.coziness, 1))],
+    );
+    let facts = format!("{takes} · {cozy}");
+    let state_text = |ui: &mut Ui, text: &str, icon: Icon, color: Color| {
+        let st = t.micro().color(color);
+        let tw = ui.fonts.measure(text, &st).min(row.w - 18.0);
+        let x = row.right() - tw;
+        draw_icon(icon, vec2(x - 9.0, row.center_y()), 11.0, color);
+        ui.fonts.draw_fit(
+            text,
+            Rect::new(x, row.y, tw + 1.0, row.h),
+            &st,
+            Align::Left,
+            0.8,
+        );
+        tw + 16.0
+    };
+    let used = match &p.status {
+        RestoreStatus::Done { night } => state_text(
+            ui,
+            &loc.trf("ui.restore.done", &[("night", &night.to_string())]),
+            Icon::Check,
+            t.emerald_400,
+        ),
+        RestoreStatus::Locked { night } => state_text(
+            ui,
+            &loc.trf("ui.restore.locked", &[("night", &night.to_string())]),
+            Icon::Lock,
+            t.text_disabled,
+        ),
+        RestoreStatus::Needs { def } => {
+            let item = loc.tr_owned(&format!("furniture.{def}.name"));
+            state_text(
+                ui,
+                &loc.trf("ui.restore.needs", &[("item", &item)]),
+                Icon::Warning,
+                t.amber,
+            )
+        }
+        RestoreStatus::InProgress { ready, undo } => {
+            let mut used = 0.0;
+            let mut right = row.right();
+            if *undo {
+                let b = Button::new(loc.tr("ui.restore.undo"))
+                    .ghost()
+                    .icon(Icon::Undo);
+                let bw = ui.button_width(&b).min(row.w * 0.4);
+                let br = Rect::new(right - bw, row.y, bw, row.h);
+                if ui.button(("restore_undo", p.id.as_str()), br, &b).clicked {
+                    cancel(g, cx, &p.id);
+                }
+                used += bw + 6.0;
+                right -= bw + 6.0;
+            }
+            let txt = loc.trf("ui.restore.in_progress", &[("night", &ready.to_string())]);
+            let st = t.micro().color(t.amber);
+            let tw = ui
+                .fonts
+                .measure(&txt, &st)
+                .min(right - row.x - 16.0)
+                .max(20.0);
+            draw_icon(
+                Icon::Build,
+                vec2(right - tw - 9.0, row.center_y()),
+                11.0,
+                t.amber,
+            );
+            ui.fonts.draw_fit(
+                &txt,
+                Rect::new(right - tw, row.y, tw + 1.0, row.h),
+                &st,
+                Align::Left,
+                0.75,
+            );
+            used + tw + 16.0
+        }
+        RestoreStatus::Available => {
+            // the price on the one-tap button («Restore» in its tooltip): the facts beside it
+            // stay readable in every language
+            let price = format_money(loc.lang, p.price as i64);
+            let afford = g.world.money() >= p.price as i64;
+            let b = Button::new(&price)
+                .primary()
+                .icon(Icon::Sparkle)
+                .disabled(!day || !afford);
+            let bw = ui.button_width(&b).min(row.w * 0.5);
+            let br = Rect::new(row.right() - bw, row.y, bw, row.h);
+            let bresp = ui.button(("restore_start", p.id.as_str()), br, &b);
+            ui.tooltip(
+                &bresp,
+                loc.tr(if day {
+                    "ui.restore.start"
+                } else {
+                    "ui.restore.day_only"
+                }),
+            );
+            if bresp.clicked {
+                start(g, cx, &p.id);
+            }
+            bw + 8.0
+        }
+    };
+    // the facts on the left, as much as the right side leaves
+    let fr = Rect::new(row.x, row.y, (row.w - used).max(0.0), row.h);
+    if fr.w > 40.0 {
+        ui.fonts.draw_fit(
+            &facts,
+            fr,
+            &t.micro().color(if done { t.amber } else { t.indigo_300 }),
+            Align::Left,
+            0.8,
+        );
+    }
+}
+
+/// One tap: the craftsman is booked (and the toast says so).
+fn start(g: &mut GameScreen, cx: &mut Ctx, id: &str) {
+    let loc = cx.loc;
+    match g.command(cx.content, sim::Command::Restore { id: id.to_string() }) {
+        Ok(()) => {
+            cx.audio.play_sfx_vol(crate::audio::Sfx::Footsteps, 0.8);
+            let name = loc.tr_owned(&format!("restore.{id}.name"));
+            g.toast(
+                ToastKind::Success,
+                Icon::Build,
+                loc.trf("ui.restore.started", &[("name", &name)]),
+                None,
+            );
+        }
+        Err(e) => super::panels::command_error(g, &loc, &e),
+    }
+}
+
+/// The same day's undo: the money comes back.
+fn cancel(g: &mut GameScreen, cx: &mut Ctx, id: &str) {
+    let loc = cx.loc;
+    let refund = g
+        .world
+        .build_state()
+        .restore
+        .projects
+        .get(id)
+        .map_or(0, |p| p.paid);
+    match g.command(
+        cx.content,
+        sim::Command::CancelRestore { id: id.to_string() },
+    ) {
+        Ok(()) => g.toast(
+            ToastKind::Info,
+            Icon::Undo,
+            loc.trf(
+                "ui.restore.cancelled",
+                &[("money", &format_money(loc.lang, refund))],
+            ),
+            None,
+        ),
+        Err(e) => super::panels::command_error(g, &loc, &e),
+    }
+}
+
+/// Opens / closes the panel (the day card's button).
+pub fn toggle(g: &mut GameScreen) {
+    g.panel = if g.panel == Some(Panel::Restore) {
+        None
+    } else {
+        Some(Panel::Restore)
+    };
+}
+
+impl GameScreen {
+    /// Toasts and the one-time line for the restorations' events (from `handle_event`).
+    pub(super) fn restore_event(
+        &mut self,
+        content: &Rc<Content>,
+        e: &SimEvent,
+        loc: Option<&Locale>,
+    ) {
+        let Some(loc) = loc else { return };
+        match e {
+            SimEvent::RestoreFinished { id } => {
+                let Some(def) = content.build.restore_project(id) else {
+                    return;
+                };
+                let name = loc.tr_owned(&def.name_key());
+                let title = loc.trf("ui.restore.finished", &[("name", &name)]);
+                let cozy = loc.trf(
+                    "ui.restore.cozy",
+                    &[("n", &format_decimal(loc.lang, def.coziness, 1))],
+                );
+                self.push_ticker(look_icon(def.look), title.clone());
+                self.toast(ToastKind::Success, look_icon(def.look), title, Some(cozy));
+            }
+            SimEvent::RestoreVignette { id, speaker, agent } => {
+                let Some(def) = content.build.restore_project(id) else {
+                    return;
+                };
+                let own = speaker == "player";
+                let text = loc.tr_owned(&if own { def.own_key() } else { def.line_key() });
+                let who = if own {
+                    loc.tr_owned("cast.player.name")
+                } else {
+                    loc.tr_owned(&format!("regular.{speaker}.name"))
+                };
+                self.push_ticker(look_icon(def.look), format!("{who}: {text}"));
+                // a short card to read (the night holds for it, like a story line)
+                self.read_card(look_icon(def.look), who, text.clone());
+                if let Some(a @ (AgentRef::Guest(_) | AgentRef::Staff(_))) = agent
+                    && self.bubble.as_ref().is_none_or(|b| !b.pinned)
+                {
+                    self.bubble = Some(super::Bubble {
+                        agent: *a,
+                        text,
+                        talk: None,
+                        pinned: false,
+                        until: self.time + 6.0,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `SHIFTELLA_SCENE=restore` (verification shots), `SHIFTELLA_RESTORE=`: `panel` (default;
+/// the day of `night`, two projects done, one started today, the panel open), `planner` (the
+/// same day, the panel closed), `work` (every project in progress, the night at `minute`),
+/// `done` (all restored, the night at `minute`), `vignette` (all restored, the photos' line
+/// on screen).
+pub fn scene_setup(
+    g: &mut GameScreen,
+    content: &Rc<Content>,
+    loc: &Locale,
+    variant: &str,
+    night: u32,
+    minute: Option<i32>,
+) {
+    let ids: Vec<String> = content
+        .build
+        .restore
+        .projects
+        .iter()
+        .map(|p| p.id.clone())
+        .collect();
+    g.summary = None;
+    match variant {
+        "work" | "done" | "vignette" => {
+            for id in &ids {
+                g.world
+                    .debug_restore(content, id, variant != "work", variant != "vignette");
+            }
+            g.fast_forward(content, loc, night, Some(minute.unwrap_or(210)), true);
+            let _ = g.world.drain_events();
+            if variant == "vignette" {
+                g.automation = false;
+                g.handle_event(
+                    content,
+                    SimEvent::RestoreVignette {
+                        id: "photos".into(),
+                        speaker: "mirek".into(),
+                        agent: None,
+                    },
+                    Some(loc),
+                );
+                g.automation = true;
+            }
+        }
+        _ => {
+            g.world.debug_set_money(42_000);
+            for id in ["photos", "brass"] {
+                g.world.debug_restore(content, id, true, true);
+            }
+            let _ = g.command(
+                content,
+                sim::Command::Restore {
+                    id: "windows".into(),
+                },
+            );
+            let _ = g.world.drain_events();
+            // `planner`: the day card with its Restore button, the panel closed
+            if variant != "planner" {
+                g.panel = Some(Panel::Restore);
+            }
+        }
+    }
+}

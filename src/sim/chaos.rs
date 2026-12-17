@@ -788,6 +788,13 @@ pub(crate) fn random_command(w: &World, c: &Content, r: &mut Rng) -> Command {
     let checks: Vec<String> = c.app.checklists.iter().map(|x| x.id.clone()).collect();
     let anns: Vec<String> = c.app.announcements.iter().map(|x| x.id.clone()).collect();
     let attic: Vec<String> = c.build.attic.pieces.iter().map(|x| x.id.clone()).collect();
+    let restore: Vec<String> = c
+        .build
+        .restore
+        .projects
+        .iter()
+        .map(|x| x.id.clone())
+        .collect();
     let moments: Vec<String> = w
         .active_moments()
         .iter()
@@ -1108,7 +1115,15 @@ pub(crate) fn random_command(w: &World, c: &Content, r: &mut Rng) -> Command {
         65 => Command::BuyAtticPiece {
             id: pick_str(r, &attic),
         },
-        66 => Command::OpenBackRoom,
+        66 => match r.index(4) {
+            0 => Command::OpenBackRoom,
+            1 => Command::CancelRestore {
+                id: pick_str(r, &restore),
+            },
+            _ => Command::Restore {
+                id: pick_str(r, &restore),
+            },
+        },
         67 => Command::UseEquipment {
             uid: some_id(r, &uids),
             action: *r.pick(&super::equipment::EquipAction::ALL).unwrap(),

@@ -723,7 +723,23 @@ morning's candidates (replacing the weakest if the list is full). `Highlight.bef
 `BotConfig.build` (default true): an attentive bot builds for the regulars, opens the back room
 once it has the price + 8 000 to spare, and buys the cheapest attic piece with 6 000 to spare
 (not when `thrifty`). `build: false` = a player who never builds (tested: the story still ends
-in the light).
+in the light). The bot never starts a restoration (§11.7), so the balance numbers don't move.
+
+### 11.7 «Lida's café, restored» (`restore.ron`, `sim::restore`)
+A late-game money sink: six projects (3 000–14 000 Kč, 47 500 together), each from a night
+(10–24), with a piece it `needs` (the coffee machine, the jukebox) where it restores one.
+`Command::Restore { id }` (Day only; `NotUnlocked` / `Locked` / `NotEnoughMoney` /
+`AlreadyPlaced` / `WrongPhase`) pays through `economy::spend_on_cafe` and stores
+`RestoreProgress { bought, paid, done, told }` in `World.build.restore` (serde-defaulted);
+`Command::CancelRestore` refunds it in full the same day (the planner's Undo — no confirm).
+At the morning of night `bought + days` it's done (`SimEvent::RestoreFinished`): the art
+changes (`World::restore_visuals` → `render::restore`) and `atmos::compute` adds its
+`coziness` (all together ≤ `max_bonus` 8, outside the hall score so before / after ignores
+it) — the existing coziness tiers do the rest, no multipliers of its own. From the next night,
+one a night, its regular (`who`) says a one-time line when settled in the café; if they
+don't come, Karolina says her own (`restore.<id>.own`) from `fallback_at` (02:30) —
+`SimEvent::RestoreVignette { id, speaker, agent }`. Works in Story, Sandbox and Challenge.
+The platform clock, once restored, runs with the game clock and stands still in minute 03:33.
 ## 11. Hands-on appliances (v0.2, `sim::equipment`, design/v0.2.md §B)
 
 Karolina can use the coffee machine, the stove, the oven, the fridge, the register and the

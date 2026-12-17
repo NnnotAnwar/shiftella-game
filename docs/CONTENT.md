@@ -598,6 +598,7 @@ Loaded into `content.build: BuildContent { wishes, corners, attic }` and validat
 | build_wishes.ron | `BuildWishesFile` | 12 requests: 6 regulars, 3 crew, 3 guest archetypes |
 | corners.ron | `CornersFile` | 7 corners, `max_bonus`, `before_after { min_gain, after_at }` |
 | attic.ron | `AtticFile` | restock weekday / first night / per week, 11 second-hand pieces, the back room |
+| restore.ron | `RestoreFile` | «Lida's café, restored»: `max_bonus`, `fallback_at`, 6 projects |
 
 * `BuildWishDef { id, who: Regular(id) | Staff(Option<archetype>) | Guests(archetype), def, tag,
   appear: Vec<Cond>, done: Vec<Cond>, reward: Vec<Fx>, arc }` — keys `build_wish.<id>.reason`
@@ -609,5 +610,8 @@ Loaded into `content.build: BuildContent { wishes, corners, attic }` and validat
   must be `unique` with `unlock_flag: "attic_piece"` (declared in story.ron, never set) and the
   second-hand price below the new one; every furniture hidden that way must be in attic.ron.
 * `BackRoomDef { from_night, sandbox_night, price, pieces: [(furniture, x, y, rot)] }`.
+* `RestoreDef { id, look (Photos|Brass|Windows|Jukebox|Parquet|Clock, each once), price
+  (> 0), from_night, days (1–2), coziness (0–4), who (a regular), needs (furniture) }` — keys
+  `restore.<id>.name/.desc/.line` (the regular's line) `/.own` (Karolina's).
 * Journal: `HighlightKind::BeforeAfter` (`journal.caption.before_after` with `{what}`).
 * Fixed keys: `content::build::UI_KEYS` (with placeholders).

@@ -1,6 +1,6 @@
 //! Reasons to build (design/v0.2.md package C): requests from guests and staff
 //! (`build_wishes.ron`), corners — pieces placed together (`corners.ron`), grandma's attic
-//! and the back room (`attic.ron`).
+//! and the back room (`attic.ron`), and «Lida's café, restored» (`restore.ron`).
 //!
 //! Loaded into `content.build` and validated with the rest. Semantics: `docs/CONTENT.md` §11.
 
@@ -187,16 +187,98 @@ pub struct AtticFile {
     pub back_room: BackRoomDef,
 }
 
+/// What a restoration changes in the café's art (`render::restore`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+pub enum RestoreLook {
+    /// The 1979 station photos, framed again on the back wall.
+    Photos,
+    /// The espresso machine's brass, polished.
+    Brass,
+    /// The window frames mended and painted (warmer window light).
+    Windows,
+    /// Grandma's jukebox cabinet: veneer and chrome.
+    Jukebox,
+    /// The hall's parquet, sanded and waxed.
+    Parquet,
+    /// The old platform clock on the back wall (stands still at 3:33 for a minute).
+    Clock,
+}
+
+/// One restoration project (`restore.ron`). Keys `restore.<id>.name` (the card title),
+/// `.desc` (one line about it and grandma Lida), `.line` (`who`'s one-time line when it's
+/// done) and `.own` (Karolina's line when they don't come in).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RestoreDef {
+    pub id: String,
+    pub look: RestoreLook,
+    pub price: u32,
+    /// Offered from this night (every mode).
+    #[serde(default = "one")]
+    pub from_night: u32,
+    /// Nights the craftsman works (1–2); done at the morning after the last.
+    pub days: u32,
+    /// Coziness points once done (0–100 scale).
+    pub coziness: f32,
+    /// The regular who says the line (`regulars.ron` id).
+    pub who: String,
+    /// A furniture id that must stand in the café to start it.
+    #[serde(default)]
+    pub needs: Option<String>,
+}
+
+impl RestoreDef {
+    pub fn name_key(&self) -> String {
+        format!("restore.{}.name", self.id)
+    }
+    pub fn desc_key(&self) -> String {
+        format!("restore.{}.desc", self.id)
+    }
+    pub fn line_key(&self) -> String {
+        format!("restore.{}.line", self.id)
+    }
+    pub fn own_key(&self) -> String {
+        format!("restore.{}.own", self.id)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RestoreFile {
+    /// The projects' coziness together is capped here.
+    pub max_bonus: f32,
+    /// Karolina says the line herself from this time when the regular hasn't come in.
+    pub fallback_at: ClockTime,
+    pub projects: Vec<RestoreDef>,
+}
+
+impl Default for RestoreFile {
+    /// No projects (an old data folder without `restore.ron`).
+    fn default() -> Self {
+        RestoreFile {
+            max_bonus: 0.0,
+            fallback_at: ClockTime::new(2, 30),
+            projects: Vec::new(),
+        }
+    }
+}
+
 /// Everything of package C, loaded together.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuildContent {
     pub wishes: BuildWishesFile,
     pub corners: CornersFile,
     pub attic: AtticFile,
+    pub restore: RestoreFile,
 }
 
 /// The data files of [`BuildContent`].
-pub const BUILD_FILES: &[&str] = &["build_wishes.ron", "corners.ron", "attic.ron"];
+pub const BUILD_FILES: &[&str] = &[
+    "build_wishes.ron",
+    "corners.ron",
+    "attic.ron",
+    "restore.ron",
+];
 
 /// The flag that hides attic pieces from the build catalogue (never set).
 pub const ATTIC_FLAG: &str = "attic_piece";
@@ -207,6 +289,7 @@ impl BuildContent {
             wishes: super::read(dir, "build_wishes.ron")?,
             corners: super::read(dir, "corners.ron")?,
             attic: super::read(dir, "attic.ron")?,
+            restore: super::read(dir, "restore.ron")?,
         })
     }
 
@@ -218,6 +301,9 @@ impl BuildContent {
     }
     pub fn attic_piece(&self, id: &str) -> Option<&AtticPiece> {
         self.attic.pieces.iter().find(|p| p.id == id)
+    }
+    pub fn restore_project(&self, id: &str) -> Option<&RestoreDef> {
+        self.restore.projects.iter().find(|p| p.id == id)
     }
 }
 
@@ -256,4 +342,22 @@ pub const UI_KEYS: &[(&str, &[&str])] = &[
     ("ui.requests.opened", &["name", "reason"]),
     ("ui.corner.formed", &["name"]),
     ("ui.corner.bonus", &["n"]),
+    ("ui.restore.title", &[]),
+    ("ui.restore.button", &[]),
+    ("ui.restore.sub", &["done", "total"]),
+    ("ui.restore.locked", &["night"]),
+    ("ui.restore.needs", &["item"]),
+    ("ui.restore.start", &[]),
+    ("ui.restore.takes_1", &[]),
+    ("ui.restore.takes_2", &[]),
+    ("ui.restore.in_progress", &["night"]),
+    ("ui.restore.undo", &[]),
+    ("ui.restore.done", &["night"]),
+    ("ui.restore.cozy", &["n"]),
+    ("ui.restore.started", &["name"]),
+    ("ui.restore.finished", &["name"]),
+    ("ui.restore.journal", &[]),
+    ("ui.restore.journal_line", &["name", "night"]),
+    ("ui.restore.day_only", &[]),
+    ("ui.restore.cancelled", &["money"]),
 ];

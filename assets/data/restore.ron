@@ -1,0 +1,30 @@
+// «Lida's café, restored» (sim::restore): a short list of restoration projects for the late
+// game, chosen from the day planner. Bought by day (`price`, from night `from_night` in every
+// mode), a craftsman works on it for `days` nights (the café shows it in progress: a ladder,
+// a dust sheet), then it is done at the next morning: a visible change in the café, a
+// one-time line on the first night after (`who`, a regular — or Karolina herself when they
+// don't come in by `fallback_at`) and `coziness` points on the meter (together capped by
+// `max_bonus`, like the corners). `needs` = a piece that must stand in the café to start.
+// `look` = what the render changes. Keys restore.<id>.name / .desc / .line / .own.
+#![enable(implicit_some)]
+(
+    max_bonus: 8.0,
+    // the regular's line waits for them from the doors opening; Karolina says hers from here
+    fallback_at: "02:30",
+    projects: [
+        (id: "photos", look: Photos, price: 3000, from_night: 10, days: 1, coziness: 1.0,
+         who: "mirek"),
+        (id: "brass", look: Brass, price: 4500, from_night: 10, days: 1, coziness: 1.0,
+         who: "filip", needs: "coffee_machine"),
+        (id: "windows", look: Windows, price: 7000, from_night: 12, days: 1, coziness: 1.5,
+         who: "hana"),
+        (id: "jukebox", look: Jukebox, price: 8000, from_night: 14, days: 2, coziness: 1.0,
+         who: "lori", needs: "jukebox"),
+        (id: "parquet", look: Parquet, price: 11000, from_night: 16, days: 2, coziness: 2.0,
+         who: "vera"),
+        // the platform clock stopped at 3:33 in 1979; mended, it runs — and still stands
+        // still for that one minute (the canon's wall clock, design/story/characters.md §3.3)
+        (id: "clock", look: Clock, price: 14000, from_night: 24, days: 2, coziness: 1.5,
+         who: "radek"),
+    ],
+)

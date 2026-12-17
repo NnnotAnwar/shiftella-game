@@ -12,6 +12,7 @@ use super::world_view::{self as wv, sim};
 use crate::content::Content;
 use crate::map::TILE;
 use crate::render::cat::{CatLook, CatPose, draw_cat_ex};
+use crate::render::restore::{RestoreArt, Stage};
 use crate::render::{
     DecorTheme, FurnitureState, GarlandSpan, GarlandStyle, Garlands, Light, MomentMarker,
     MomentMarkerKind, Season, SeasonLook, ThemeStyle, furniture_lights,
@@ -32,6 +33,8 @@ pub struct Visuals {
     pub coziness: f32,
     /// The winter-lights theme: fairy lights along the back wall.
     pub fairy: bool,
+    /// «Lida's café, restored»: what's in progress / done (`sim::restore`).
+    pub restore: RestoreArt,
 }
 
 impl Default for Visuals {
@@ -44,6 +47,7 @@ impl Default for Visuals {
             wreath: None,
             coziness: 0.6,
             fairy: false,
+            restore: RestoreArt::default(),
         }
     }
 }
@@ -51,7 +55,10 @@ impl Default for Visuals {
 impl Visuals {
     /// The cache key of the static layer (theme + the static season parts).
     pub fn static_key(&self) -> u64 {
-        self.style.key() ^ self.look.static_key().wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        let wax = u64::from(self.restore.parquet == Stage::Done);
+        self.style.key()
+            ^ self.look.static_key().wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ wax.wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
     }
 }
 
@@ -123,7 +130,99 @@ pub fn visuals(world: &World, content: &Content) -> Visuals {
         wreath,
         coziness: (world.coziness().value / 100.0).clamp(0.0, 1.0),
         fairy: theme == DecorTheme::WinterLights,
+        restore: restore_art(world, content),
     }
+}
+
+/// «Lida's café, restored»: each project's stage for the art.
+pub fn restore_art(world: &World, content: &Content) -> RestoreArt {
+    use crate::content::build::RestoreLook;
+    let mut art = RestoreArt::default();
+    for v in world.restore_visuals(content) {
+        let stage = if v.done { Stage::Done } else { Stage::Work };
+        match v.look {
+            RestoreLook::Photos => art.photos = stage,
+            RestoreLook::Clock => art.clock = stage,
+            RestoreLook::Windows => art.windows = stage,
+            RestoreLook::Parquet => art.parquet = stage,
+            RestoreLook::Brass => art.brass = stage,
+            RestoreLook::Jukebox => art.jukebox = stage,
+        }
+    }
+    art
+}
+
+/// The back wall's free stretches for the restored photos and the clock (world px on the wall
+/// face): runs of plain wall on the top row with the hall in front, at least three tiles long
+/// — the photos on the one nearest 70 % of the width, the clock on another nearest 35 %.
+pub fn back_wall_spots(grid: &sim::Grid) -> (Option<Vec2>, Option<Vec2>) {
+    let mut runs: Vec<(i32, i32)> = Vec::new();
+    let mut start: Option<i32> = None;
+    for x in 0..=grid.width {
+        let ok = x < grid.width
+            && grid
+                .tile(x, 0)
+                .is_some_and(|t| t.kind == sim::TileKind::Wall)
+            && grid
+                .tile(x, 1)
+                .is_some_and(|t| t.kind == sim::TileKind::Floor && t.room == sim::Room::Hall);
+        match (ok, start) {
+            (true, None) => start = Some(x),
+            (false, Some(s)) => {
+                if x - s >= 3 {
+                    runs.push((s, x));
+                }
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    let at = |run: (i32, i32)| vec2((run.0 + run.1) as f32 * 0.5 * TILE, WALL_DECOR_Y);
+    let near = |runs: &[(i32, i32)], f: f32| {
+        let target = grid.width as f32 * f;
+        runs.iter().copied().min_by(|a, b| {
+            let da = ((a.0 + a.1) as f32 * 0.5 - target).abs();
+            let db = ((b.0 + b.1) as f32 * 0.5 - target).abs();
+            da.total_cmp(&db)
+        })
+    };
+    let photos = near(&runs, 0.72);
+    let rest: Vec<(i32, i32)> = runs
+        .iter()
+        .copied()
+        .filter(|r| Some(*r) != photos)
+        .collect();
+    let clock = near(&rest, 0.36);
+    (photos.map(at), clock.map(at))
+}
+
+/// The height on the back wall's face where pictures hang (world px; the face spans
+/// `TILE − WALL_H` .. the wainscot).
+const WALL_DECOR_Y: f32 = -4.0;
+
+/// A free hall floor tile near the middle of the hall (the floor sander stands there).
+pub fn free_hall_tile(grid: &sim::Grid) -> Option<(i32, i32)> {
+    let mut best: Option<((i32, i32), i32)> = None;
+    let (cx, cy) = (grid.width / 3, grid.height / 2);
+    for y in 1..grid.height {
+        for x in 1..grid.width {
+            let free = grid
+                .tile(x, y)
+                .is_some_and(|t| t.kind == sim::TileKind::Floor && t.room == sim::Room::Hall)
+                && grid.walkable(x, y)
+                && grid.object_at(x, y).is_none()
+                && grid.object_at(x + 1, y).is_none()
+                && grid.object_at(x, y - 1).is_none();
+            if !free {
+                continue;
+            }
+            let d = (x - cx).abs() + (y - cy).abs();
+            if best.is_none_or(|b| d < b.1) {
+                best = Some(((x, y), d));
+            }
+        }
+    }
+    best.map(|b| b.0)
 }
 
 /// Garlands: up (1), being hung by Karolina (her act's progress) or still in the box (0).

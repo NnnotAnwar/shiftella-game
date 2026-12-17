@@ -34,6 +34,7 @@ mod pause;
 mod phone_app;
 mod photo_mode;
 mod purchases_ui;
+mod restore_ui;
 mod rituals_ui;
 pub mod scene;
 mod scene_fx;
@@ -51,6 +52,7 @@ pub mod world_view;
 /// Build mode's drag state (screenshot scenes set it up).
 pub use build::{Drag as BuildDrag, THEME_TAB as BUILD_THEME_TAB};
 pub use build_content_ui::scene_setup as build_content_scene;
+pub use restore_ui::scene_setup as restore_scene;
 pub use signature_ui::scene as signature_photo_scene;
 pub use stories_ui::scene_setup as stories_scene;
 
@@ -119,6 +121,8 @@ pub enum Panel {
     Payroll,
     /// Grandma's attic and the back room (package C; the day card's "Attic").
     Attic,
+    /// «Lida's café, restored» (the day card's "Restore").
+    Restore,
 }
 
 /// A line in the top ticker / log.
@@ -886,6 +890,7 @@ impl GameScreen {
         self.hands_event(content, &e);
         self.extras_event(content, &e);
         self.build_content_event(content, &e, loc);
+        self.restore_event(content, &e, loc);
         self.names_event(&e, loc);
         self.signature_event(&e, loc);
         self.stories_event(&e, loc);
@@ -1946,6 +1951,7 @@ impl GameScreen {
                 Some(Panel::Journal) => journal_ui::journal_panel(self, ui, cx),
                 Some(Panel::Payroll) => phone_app::payroll_panel(self, ui, cx),
                 Some(Panel::Attic) => attic_ui::panel(self, ui, cx),
+                Some(Panel::Restore) => restore_ui::panel(self, ui, cx),
                 None => {}
             }
             if self.world.phase() == Phase::Day && self.summary.is_none() {

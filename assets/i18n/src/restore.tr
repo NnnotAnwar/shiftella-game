@@ -1,0 +1,260 @@
+# «Lida's café, restored» (sim::restore, restore.ron): late-game restoration projects from the
+# day planner. restore.<id>.name (card title), .desc (one line about it and grandma Lida),
+# .line (the regular's one-time line once it is done), .own (Karolina's line when they don't
+# come in). Regulars speak to Karolina informally; Karolina's own lines are feminine in cs/uk/ru.
+
+# --- the planner card and its panel --------------------------------------------------------
+
+ui.restore.title
+cs Obnova Lidiny kavárny
+en Lida's café, restored
+uk Відновлення Лідиної кав'ярні
+ru Реставрация кафе Лиды
+
+ui.restore.button
+cs Obnova
+en Restore
+uk Відновлення
+ru Реставрация
+
+ui.restore.sub
+cs Obnoveno {done} z {total} · každá zabere noc nebo dvě
+en {done} of {total} restored · a night or two each
+uk Відновлено {done} з {total} · кожне — ніч-дві
+ru Восстановлено {done} из {total} · каждое — ночь-две работы
+
+ui.restore.locked
+cs Od noci {night}
+en From night {night}
+uk З ночі {night}
+ru С ночи {night}
+
+ui.restore.needs
+cs V kavárně chybí: {item}
+en Needs in the café: {item}
+uk У кав'ярні бракує: {item}
+ru В кафе не хватает: {item}
+
+ui.restore.start
+cs Obnovit
+en Restore
+uk Відновити
+ru Восстановить
+
+ui.restore.takes_1
+cs jedna noc
+en one night
+uk одна ніч
+ru одна ночь
+
+ui.restore.takes_2
+cs dvě noci
+en two nights
+uk дві ночі
+ru две ночи
+
+ui.restore.in_progress
+cs V práci · hotovo na noc {night}
+en In progress · ready for night {night}
+uk У роботі · готово на ніч {night}
+ru В работе · готово к ночи {night}
+
+ui.restore.undo
+cs Zpět
+en Undo
+uk Скасувати
+ru Отменить
+
+ui.restore.done
+cs Obnoveno na noc {night}
+en Restored for night {night}
+uk Відновлено на ніч {night}
+ru Восстановлено к ночи {night}
+
+ui.restore.cozy
+cs +{n} útulnost
+en +{n} coziness
+uk +{n} затишку
+ru +{n} уюта
+
+ui.restore.day_only
+cs Řemeslníka se domlouvá přes den.
+en Craftsmen are booked in the daytime.
+uk Майстрів наймають удень.
+ru Мастеров нанимают днём.
+
+ui.restore.started
+cs Dnes v noci se začne: {name}
+en Work starts tonight: {name}
+uk Сьогодні вночі почнуть: {name}
+ru Работа начнётся сегодня ночью: {name}
+
+ui.restore.cancelled
+cs Zrušeno · {money} zpět
+en Called off · {money} back
+uk Скасовано · {money} повернуто
+ru Отменено · {money} возвращено
+
+ui.restore.finished
+cs Obnoveno: {name}
+en Restored: {name}
+uk Відновлено: {name}
+ru Восстановлено: {name}
+
+ui.restore.journal
+cs Obnovená kavárna
+en The café, restored
+uk Відновлена кав'ярня
+ru Восстановленное кафе
+
+ui.restore.journal_line
+cs {name} · noc {night}
+en {name} · night {night}
+uk {name} · ніч {night}
+ru {name} · ночь {night}
+
+# --- the projects --------------------------------------------------------------------------
+
+restore.photos.name
+cs Fotky z nádraží, 1979
+en The 1979 station photos
+uk Фото вокзалу, 1979
+ru Фото вокзала, 1979
+
+restore.photos.desc
+cs Babiččiny fotky starého nástupiště leží v krabici od bot, rámečky jsou rozbité. Zarámovat a pověsit zpátky.
+en Grandma's photos of the old platform sit in a shoebox, the frames broken. Reframe them and hang them back up.
+uk Бабусині фото старого перону лежать у коробці з-під взуття, рамки розбиті. Обрамити й повісити знову.
+ru Бабушкины фото старого перрона лежат в коробке из-под обуви, рамки разбиты. Обрамить и повесить обратно.
+
+restore.photos.line
+cs Tohle je druhé nástupiště, zima devětasedmdesát. Ten kluk s lucernou… to jsem já.
+en That's platform two, the winter of seventy-nine. The boy with the lantern… that's me.
+uk Це другий перон, зима сімдесят дев'ятого. Той хлопчик із ліхтарем… це я.
+ru Это второй перрон, зима семьдесят девятого. Мальчишка с фонарём… это я.
+
+restore.photos.own
+cs Na jedné je babička. Směje se na nástupišti, v kabátě, který jí je velký.
+en Grandma is in one of them. Laughing on the platform, in a coat too big for her.
+uk На одному з них бабуся. Сміється на пероні, у завеликому пальті.
+ru На одном из них бабушка. Смеётся на перроне, в пальто не по размеру.
+
+restore.brass.name
+cs Mosaz na kávovaru
+en The espresso machine's brass
+uk Латунь на кавомашині
+ru Латунь на кофемашине
+
+restore.brass.desc
+cs Pod matným povlakem pořád čeká stará mosaz. Lida ji leštila každou neděli.
+en Under the dull film the old brass trim still waits. Lida polished it every Sunday.
+uk Під тьмяним нальотом досі чекає стара латунь. Ліда полірувала її щонеділі.
+ru Под тусклым налётом всё ещё ждёт старая латунь. Лида полировала её каждое воскресенье.
+
+restore.brass.line
+cs Počkej, to je pravá mosaz? Jak ze starého filmu. To si musím nakreslit.
+en Hold on, is that real brass? It's like something out of an old film. I have to sketch it.
+uk Стривай, це справжня латунь? Наче зі старого фільму. Мушу це замалювати.
+ru Погоди, это настоящая латунь? Прямо как в старом кино. Надо это зарисовать.
+
+restore.brass.own
+cs Kávovar se leskne jako za babičky. Zrcadlí se v něm lampy.
+en The machine shines the way it did in Grandma's day. The lamps show in it.
+uk Кавомашина сяє, як за бабусі. У ній відбиваються лампи.
+ru Кофемашина блестит, как при бабушке. В ней отражаются лампы.
+
+restore.windows.name
+cs Okenní rámy
+en The window frames
+uk Віконні рами
+ru Оконные рамы
+
+restore.windows.desc
+cs Barva se loupe a starými rámy táhne. Opravená a natřená okna budou z nástupiště zářit tepleji.
+en The paint flakes and the old frames let the draught in. Mended and painted, the windows will glow warmer from the platform.
+uk Фарба лущиться, крізь старі рами тягне. Полагоджені й пофарбовані, вікна світитимуть з перону тепліше.
+ru Краска облезла, из старых рам дует. Починенные и покрашенные, окна будут светить с перрона теплее.
+
+restore.windows.line
+cs Cestou sem jsem viděla tvoje okna ze zastávky. Jako obraz. Skoro jsem nešla dovnitř, abych ho nepokazila.
+en On my way here I saw your windows from the tram stop. Like a painting. I almost didn't come in, so as not to spoil it.
+uk Дорогою сюди я побачила твої вікна з трамвайної зупинки. Як картина. Ледь не передумала заходити, щоб її не зіпсувати.
+ru По дороге сюда я увидела твои окна с трамвайной остановки. Как картина. Чуть не передумала заходить, чтобы её не испортить.
+
+restore.windows.own
+cs U stolů u okna už netáhne. A zvenku vypadá sklo jako med.
+en No draught at the window tables any more. And from outside, the glass looks like honey.
+uk Біля столиків під вікном більше не тягне. А ззовні скло як мед.
+ru У столиков у окна больше не дует. А снаружи стекло как мёд.
+
+restore.jukebox.name
+cs Skříň babiččina jukeboxu
+en Grandma's jukebox cabinet
+uk Корпус бабусиного джукбокса
+ru Корпус бабушкиного джукбокса
+
+restore.jukebox.desc
+cs Dýha se odlupuje a chrom zešedl. Lida ho koupila z dýšek za první rok.
+en The veneer is lifting and the chrome has gone grey. Lida bought it with her first year's tips.
+uk Шпон відстає, хром посірів. Ліда купила його на чайові за перший рік.
+ru Шпон отходит, хром посерел. Лида купила его на чаевые за первый год.
+
+restore.jukebox.line
+cs Zní pořád stejně, ale teď i vypadá, jak zní. Můžu si s ním někdy zahrát?
+en It sounds the same, but now it looks the way it sounds. Can I play along with it some night?
+uk Звучить так само, але тепер і виглядає так, як звучить. Можна якось зіграти разом із ним?
+ru Звучит так же, но теперь и выглядит так, как звучит. Можно как-нибудь сыграть с ним вместе?
+
+restore.jukebox.own
+cs Jukebox září jako nový. Babička by pustila něco pomalého.
+en The jukebox glows like new. Grandma would have put on something slow.
+uk Джукбокс сяє як новий. Бабуся поставила б щось повільне.
+ru Джукбокс светится как новый. Бабушка поставила бы что-нибудь медленное.
+
+restore.parquet.name
+cs Parkety
+en The parquet
+uk Паркет
+ru Паркет
+
+restore.parquet.desc
+cs Šedesát let kroků. Obroušený a navoskovaný starý dub se pod lampami zase rozzáří.
+en Sixty years of footsteps. Sanded and waxed, the old oak will shine under the lamps again.
+uk Шістдесят років кроків. Відшліфований і навощений, старий дуб знову засяє під лампами.
+ru Шестьдесят лет шагов. Отшлифованный и натёртый воском, старый дуб снова заблестит под лампами.
+
+restore.parquet.line
+cs Lida tuhle podlahu každý leden voskovala na kolenou a nikoho nepustila pomoct. A teď tohle. Řekla by, že to přeháníš.
+en Lida waxed this floor on her knees every January and wouldn't let anyone help. And now look. She'd say you overdid it.
+uk Ліда щосічня натирала цю підлогу на колінах і нікому не давала допомогти. А тепер поглянь. Сказала б, що ти перестаралася.
+ru Лида каждый январь натирала этот пол на коленях и никого не подпускала помочь. А теперь гляди. Сказала бы, что ты перестаралась.
+
+restore.parquet.own
+cs Podlaha se leskne. Babiččina cestička ode dveří k pultu je pod voskem pořád vidět.
+en The floor shines. Grandma's path from the door to the counter still shows under the wax.
+uk Підлога сяє. Бабусину стежку від дверей до стійки досі видно крізь віск.
+ru Пол блестит. Бабушкину тропинку от двери до стойки всё ещё видно под воском.
+
+restore.clock.name
+cs Nádražní hodiny
+en The platform clock
+uk Перонний годинник
+ru Перронные часы
+
+restore.clock.desc
+cs Staré hodiny z druhého nástupiště. Zastavily se ve 3:33 v roce 1979 a Lida je nikdy nedala natáhnout.
+en The old clock from platform two. It stopped at 3:33 in 1979, and Lida never had it wound.
+uk Старий годинник із другого перону. Зупинився о 3:33 у 1979-му, і Ліда так і не дала його завести.
+ru Старые часы со второго перрона. Остановились в 3:33 в 1979-м, и Лида так и не дала их завести.
+
+restore.clock.line
+cs Hodiny z dvojky. Táta si podle nich řídil hodinky. Už jdou… ale ve 3:33 se stejně na minutu zastaví. Tady to hodiny dělají.
+en Platform two's clock. My father set his watch by it. It runs now… but at 3:33 it'll still stop for a minute. Clocks here do.
+uk Годинник із другого перону. Батько звіряв за ним свій. Тепер іде… але о 3:33 однаково зупиниться на хвилину. Тут годинники так роблять.
+ru Часы со второго перрона. Отец сверял по ним свои. Теперь идут… но в 3:33 всё равно встанут на минуту. Здесь часы так делают.
+
+restore.clock.own
+cs Tikají. Babi, snad se nezlobíš. Ve 3:33 se stejně zastaví.
+en It ticks. Grandma, I hope you don't mind. It stops at 3:33 all the same.
+uk Цокає. Бабусю, сподіваюся, ти не сердишся. О 3:33 він однаково зупиняється.
+ru Тикают. Бабушка, надеюсь, ты не сердишься. В 3:33 они всё равно останавливаются.

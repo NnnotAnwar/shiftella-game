@@ -424,6 +424,7 @@ pub fn journal_panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         next: loc.tr_owned("ui.journal.next"),
         notes: loc.tr_owned("story_ui.journal.notes"),
         not_found: loc.tr_owned("story_ui.journal.not_found"),
+        restored: loc.tr_owned("ui.restore.journal"),
     };
     let s = ui.screen();
     let size = vec2(
@@ -443,7 +444,23 @@ pub fn journal_panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     } else {
         Vec::new()
     };
-    let view = JournalView { entries, notes };
+    // «Lida's café, restored»: what, and for which night (Story and Sandbox alike)
+    let restored = g
+        .world
+        .restored(content)
+        .into_iter()
+        .map(|(id, night)| {
+            loc.tr("ui.restore.journal_line")
+                .replace("{name}", &loc.tr_owned(&format!("restore.{id}.name")))
+                .replace("{night}", &night.to_string())
+        })
+        .collect();
+    let view = JournalView {
+        entries,
+        notes,
+        restored,
+        restored_of: content.build.restore.projects.len(),
+    };
     if journal(ui, "journal", r, &view, &labels, &mut g.photos.journal).is_some() {
         g.panel = None;
     }

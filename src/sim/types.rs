@@ -805,6 +805,27 @@ pub enum SimEvent {
         price: i64,
         tiles: Vec<(i32, i32)>,
     },
+    /// A restoration project started (`sim::restore`).
+    RestoreStarted {
+        id: String,
+        price: i64,
+    },
+    /// …undone the same day.
+    RestoreCancelled {
+        id: String,
+        refund: i64,
+    },
+    /// A restoration is done (the morning): the café's art changed, the meter rose.
+    RestoreFinished {
+        id: String,
+    },
+    /// A finished project's one-time line (`restore.<id>.line` by the regular `speaker`, or
+    /// `restore.<id>.own` when `speaker` is `"player"`, Karolina).
+    RestoreVignette {
+        id: String,
+        speaker: String,
+        agent: Option<AgentRef>,
+    },
     // --- v0.2 equipment (`sim::equipment`) ------------------------------------------------------
     /// An appliance chore is done (`by` = Karolina's id by hand, a helper's id, or `None`).
     EquipmentUsed {
@@ -1218,6 +1239,17 @@ pub enum Command {
     /// Reopen grandma's back room (Day only, once; `attic.ron` → `back_room`). Errors
     /// `NotUnlocked` (too early), `NotEnoughMoney`, `AlreadyPlaced`, `WrongPhase`.
     OpenBackRoom,
+    /// «Lida's café, restored» (Day only, `restore.ron`): start a restoration project. Errors
+    /// `NotUnlocked` (too early), `Locked` (the piece it restores isn't in the café),
+    /// `AlreadyPlaced` (started or done), `NotEnoughMoney`, `WrongPhase`.
+    Restore {
+        id: String,
+    },
+    /// The same day's undo of `Restore`: a full refund. Errors `NothingToUndo`, `Invalid`
+    /// (bought on an earlier day), `WrongPhase`.
+    CancelRestore {
+        id: String,
+    },
     // --- v0.2 equipment (`sim::equipment`) ------------------------------------------------------
     /// Karolina does an appliance chore (queued: she walks there and works). Errors
     /// `Invalid` when that chore isn't available now (`World::equipment_action`), `QueueFull`.

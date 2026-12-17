@@ -56,6 +56,9 @@
 //! - Moments (§5): [`MomentMarker`] ([`MomentMarkerKind`]) + [`draw_moment_marker`] /
 //!   [`moment_marker_light`]; blackout candles [`draw_candle_lighting`] at
 //!   [`table_candle_anchor`].
+//! - «Lida's café, restored» ([`restore`]): [`restore::RestoreArt`] → the station photos and
+//!   the platform clock on the back wall, the window frames, waxed parquet (static layer), the
+//!   espresso machine's brass, the jukebox's cabinet; ladders / dust sheets while in progress.
 //! - Polaroid (§11.4): [`SceneSnap`] → [`SnapRenderer::render`] (deterministic) →
 //!   [`draw_polaroid`] ([`PolaroidStyle`], [`polaroid_tilt`]).
 //!
@@ -113,6 +116,7 @@ mod outside;
 mod person;
 mod polaroid;
 mod queue;
+pub mod restore;
 mod season;
 mod theme;
 mod tiles;
