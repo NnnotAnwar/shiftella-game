@@ -115,9 +115,10 @@ pub(super) fn people_in_the_way(
     Ok(())
 }
 
-/// The crew on the floor who can walk to the door without crossing a chair somebody sits
-/// on or is headed to (their ids). A night build that takes that from one of them is
-/// refused (`BlocksPath`, see [`crew_walled_in`]).
+/// The crew on the floor and the guests inside who can walk to the door without crossing a
+/// chair somebody sits on or is headed to (their ids — one id space; a seated guest counts
+/// when she can step off her own seat onto that way). A night build that takes that from one
+/// of them is refused (`BlocksPath`, see [`crew_walled_in`]).
 pub(super) fn crew_out(w: &World) -> Vec<u32> {
     let mut held = super::staff::claimed_seats(w);
     held.extend(
@@ -145,21 +146,36 @@ pub(super) fn crew_out(w: &World) -> Vec<u32> {
             }
         }
     }
-    w.staff
+    let out = |t: (i32, i32)| w.grid.idx(t.0, t.1).is_some_and(|i| seen[i]);
+    let mut ids: Vec<u32> = w
+        .staff
         .iter()
-        .filter(|s| s.present())
-        .filter(|s| {
-            let t = s.tile();
-            w.grid.idx(t.0, t.1).is_some_and(|i| seen[i])
-        })
+        .filter(|s| s.present() && out(s.tile()))
         .map(|s| s.id)
-        .collect()
+        .collect();
+    ids.extend(
+        w.guests
+            .iter()
+            .filter(|g| !g.gone)
+            .filter(|g| {
+                let t = g.tile();
+                out(t)
+                    || g.seat.is_some()
+                        && [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                            .iter()
+                            .any(|(dx, dy)| out((t.0 + dx, t.1 + dy)))
+            })
+            .map(|g| g.id),
+    );
+    ids
 }
 
-/// One of the crew who could walk out before the build (`before`, from [`crew_out`]) now
-/// stands walled in behind a seated guest: their only way anywhere is over that guest
-/// (0.3.5 chaos find: a grinder put down beside Karolina, who stood taking an order by a
-/// chair, left the seated guest's chair her only way out).
+/// One of the crew (or a guest) who could walk out before the build (`before`, from
+/// [`crew_out`]) now stands walled in behind a seated guest: their only way anywhere is over
+/// that guest (0.3.5 chaos find: a grinder put down beside Karolina, who stood taking an
+/// order by a chair, left the seated guest's chair her only way out; screen seed 90155: a
+/// coffee machine moved back by an undo at night walled a guest on a bar stool in between
+/// the guests on the stools either side — she walked out over one of them).
 pub(super) fn crew_walled_in(w: &World, before: &[u32]) -> bool {
     let after = crew_out(w);
     before.iter().any(|id| !after.contains(id))

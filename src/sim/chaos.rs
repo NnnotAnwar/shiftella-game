@@ -21,7 +21,8 @@ use crate::content::{BuildCategory, Content, Job};
 pub(crate) const STUCK_LIMIT: u32 = 300;
 
 /// `CHAOS_TRACE=<id>[,<id>…]`: every change of those guests' (or staff members') tile, pose,
-/// seat, goal or next steps, as the checks see it (`[trace]` lines on stderr).
+/// seat, goal or next steps, as the checks see it (`[trace]` lines on stderr); `CHAOS_TILE=x,y`
+/// the same for what stands on one tile.
 fn trace(w: &World) {
     use std::cell::RefCell;
     use std::sync::OnceLock;
@@ -35,6 +36,35 @@ fn trace(w: &World) {
             .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
             .unwrap_or_default()
     });
+    // `CHAOS_TILE=x,y`: what stands on that tile, on every change
+    static TILE: OnceLock<Option<(i32, i32)>> = OnceLock::new();
+    if let Some(t) = *TILE.get_or_init(|| {
+        let v: Vec<i32> = std::env::var("CHAOS_TILE")
+            .ok()?
+            .split(',')
+            .filter_map(|x| x.trim().parse().ok())
+            .collect();
+        (v.len() == 2).then(|| (v[0], v[1]))
+    }) {
+        let obj = w
+            .grid
+            .object_at(t.0, t.1)
+            .and_then(|u| w.furniture.iter().find(|p| p.uid == u))
+            .map(|p| (p.uid, p.def.clone(), p.x, p.y));
+        let line = format!(
+            "tile {t:?} walkable {} blocked {} object {obj:?} bucket {:?}",
+            w.grid.walkable(t.0, t.1),
+            w.grid.idx(t.0, t.1).is_some_and(|i| w.grid.blocked[i]),
+            w.buckets.iter().find(|b| b.0 == t).map(|b| b.1),
+        );
+        LAST.with(|l| {
+            let mut l = l.borrow_mut();
+            if l.get(&u32::MAX) != Some(&line) {
+                eprintln!("[trace] n{} t{} {line}", w.night, w.tick);
+                l.insert(u32::MAX, line);
+            }
+        });
+    }
     for &id in ids {
         let line = if let Some(g) = w.guests.iter().find(|g| g.id == id) {
             let party = w.parties.iter().find(|p| p.id == g.party).map(|p| p.state);
