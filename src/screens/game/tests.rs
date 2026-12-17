@@ -1426,3 +1426,38 @@ fn the_hud_fills_in_as_the_story_goes() {
         assert!(r.shown(&g) && !r.is_new(&g), "{r:?} in the sandbox");
     }
 }
+
+/// QA 2026-12-17: on day 10 Karolina's restoration hint went to the ticker, and the day's
+/// new wishes pushed it out at once. It stays the ticker's line that day until the Restore
+/// panel is opened; then the latest line is back.
+#[test]
+fn the_restore_hint_holds_the_ticker_until_the_panel_is_opened() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 9, None, true);
+    g.start_night(&c);
+    let mut guard = 0;
+    while g.world.phase() != Phase::Day && guard < 40_000 {
+        if g.cutscene_playing() {
+            g.finish_cutscene_now(&c, &loc);
+        }
+        g.advance(&c, TICK_SECONDS * 4.0, Some(&loc));
+        guard += 1;
+    }
+    assert_eq!(g.world.night(), 10);
+    let hint = super::restore_ui::hint_line(&loc);
+    assert!(
+        g.ticker.iter().any(|t| t.text == hint),
+        "the hint is in the log"
+    );
+    g.summary = None;
+    g.push_ticker(Icon::Build, "New wish: a departures board".into());
+    assert_eq!(super::hud::ticker_line(&g, &loc).2, hint);
+    super::restore_ui::toggle(&mut g);
+    assert_eq!(
+        super::hud::ticker_line(&g, &loc).2,
+        "New wish: a departures board"
+    );
+}

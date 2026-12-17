@@ -322,6 +322,12 @@ pub fn toggle(g: &mut GameScreen) {
     };
 }
 
+/// Karolina's one-time line on the first day a restoration can start (the log, the ticker).
+pub fn hint_line(loc: &Locale) -> String {
+    let who = loc.tr_owned("cast.player.name");
+    format!("{who}: {}", loc.tr("ui.restore.hint"))
+}
+
 /// The planner's Restore row glows: the first-unlock day, until the panel is opened.
 pub fn row_glows(g: &GameScreen) -> bool {
     let n = g.world.night();
@@ -354,11 +360,7 @@ impl GameScreen {
                 self.toast(ToastKind::Success, look_icon(def.look), title, Some(cozy));
             }
             SimEvent::RestoreHint => {
-                let who = loc.tr_owned("cast.player.name");
-                self.push_ticker(
-                    Icon::Sparkle,
-                    format!("{who}: {}", loc.tr("ui.restore.hint")),
-                );
+                self.push_ticker(Icon::Sparkle, hint_line(loc));
             }
             SimEvent::RestoreVignette { id, speaker, agent } => {
                 let Some(def) = content.build.restore_project(id) else {

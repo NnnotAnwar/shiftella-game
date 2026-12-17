@@ -512,6 +512,31 @@ fn mood_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     ui.tooltip(&resp, &tip);
 }
 
+/// What the top ticker shows: the latest log line, or the day / empty-log line when there is
+/// none. On the first day a restoration can start, Karolina's hint stays there until the
+/// Restore panel is opened (QA 2026-12-17: the day's new wishes pushed it out at once).
+pub(crate) fn ticker_line(g: &GameScreen, loc: &Locale) -> (Icon, String, String) {
+    if super::restore_ui::row_glows(g) {
+        return (
+            Icon::Sparkle,
+            String::new(),
+            super::restore_ui::hint_line(loc),
+        );
+    }
+    match g.ticker.last() {
+        Some(tk) => (tk.icon, tk.time.clone(), tk.text.clone()),
+        None => (
+            Icon::Moon,
+            String::new(),
+            if g.world.phase() == Phase::Day {
+                loc.tr_owned("ui.ticker.day")
+            } else {
+                loc.tr_owned("ui.log.empty")
+            },
+        ),
+    }
+}
+
 fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let t = ui.theme.clone();
     let loc = cx.loc;
@@ -536,18 +561,7 @@ fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if resp.hovered {
         fill_rrect(er, 8.0, with_a(t.indigo, 0.08));
     }
-    let (icon, time, text) = match g.ticker.last() {
-        Some(tk) => (tk.icon, tk.time.clone(), tk.text.clone()),
-        None => (
-            Icon::Moon,
-            String::new(),
-            if g.world.phase() == Phase::Day {
-                loc.tr_owned("ui.ticker.day")
-            } else {
-                loc.tr_owned("ui.log.empty")
-            },
-        ),
-    };
+    let (icon, time, text) = ticker_line(g, &loc);
     draw_icon(icon, vec2(er.x + 18.0, er.center_y()), 16.0, t.violet_400);
     let mut x = er.x + 34.0;
     if !time.is_empty() {
