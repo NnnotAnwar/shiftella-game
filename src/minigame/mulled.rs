@@ -99,6 +99,16 @@ impl Mulled {
         C
     }
 
+    /// Beside the thermometer's band while the wine is in it.
+    pub fn zone(&self) -> Option<Vec2> {
+        let (lo, hi) = self.band(self.common.wide);
+        if !(lo..=hi).contains(&self.temp) {
+            return None;
+        }
+        let mid = ((lo + hi) * 0.5 - T_MIN) / (T_MAX - T_MIN);
+        Some(vec2(KNOB.x - 16.0, KNOB.bottom() - mid * KNOB.h))
+    }
+
     pub fn steps(&self) -> Vec<&'static str> {
         Vec::new()
     }
@@ -323,7 +333,7 @@ impl Mulled {
 
     pub fn hint(&self) -> Hint<'static> {
         let done = self.common.relaxed;
-        let (lo, hi) = self.band(self.common.relaxed);
+        let (lo, hi) = self.band(self.common.wide);
         if self.temp > hi + 1.0 {
             return Hint {
                 key: "minigame.mulled_spice.prompt.hot",
@@ -351,7 +361,7 @@ impl Mulled {
         Hint {
             key: "minigame.mulled_spice.prompt.hold",
             emphasis: false,
-            keys: &[],
+            keys: &["↑", "↓"],
             done,
         }
     }
@@ -490,7 +500,7 @@ impl Mulled {
 
         // thermometer + flame knob
         let r = KNOB.offset(o);
-        let (lo, hi) = self.band(self.common.relaxed);
+        let (lo, hi) = self.band(self.common.wide);
         let y_of = |temp: f32| r.bottom() - (temp - T_MIN) / (T_MAX - T_MIN) * r.h;
         fill_rrect(r, 8.0, Color::new(1.0, 1.0, 1.0, 0.08));
         let band = Rect::new(r.x - 3.0, y_of(hi), r.w + 6.0, y_of(lo) - y_of(hi));

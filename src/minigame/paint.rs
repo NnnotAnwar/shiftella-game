@@ -5,7 +5,9 @@ use macroquad::prelude::*;
 
 use super::{Hint, MiniGame, MiniGameKind, PAD, STAGE_SIZE, score::Rating};
 use crate::render::draw as rd;
-use crate::ui::draw::{self, Paint, fill_convex, fill_rrect, glow_circle, stroke_rrect};
+use crate::ui::draw::{
+    self, Paint, fill_circle, fill_convex, fill_rrect, glow_circle, stroke_circle, stroke_rrect,
+};
 use crate::ui::{Align, Button, Glass, Icon, RectExt, Ui, draw_icon, ease_out};
 
 pub(crate) const STAGE_TOP: Color = Color::from_hex(0x2a1f3a);
@@ -93,7 +95,8 @@ pub(crate) fn card(
     }
     if mg.guide.is_none() {
         let r = Rect::new(right - 92.0, tile.y, 92.0, 28.0);
-        star_meter(ui, r, mg.preview_quality(), text);
+        let pop = mg.star_pop.map(|(n, at)| (n, mg.t - at));
+        star_meter(ui, r, mg.preview_quality(), pop, text);
         right = r.x - 8.0;
     }
     if mg.practised {
@@ -139,6 +142,8 @@ pub(crate) fn card(
     let st = ui.fonts.fit_width(title, avail, &t.h2());
     let s = ui.fonts.ellipsize(title, avail, &st).into_owned();
     let w = ui.fonts.draw(&s, x, card.y + 38.0, &st);
+    // the detail only when it says something the title does not ("Mulled wine · mulled wine")
+    let detail_key = detail_key.filter(|k| text.get(k).to_lowercase() != title.to_lowercase());
     if let Some(k) = detail_key {
         let ds = t.small();
         let rest = avail - w - 8.0;
@@ -227,19 +232,40 @@ pub(crate) fn card(
 
 /// The live 1–2–3 star bar: fills with the quality the cup would get now; the 2nd and 3rd
 /// star light at [`super::STAR_MARKS`].
-pub(crate) fn star_meter(ui: &mut Ui, r: Rect, q: f32, text: &super::MiniGameText) {
+/// `pop`: the star just lit (1..=3) and seconds since — it swells and rings once.
+pub(crate) fn star_meter(
+    ui: &mut Ui,
+    r: Rect,
+    q: f32,
+    pop: Option<(u32, f32)>,
+    text: &super::MiniGameText,
+) {
     let t = ui.theme.clone();
     let stars = super::stars_for(q);
     for i in 0..3u32 {
         let lit = i < stars;
         let c = vec2(r.x + 10.0 + i as f32 * 15.0, r.y + 8.0);
+        let age = pop
+            .filter(|(n, a)| *n == i + 1 && lit && *a < 0.6)
+            .map(|(_, a)| a);
+        let swell = age.map_or(0.0, |a| 1.0 - ease_out(a / 0.35));
+        if let Some(a) = age {
+            let k = (a / 0.6).clamp(0.0, 1.0);
+            stroke_circle(
+                c,
+                6.0 + 10.0 * ease_out(k),
+                1.5,
+                with_alpha(t.amber, 0.7 * (1.0 - k)),
+            );
+            glow_circle(c, 16.0, with_alpha(t.amber, 0.35 * (1.0 - k)));
+        }
         if lit {
             glow_circle(c, 9.0, with_alpha(t.amber, 0.25));
         }
         draw_icon(
             Icon::Star,
             c,
-            11.0,
+            11.0 * (1.0 + 0.55 * swell),
             if lit {
                 t.amber
             } else {
@@ -413,27 +439,37 @@ pub(crate) fn result_chip(
     crate::ui::draw_glass(&t, r, &Glass::hud().solid());
     let stars = rating.stars();
     for i in 0..3 {
-        let sc = vec2(r.center().x + (i as f32 - 1.0) * 22.0, r.y + 22.0);
+        let sc = vec2(r.center().x + (i as f32 - 1.0) * 24.0, r.y + 22.0);
         let lit = (i as u32) < stars;
-        let delay = (age - 0.18 - i as f32 * 0.09).max(0.0);
-        let s = if lit {
-            14.0 + 3.0 * (1.0 - ease_out(delay / 0.25))
-        } else {
-            13.0
-        };
-        if lit {
-            glow_circle(sc, 16.0, with_alpha(t.amber, 0.3));
-        }
+        // the earned stars land one by one, each with a little pop and a burst
+        let since = age - 0.16 - i as f32 * 0.12;
         draw_icon(
             Icon::Star,
             sc,
-            s,
-            if lit {
-                t.amber
-            } else {
-                with_alpha(t.text_disabled, 0.6)
-            },
+            15.0,
+            with_alpha(t.text_disabled, if lit { 0.35 } else { 0.6 }),
         );
+        if !lit || since <= 0.0 {
+            continue;
+        }
+        let k = (since / 0.26).clamp(0.0, 1.0);
+        let s = 17.0 * (1.0 + (c1 + 1.0) * (k - 1.0).powi(3) + c1 * (k - 1.0).powi(2));
+        glow_circle(sc, 18.0, with_alpha(t.amber, 0.3 * k));
+        let b = (since / 0.4).clamp(0.0, 1.0);
+        if b < 1.0 {
+            for j in 0..6 {
+                let a = j as f32 / 6.0 * std::f32::consts::TAU + 0.26;
+                let d = vec2(a.cos(), a.sin());
+                let r0 = 9.0 + 10.0 * ease_out(b);
+                draw::line(
+                    sc + d * r0,
+                    sc + d * (r0 + 4.0 * (1.0 - b)),
+                    1.4,
+                    with_alpha(t.amber, 0.8 * (1.0 - b)),
+                );
+            }
+        }
+        draw_icon(Icon::Star, sc, s.max(0.0), t.amber);
     }
     ui.fonts.draw_in(
         word,
@@ -441,13 +477,14 @@ pub(crate) fn result_chip(
         &st,
         Align::Center,
     );
-    // why this many stars (one line under the chip)
+    // why this many stars (one line under the chip), once the stars have landed
     let why = text.get(advice);
+    draw::push_alpha(ease_out((age - 0.3) / 0.25));
     let ws = t.small().size(12.0).color(t.text);
     let wr = Rect::new(r.x - 14.0, r.bottom() + 6.0, r.w + 28.0, 34.0);
     let lines = ui.fonts.wrap(why, wr.w - 12.0, &ws);
     let wh = lines.len().min(2) as f32 * ws.line_h() + 8.0;
-    fill_rrect(wr.with_h(wh), 8.0, Color::new(0.06, 0.04, 0.14, 0.72));
+    fill_rrect(wr.with_h(wh), 8.0, Color::new(0.06, 0.04, 0.14, 0.9));
     ui.fonts.draw_lines(
         &lines,
         Rect::new(wr.x + 6.0, wr.y + 4.0, wr.w - 12.0, wh),
@@ -456,6 +493,7 @@ pub(crate) fn result_chip(
         Some(2),
         usize::MAX,
     );
+    draw::pop_alpha();
     if flourish {
         let fl = text.get("minigame.flourish.hit");
         ui.fonts.draw_in(
@@ -466,6 +504,40 @@ pub(crate) fn result_chip(
         );
     }
     draw::pop_alpha();
+}
+
+/// A good moment's ring: widens and fades (`k` 0..1 of its life).
+pub(crate) fn pulse(p: Vec2, k: f32) {
+    let k = k.clamp(0.0, 1.0);
+    let a = 1.0 - k;
+    let r = 10.0 + 34.0 * ease_out(k);
+    rd::glow(p.x, p.y, r * 1.1, Color::new(1.0, 0.8, 0.5, 0.16 * a));
+    stroke_circle(p, r, 2.0 * a + 0.6, Color::new(1.0, 0.85, 0.58, 0.6 * a));
+}
+
+/// The stage's edge warms for a moment after a good moment (`k` 0..1).
+pub(crate) fn stage_flash(stage: Rect, k: f32) {
+    let a = (1.0 - k.clamp(0.0, 1.0)).powi(2);
+    if a < 0.01 {
+        return;
+    }
+    stroke_rrect(
+        stage.inset(1.0),
+        9.0,
+        2.0,
+        Color::new(1.0, 0.78, 0.45, 0.32 * a),
+    );
+}
+
+/// The colour-blind marker on a sweet spot while the player is in it: a check in a small
+/// light disc (a shape, so it does not rely on the gauge's colour).
+pub(crate) fn zone_badge(ui: &Ui, p: Vec2, t: f32) {
+    let th = &ui.theme;
+    let breathe = 1.0 + 0.06 * (t * 5.0).sin();
+    glow_circle(p, 16.0, with_alpha(th.amber, 0.22));
+    fill_circle(p, 9.0 * breathe, Color::new(0.98, 0.95, 0.9, 0.95));
+    stroke_circle(p, 9.0 * breathe, 1.0, with_alpha(th.amber, 0.9));
+    draw_icon(Icon::Check, p, 11.0, hex(0x2a1f3a));
 }
 
 // --- shared props -------------------------------------------------------------

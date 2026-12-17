@@ -1272,6 +1272,8 @@ impl GameScreen {
         let params = MiniGameParams::new(seed)
             .variant(variation)
             .relaxed(self.relaxed)
+            // Carefree: the windows are as wide as Relaxed's, the games still end by themselves
+            .forgiving(self.world.difficulty() == sim::Difficulty::Relaxed)
             .regular(regular.as_deref())
             .practised(practised);
         let game = MiniGame::start(kind, params).with_text(MiniGameText::default());

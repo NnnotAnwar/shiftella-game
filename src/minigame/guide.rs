@@ -80,11 +80,17 @@ pub(crate) fn draw_guide(ui: &mut Ui, stage: Rect, g: &GuideCard, text: &MiniGam
             text.get(&step_key(st)).to_string(),
         ));
     }
+    // how stars are earned is a row of its own: it is never cut short beside the button
+    let stars_msg = match kind {
+        Some(k) => text.get(&kind_key(k, "stars")).to_string(),
+        None => text.get("minigame.guide.stars_any").to_string(),
+    };
+    rows.push((Icon::Star, None, stars_msg));
     // the card is one screen: the text shrinks a little before anything is cut
     let avail = r.bottom() - 48.0 - y;
     let mut laid: Vec<(Icon, Option<&str>, f32, Vec<String>)> = Vec::new();
     let mut body = th.small().size(12.5).line_height(1.35).color(th.text_dim);
-    for size in [12.5, 11.5, 10.5] {
+    for size in [12.5, 11.5, 11.0, 10.5, 10.0] {
         body = th.small().size(size).line_height(1.3).color(th.text_dim);
         laid.clear();
         let mut h = 0.0;
@@ -122,10 +128,6 @@ pub(crate) fn draw_guide(ui: &mut Ui, stage: Rect, g: &GuideCard, text: &MiniGam
         y += 3.0;
     }
     // how stars are earned: ★ always · ★★ from 70 % · ★★★ from 90 %
-    let stars_msg = match kind {
-        Some(k) => text.get(&kind_key(k, "stars")).to_string(),
-        None => text.get("minigame.guide.stars_any").to_string(),
-    };
     let sy = r.bottom() - 40.0;
     let mut sx = x;
     for n in 1..=3u32 {
@@ -144,24 +146,13 @@ pub(crate) fn draw_guide(ui: &mut Ui, stage: Rect, g: &GuideCard, text: &MiniGam
             _ => format!("{}%", (STAR_MARKS[1] * 100.0).round()),
         };
         let pw = ui.fonts.draw(&pct, sx, sy + 10.0, &th.small().tabular());
-        sx += pw + 12.0;
+        sx += pw + 14.0;
     }
-    let st = th.small().size(11.5).color(th.text_dim);
     let b = Button::new(text.get("minigame.guide.got_it"))
         .primary()
         .icon(Icon::Check)
         .shortcut("Enter");
     let bw = ui.button_width(&b);
-    let rest = (r.right() - 14.0 - bw - 10.0) - sx;
-    let lines = ui.fonts.wrap(&stars_msg, rest.max(60.0), &st);
-    ui.fonts.draw_lines(
-        &lines,
-        Rect::new(sx, sy - 4.0, rest.max(60.0), 30.0),
-        &st,
-        Align::Left,
-        Some(2),
-        usize::MAX,
-    );
     let br = Rect::new(r.right() - 14.0 - bw, r.bottom() - 40.0, bw, 28.0);
     let clicked = ui.button("minigame_guide_ok", br, &b).clicked;
     draw::pop_alpha();

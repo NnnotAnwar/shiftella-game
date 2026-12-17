@@ -246,6 +246,15 @@ impl Pour {
         C
     }
 
+    /// The dripper's corner while the circles keep the calm pace.
+    pub fn zone(&self) -> Option<Vec2> {
+        let calm = self.phase == Phase::Circles
+            && self.pouring
+            && self.prev_ang.is_some()
+            && score::in_band(self.omega, self.tu.rev, self.common.wide);
+        calm.then_some(C + vec2(RIM * 0.74, -RIM * 0.74))
+    }
+
     fn freq(&self) -> f32 {
         self.tu.bpm / 60.0
     }
@@ -428,7 +437,7 @@ impl Pour {
                         let acc = if idle {
                             0.5
                         } else {
-                            (1.0 - d.abs() / (0.3 * widen(ctx.relaxed))).clamp(0.3, 1.0)
+                            score::timing(d, 0.3, ctx.relaxed).max(0.3)
                         };
                         self.stir_acc.push(acc);
                         self.stir_tick = Some(n);
@@ -453,7 +462,8 @@ impl Pour {
                 self.pouring = false;
                 let auto = !self.common.relaxed && self.phase_t > 5.0;
                 if self.dust_acc.is_none() && self.phase_t > 0.2 && (Self::tap(input) || auto) {
-                    let d = wrap(self.guide_angle(ctx.t) - DUST_ANGLE).abs();
+                    // where the light was on the frame the player saw
+                    let d = wrap(self.guide_angle(ctx.t - dt) - DUST_ANGLE).abs();
                     let acc = if auto {
                         0.5
                     } else {
@@ -617,13 +627,13 @@ impl Pour {
             Phase::Circles if self.tu.style == PourStyle::Tonic => Hint {
                 key: "minigame.pour_over.prompt.slow",
                 emphasis: false,
-                keys: &[],
+                keys: &["Space"],
                 done,
             },
             Phase::Circles => Hint {
                 key: "minigame.pour_over.prompt.circles",
                 emphasis: false,
-                keys: &[],
+                keys: &["Space"],
                 done,
             },
             Phase::Stir => Hint {

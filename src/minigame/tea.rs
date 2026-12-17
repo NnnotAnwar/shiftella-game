@@ -161,6 +161,8 @@ pub(crate) struct Tea {
     acc: f32,
     rng: Rng,
     match_t: f32,
+    /// `steep` as drawn on the last frame: a lift takes the colour the player saw.
+    steep_seen: f32,
     t: f32,
 }
 
@@ -191,6 +193,33 @@ fn strength_tau(steep: f32, tau: f32) -> f32 {
 fn time_for_tau(s: f32, tau: f32) -> f32 {
     let k = ((s - 1.0) / 4.0).clamp(0.0, 0.98);
     -tau * (1.0 - k).ln()
+}
+
+/// Something lands in the tea (`age` seconds ago; negative = not yet): a ring widens on the
+/// surface and a few droplets hop up and fall back. Drawn from the age alone.
+fn splash(p: Vec2, age: f32, seed: f32) {
+    if !(0.0..0.5).contains(&age) {
+        return;
+    }
+    let k = age / 0.5;
+    let a = 1.0 - k;
+    let rx = 6.0 + 18.0 * ease_out(k);
+    let ring = ellipse_arc(p, rx, rx * 0.22, 0.0, 2.0 * PI);
+    for w in ring.windows(2) {
+        draw::line(w[0], w[1], 1.2, Color::new(1.0, 0.97, 0.9, 0.55 * a));
+    }
+    for j in 0..4 {
+        let side = if j % 2 == 0 { -1.0 } else { 1.0 };
+        let spread = 5.0 + 4.0 * j as f32 + (seed * 0.7 + j as f32).sin().abs() * 3.0;
+        let up = 16.0 + 6.0 * ((seed + j as f32 * 1.7).cos().abs());
+        let x = p.x + side * spread * k * 1.4;
+        let y = p.y - up * 4.0 * k * (1.0 - k);
+        fill_circle(
+            vec2(x, y),
+            1.6 * a + 0.4,
+            Color::new(1.0, 0.97, 0.9, 0.75 * a),
+        );
+    }
 }
 
 const MILK_C: Color = Color::new(0.96, 0.93, 0.87, 1.0);
@@ -251,8 +280,15 @@ impl Tea {
             acc: 0.0,
             rng: Rng::new(rng.next_u64()),
             match_t: 0.0,
+            steep_seen: 0.0,
             t: 0.0,
         }
+    }
+
+    /// The target swatch's corner while the colour matches it.
+    pub fn zone(&self) -> Option<Vec2> {
+        (self.phase == Phase::Steep && self.lifted_at.is_none() && self.match_t > 0.5)
+            .then_some(vec2(PANEL.x + PANEL.w * 0.5 + 25.0, PANEL.y + 84.0 - 25.0))
     }
 
     pub fn focus(&self) -> Vec2 {
@@ -474,7 +510,8 @@ impl Tea {
     }
 
     fn lift(&mut self, ctx: &mut Ctx) {
-        self.strength_at_lift = self.strength(self.steep);
+        // the colour on the frame the player saw (before this frame's steeping)
+        self.strength_at_lift = self.strength(self.steep_seen);
         self.lifted_at = Some(ctx.t);
         self.dragging = None;
         ctx.sounds.push(MiniGameSound::Drop);
@@ -591,6 +628,7 @@ impl Tea {
                         self.bag_y = ny;
                     }
                     self.dunk = approach(self.dunk, speed - 1.0, dt, 0.2);
+                    self.steep_seen = self.steep;
                     if st > DUNK_T {
                         self.steep += dt * (1.0 + self.dunk);
                     }
@@ -631,7 +669,8 @@ impl Tea {
                         self.next_phase(ctx);
                     }
                 } else if act || (!self.common.relaxed && self.phase_t > 8.0) {
-                    let x = self.lemon_x(ctx.t);
+                    // where it hung on the frame the player saw: no frame-rate penalty
+                    let x = self.lemon_x(ctx.t - dt);
                     self.lemon_acc = score::lemon(x - MX, ctx.relaxed);
                     self.lemon_drop = Some((x, ctx.t));
                     ctx.sounds.push(MiniGameSound::Drop);
@@ -646,7 +685,7 @@ impl Tea {
                         self.next_phase(ctx);
                     }
                 } else if act || (!self.common.relaxed && self.phase_t > 8.0) {
-                    let x = self.lemon_x(ctx.t);
+                    let x = self.lemon_x(ctx.t - dt);
                     self.honey.acc = score::lemon(x - MX, ctx.relaxed);
                     self.honey.at = Some((x, ctx.t));
                     ctx.sounds.push(MiniGameSound::Drop);
@@ -750,6 +789,13 @@ impl Tea {
         None
     }
 
+    /// Autoplay drops on the first frame past the middle of the swing (as a player would
+    /// aim): the same accuracy at 30 and at 144 fps.
+    fn auto_over_cup(&self, t: f32) -> bool {
+        let d = (self.lemon_x(t) - MX).abs();
+        d < 6.0 && d <= (self.lemon_x(t + 0.004) - MX).abs()
+    }
+
     pub fn autoplay(&self, t: f32, keyboard: bool) -> MgInput {
         if self.phase == Phase::Spices {
             let next = self.card.get(self.added.len()).copied();
@@ -798,13 +844,9 @@ impl Tea {
                     && self.strength(self.steep) >= self.tu.target
             }
             Phase::Lemon => {
-                self.lemon_drop.is_none()
-                    && self.phase_t > 0.4
-                    && (self.lemon_x(t) - MX).abs() < 4.0
+                self.lemon_drop.is_none() && self.phase_t > 0.4 && self.auto_over_cup(t)
             }
-            Phase::Honey => {
-                self.honey.at.is_none() && self.phase_t > 0.4 && (self.lemon_x(t) - MX).abs() < 4.0
-            }
+            Phase::Honey => self.honey.at.is_none() && self.phase_t > 0.4 && self.auto_over_cup(t),
             Phase::Sugar => {
                 self.cubes.len() < self.tu.sugar as usize
                     && t - self.last_cube > 0.45
@@ -941,6 +983,20 @@ impl Tea {
                     Color::new(1.0, 1.0, 1.0, 0.9 * dis),
                 );
             }
+            splash(vec2(o.x + c.x, wy), age - 0.07, c.x);
+            // dissolving: a few tiny sugar bubbles rise from it
+            if (0.5..2.6).contains(&age) {
+                for j in 0..3 {
+                    let ph = ((age * 0.9 + j as f32 * 0.33 + c.x * 0.013) % 1.0).abs();
+                    let bx = o.x + c.x + ((j as f32 * 2.1 + age * 3.0).sin()) * 4.0;
+                    let by = y - ph * (y - wy - 4.0);
+                    let fade = (1.0 - ph) * (1.0 - ((age - 2.0) / 0.6).clamp(0.0, 1.0));
+                    fill_circle(vec2(bx, by), 1.3, Color::new(1.0, 1.0, 1.0, 0.45 * fade));
+                }
+            }
+        }
+        if let Some((lx, at)) = self.lemon_drop {
+            splash(vec2(o.x + lx, wy), t - at - 0.45, lx);
         }
         rd::ellipse(
             x,
@@ -1543,7 +1599,7 @@ impl Tea {
                 Align::Center,
             );
         }
-        let tol = self.tu.tol * widen(self.common.relaxed) * 0.35;
+        let tol = self.tu.tol * widen(self.common.wide) * 0.35;
         let band = Rect::new(
             xs(self.tu.target - tol),
             bar.y - 3.0,
@@ -1650,7 +1706,7 @@ impl Tea {
             if f.w > 1.0 {
                 fill_rrect(f, 3.0, MILK_C);
             }
-            let tol = 0.22 * widen(self.common.relaxed) * 0.35;
+            let tol = 0.22 * widen(self.common.wide) * 0.35;
             let band = Rect::new(
                 bar.x + bar.w * (self.milk_target - tol),
                 bar.y - 3.0,

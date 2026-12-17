@@ -128,6 +128,12 @@ impl Soup {
         C
     }
 
+    /// The pot's corner while the stirring is calm.
+    pub fn zone(&self) -> Option<Vec2> {
+        (self.stirring && self.cook < 1.0 && score::in_band(self.omega, BAND, self.common.wide))
+            .then_some(C + vec2(POT_R * 0.76, -POT_R * 0.76))
+    }
+
     pub fn steps(&self) -> Vec<&'static str> {
         if self.set.finish_tap() {
             vec!["soup_stir.swirl"]
@@ -156,7 +162,7 @@ impl Soup {
             .position(|a| a.cue_at.is_some() && a.done.is_none())
     }
 
-    fn zone(&self) -> f32 {
+    fn zone_score(&self) -> f32 {
         if self.cook_t <= 0.0 {
             0.0
         } else {
@@ -174,7 +180,7 @@ impl Soup {
     }
 
     fn quality_with(&self, pending: f32) -> f32 {
-        0.6 * self.zone() + 0.4 * self.add_score(pending)
+        0.6 * self.zone_score() + 0.4 * self.add_score(pending)
     }
 
     pub fn preview(&self, _relaxed: bool) -> f32 {
@@ -182,7 +188,7 @@ impl Soup {
     }
 
     pub fn advice(&self, _relaxed: bool) -> &'static str {
-        if 0.4 * (1.0 - self.add_score(0.4)) > 0.6 * (1.0 - self.zone()) {
+        if 0.4 * (1.0 - self.add_score(0.4)) > 0.6 * (1.0 - self.zone_score()) {
             "minigame.why.soup.adds"
         } else {
             "minigame.why.soup.rhythm"

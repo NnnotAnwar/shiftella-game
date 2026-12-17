@@ -11,6 +11,16 @@ pub const RELAXED_FLOOR: f32 = 0.5;
 /// Relaxed setting: tolerance windows are this much wider.
 pub const RELAXED_WIDEN: f32 = 1.6;
 
+/// Timing taps: this much early or late still counts as dead on. It covers a slow frame
+/// (a 30 fps frame is 33 ms) and human jitter, so a tap the player felt was right scores right.
+pub const GRACE_S: f32 = 0.05;
+
+/// Accuracy of a timed tap `d` seconds off its mark, falling to 0 at `window` (widened when
+/// relaxed); the first [`GRACE_S`] either way is free.
+pub fn timing(d: f32, window: f32, relaxed: bool) -> f32 {
+    clamp01(1.0 - (d.abs() - GRACE_S).max(0.0) / (window * widen(relaxed)))
+}
+
 /// Tolerance multiplier.
 pub fn widen(relaxed: bool) -> f32 {
     if relaxed { RELAXED_WIDEN } else { 1.0 }
@@ -158,15 +168,15 @@ pub fn latte_trace(coverage: f32, stray: f32) -> f32 {
     0.6 * clamp01(coverage) + 0.4 * (1.0 - clamp01(stray))
 }
 
-/// Keyboard mode: `mean(1 − |Δt| / 0.35)` over the wobble taps (a missed tap counts 0).
+/// Keyboard mode: `mean(1 − |Δt| / 0.35)` over the wobble taps (a missed tap counts 0; the
+/// first [`GRACE_S`] of `Δt` is free).
 pub fn latte_taps(deltas: &[Option<f32>], relaxed: bool) -> f32 {
     if deltas.is_empty() {
         return 0.0;
     }
-    let w = 0.35 * widen(relaxed);
     deltas
         .iter()
-        .map(|d| d.map_or(0.0, |d| clamp01(1.0 - d.abs() / w)))
+        .map(|d| d.map_or(0.0, |d| timing(d, 0.35, relaxed)))
         .sum::<f32>()
         / deltas.len() as f32
 }
@@ -314,6 +324,9 @@ mod tests {
         assert_eq!(latte_taps(&[Some(0.0), Some(0.0)], false), 1.0);
         assert_eq!(latte_taps(&[Some(0.0), None], false), 0.5);
         assert!(latte_taps(&[Some(0.3)], true) > latte_taps(&[Some(0.3)], false));
+        // a frame late is still dead on
+        assert_eq!(latte_taps(&[Some(0.04), Some(-0.05)], false), 1.0);
+        assert!(latte_taps(&[Some(0.2)], false) < 1.0);
         assert!((dist_to_polyline(vec2(5.0, 4.0), &guide) - 4.0).abs() < 1e-5);
     }
 

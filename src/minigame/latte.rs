@@ -26,6 +26,8 @@ const PANEL: Rect = Rect {
     h: 224.0,
 };
 const START_DELAY: f32 = 0.6;
+/// Trace samples between two frames are filled in this far apart (px).
+const TRACE_STEP: f32 = 3.0;
 
 struct Blob {
     c: Vec2,
@@ -182,6 +184,11 @@ impl Latte {
         C
     }
 
+    /// No gauge: the pattern itself is the goal.
+    pub fn zone(&self) -> Option<Vec2> {
+        None
+    }
+
     fn timeline_end(&self) -> f32 {
         self.legs.last().map_or(0.0, |l| l.t1)
     }
@@ -329,12 +336,21 @@ impl Latte {
         if want && !self.pouring {
             ctx.sounds.push(MiniGameSound::Pour);
         }
+        let was_pouring = self.pouring;
         self.pouring = want;
         self.flow = approach(self.flow, if want { 1.0 } else { 0.0 }, dt, 0.1);
         if want {
             let p = self.pour_point;
             self.deposit(p);
             if !keyboard {
+                // the line between two frames is traced too: a fast stroke at 30 fps covers
+                // the guide as well as at 144 fps
+                if was_pouring && let Some(&last) = self.trace.last() {
+                    let n = (last.distance(p) / TRACE_STEP).floor() as usize;
+                    for i in 1..=n.min(64) {
+                        self.add_trace(last.lerp(p, i as f32 / (n + 1) as f32), ctx.relaxed);
+                    }
+                }
                 self.add_trace(p, ctx.relaxed);
             }
         } else {
@@ -425,7 +441,8 @@ impl Latte {
             Hint {
                 key: "minigame.latte_art.prompt.trace",
                 emphasis: false,
-                keys: &[],
+                // the keyboard way shows from the start (Space pours along the guide)
+                keys: &["Space"],
                 done,
             }
         }

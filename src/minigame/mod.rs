@@ -41,6 +41,17 @@
 //! bar ([`MiniGame::preview_quality`], marks [`STAR_MARKS`]), the "why this many stars" line
 //! ([`MiniGame::advice_key`]), and for practised recipes Lida's flourish (+[`FLOURISH_BONUS`],
 //! never required).
+//!
+//! Feel (shared by every game): a good moment (a sweet spot reached, a tap on time — any
+//! [`MiniGameSound::Cue`] a game asks for) shows a soft ring and a few sparkles where it
+//! happened and warms the stage edge; with the colour-blind markers on, a check badge sits on
+//! the sweet-spot gauge while the player is in it (each game's `zone()`); a star lit on the
+//! live bar swells and rings; the result stars land one by one. Fairness: timed taps have a
+//! [`score::GRACE_S`] dead-on window, swinging drops and rings are judged where they were on
+//! the frame the player saw, the latte trace is filled in between frames, so 30 and 144 fps
+//! play the same; the key that closed the guide does not leak into the game.
+//! [`MiniGameParams::forgiving`] (the Carefree difficulty) gives Relaxed's wide windows and
+//! floor without its Done-button flow.
 
 mod froth;
 mod guide;
@@ -778,6 +789,9 @@ pub struct MiniGameParams {
     pub regular: Option<String>,
     /// Practised recipe: a thin sparkle on the sweet spot.
     pub practised: bool,
+    /// The Carefree difficulty: Relaxed's forgiveness (tolerance ×1.6, quality floor 0.5)
+    /// without its flow (the games still end by themselves, no Done button).
+    pub forgiving: bool,
 }
 
 impl MiniGameParams {
@@ -801,6 +815,10 @@ impl MiniGameParams {
     }
     pub fn practised(mut self, on: bool) -> Self {
         self.practised = on;
+        self
+    }
+    pub fn forgiving(mut self, on: bool) -> Self {
+        self.forgiving = on;
         self
     }
 }
@@ -1228,8 +1246,11 @@ pub(crate) struct Hint<'a> {
 /// Settings shared by all games.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Common {
+    /// Relaxed flow: no auto-end, the Done button.
     pub relaxed: bool,
     pub practised: bool,
+    /// Wide windows (Relaxed or Carefree): what the bands and gauges show.
+    pub wide: bool,
 }
 
 enum Game {
@@ -1274,6 +1295,15 @@ struct Sparkle {
     size: f32,
     warm: bool,
 }
+
+/// A good moment: a soft ring at the spot (stage-local) that widens and fades.
+struct Pulse {
+    p: Vec2,
+    age: f32,
+}
+
+/// How long a [`Pulse`] ring lives.
+const PULSE_T: f32 = 0.55;
 
 /// The one-screen guide card shown before a game type (or a new step) plays the first time.
 pub(crate) struct GuideCard {
@@ -1323,7 +1353,9 @@ fn flourish_radius(t: f32) -> f32 {
 }
 
 fn flourish_ok(t: f32, relaxed: bool) -> bool {
-    (flourish_radius(t) - FLOURISH_RING).abs() <= 7.0 * score::widen(relaxed)
+    // the ring's own speed turns the shared timing grace into pixels
+    let grace = score::GRACE_S * (FLOURISH_FROM - FLOURISH_TO) / FLOURISH_T;
+    (flourish_radius(t) - FLOURISH_RING).abs() <= 7.0 * score::widen(relaxed) + grace
 }
 
 /// Chooser chip rects (stage-local).
@@ -1340,6 +1372,8 @@ pub struct MiniGame {
     kind: MiniGameKind,
     variation: Variation,
     relaxed: bool,
+    /// Wide windows and the 0.5 floor: Relaxed, or the Carefree difficulty.
+    wide: bool,
     practised: bool,
     title: String,
     guest: Option<(String, String)>,
@@ -1359,6 +1393,13 @@ pub struct MiniGame {
     stars_lit: Option<u32>,
     rng: Rng,
     sparkles: Vec<Sparkle>,
+    /// Soft rings where a good moment landed (a sweet spot, a tap on time).
+    pulses: Vec<Pulse>,
+    /// The last star lit on the live bar and when (`t`): it pops.
+    star_pop: Option<(u32, f32)>,
+    /// The Space / click that closed the guide or picked the pattern is still held: the game
+    /// does not see it until it is let go (no accidental first steam or pour).
+    latch: bool,
     skip_req: Cell<bool>,
     done_req: Cell<bool>,
     help_req: Cell<bool>,
@@ -1376,6 +1417,7 @@ impl MiniGame {
         let common = Common {
             relaxed: params.relaxed,
             practised: params.practised,
+            wide: params.relaxed || params.forgiving,
         };
         let mut chooser = None;
         let game = match kind {
@@ -1451,6 +1493,7 @@ impl MiniGame {
             kind,
             variation: v,
             relaxed: params.relaxed,
+            wide: params.relaxed || params.forgiving,
             practised: params.practised,
             title: String::new(),
             guest: None,
@@ -1467,6 +1510,9 @@ impl MiniGame {
             stars_lit: None,
             rng,
             sparkles: Vec::new(),
+            pulses: Vec::new(),
+            star_pop: None,
+            latch: false,
             skip_req: Cell::new(false),
             done_req: Cell::new(false),
             help_req: Cell::new(false),
@@ -1590,12 +1636,9 @@ impl MiniGame {
             return f.quality;
         }
         if let Some(f) = &self.flourish {
-            return score::finalize(f.raw, self.relaxed);
+            return score::finalize(f.raw, self.wide);
         }
-        score::finalize(
-            each!(&self.game, g => g.preview(self.relaxed)),
-            self.relaxed,
-        )
+        score::finalize(each!(&self.game, g => g.preview(self.wide)), self.wide)
     }
 
     /// A star newly lit on the live bar chimes, once: the 2nd and the 3rd at most once each
@@ -1606,6 +1649,7 @@ impl MiniGame {
             Some(lit) if now > lit => {
                 self.sounds.push(MiniGameSound::Star);
                 self.stars_lit = Some(now);
+                self.star_pop = Some((now, self.t));
             }
             Some(_) => {}
             None => self.stars_lit = Some(now),
@@ -1726,6 +1770,7 @@ impl MiniGame {
                     self.new_seen.extend(g.steps.iter().map(|s| s.to_string()));
                 }
                 self.sounds.push(MiniGameSound::Cue);
+                self.latch = true;
             }
             return MiniGameStatus::Running;
         }
@@ -1750,17 +1795,41 @@ impl MiniGame {
             return MiniGameStatus::Running;
         }
         self.game_t += dt;
+        // the press that closed the guide / picked the pattern is not a game input
+        let masked;
+        let input = if self.latch {
+            if input.hold || input.down {
+                masked = MgInput {
+                    hold: false,
+                    hold_pressed: false,
+                    down: false,
+                    pressed: false,
+                    released: false,
+                    ..*input
+                };
+                &masked
+            } else {
+                self.latch = false;
+                input
+            }
+        } else {
+            input
+        };
+        let before = self.sounds.len();
         let mut ctx = Ctx {
             t: self.game_t,
-            relaxed: self.relaxed,
+            relaxed: self.wide,
             sounds: &mut self.sounds,
         };
         let raw = each!(&mut self.game, g => g.step(&mut ctx, input, dt));
+        if self.sounds[before..].contains(&MiniGameSound::Cue) {
+            self.good_moment();
+        }
         if raw.is_none() {
             self.watch_stars();
         }
         if let Some(q) = raw {
-            if self.practised && score::finalize(q, self.relaxed) < 1.0 {
+            if self.practised && score::finalize(q, self.wide) < 1.0 {
                 self.flourish = Some(Flourish {
                     raw: q,
                     t: 0.0,
@@ -1776,11 +1845,11 @@ impl MiniGame {
 
     fn end(&mut self, raw: f32, flourish: bool) {
         let bonus = if flourish { FLOURISH_BONUS } else { 0.0 };
-        let quality = score::finalize(raw + bonus, self.relaxed);
+        let quality = score::finalize(raw + bonus, self.wide);
         let advice = if stars_for(quality) >= 3 {
             "minigame.why.perfect"
         } else {
-            each!(&self.game, g => g.advice(self.relaxed))
+            each!(&self.game, g => g.advice(self.wide))
         };
         self.finish = Some(Finish {
             quality,
@@ -1837,21 +1906,24 @@ impl MiniGame {
             let common = Common {
                 relaxed: self.relaxed,
                 practised: self.practised,
+                wide: self.wide,
             };
             let milk = self.variation.latte_milk.unwrap_or(LatteMilk::Dairy);
             self.game = Game::Latte(latte::Latte::new(shape, milk, self.variation.touch, common));
             self.sounds.push(MiniGameSound::Cue);
+            self.latch = true;
         }
     }
 
     fn step_flourish(&mut self, input: &MgInput, dt: f32) {
-        let relaxed = self.relaxed;
+        let relaxed = self.wide;
         let Some(f) = &mut self.flourish else {
             return;
         };
         f.t += dt;
         if f.hit.is_none() && f.t > 0.1 && (input.pressed || input.hold_pressed) {
-            let ok = flourish_ok(f.t, relaxed);
+            // the ring as it was on the frame the player saw
+            let ok = flourish_ok(f.t - dt, relaxed);
             f.hit = Some(ok);
             f.at = f.t;
             self.sounds.push(if ok {
@@ -1860,12 +1932,16 @@ impl MiniGame {
                 MiniGameSound::Clink
             });
         }
+        let landed = f.hit == Some(true) && f.at == f.t;
         let over = match f.hit {
             Some(_) => f.t - f.at > 0.35,
             None => f.t > FLOURISH_T + 0.25,
         };
+        let (raw, hit) = (f.raw, f.hit == Some(true));
+        if landed {
+            self.good_moment();
+        }
         if over {
-            let (raw, hit) = (f.raw, f.hit == Some(true));
             self.flourish = None;
             self.end(raw, hit);
         }
@@ -1967,7 +2043,35 @@ impl MiniGame {
         }
     }
 
+    /// A sweet spot hit or a tap on time: a soft ring and a few small sparkles where it
+    /// happened (the sweet-spot gauge when there is one), next to the chime.
+    fn good_moment(&mut self) {
+        let p = each!(&self.game, g => g.zone()).unwrap_or_else(|| self.focus());
+        // one ring at a time per spot: a chime in quick succession refreshes it
+        if let Some(q) = self.pulses.iter_mut().find(|q| q.p.distance(p) < 8.0) {
+            q.age = q.age.min(0.12);
+        } else {
+            self.pulses.push(Pulse { p, age: 0.0 });
+        }
+        for i in 0..6 {
+            let a = i as f32 / 6.0 * std::f32::consts::TAU + self.rng.range(-0.4, 0.4);
+            let sp = self.rng.range(26.0, 52.0);
+            self.sparkles.push(Sparkle {
+                p: p + vec2(a.cos(), a.sin()) * 6.0,
+                v: vec2(a.cos(), a.sin()) * sp + vec2(0.0, -14.0),
+                age: 0.0,
+                life: self.rng.range(0.45, 0.7),
+                size: self.rng.range(2.0, 3.6),
+                warm: i % 2 == 0,
+            });
+        }
+    }
+
     fn step_sparkles(&mut self, dt: f32) {
+        for p in &mut self.pulses {
+            p.age += dt;
+        }
+        self.pulses.retain(|p| p.age < PULSE_T);
         for s in &mut self.sparkles {
             s.age += dt;
             s.p += s.v * dt;
@@ -2048,7 +2152,21 @@ impl MiniGame {
         }
         paint::stage_vignette(stage);
         if let Some(f) = &self.flourish {
-            guide::draw_flourish(ui, o + self.focus(), f, self.relaxed, &self.text);
+            guide::draw_flourish(ui, o + self.focus(), f, self.wide, &self.text);
+        }
+        if self.finish.is_none() && self.guide.is_none() && self.chooser.is_none() {
+            // colour-blind markers: the sweet spot also says so by shape
+            if crate::render::marker_shapes()
+                && let Some(z) = each!(&self.game, g => g.zone())
+            {
+                paint::zone_badge(ui, o + z, self.t);
+            }
+        }
+        for p in &self.pulses {
+            paint::pulse(o + p.p, p.age / PULSE_T);
+        }
+        if let Some(p) = self.pulses.iter().map(|p| p.age).reduce(f32::min) {
+            paint::stage_flash(stage, p / PULSE_T);
         }
         for s in &self.sparkles {
             paint::sparkle(o + s.p, s.size, s.age / s.life, s.warm);
@@ -2272,6 +2390,48 @@ mod tests {
                     line += &format!("  q={:.3} t={:>4.1}s", qs / 8.0, ts / 8.0);
                 }
                 eprintln!("{line}");
+            }
+        }
+    }
+
+    fn run_at(kind: MiniGameKind, p: MiniGameParams, keyboard: bool, fps: f32) -> (f32, f32) {
+        let mut mg = MiniGame::start(kind, p);
+        let dt = 1.0 / fps;
+        for _ in 0..(fps as usize * 60) {
+            let input = if keyboard {
+                mg.autoplay_keyboard_input()
+            } else {
+                mg.autoplay_input()
+            };
+            if let MiniGameStatus::Done { quality } = mg.step(&input, dt) {
+                return (quality, mg.elapsed());
+            }
+        }
+        panic!("{kind:?} did not finish at {fps} fps (keyboard: {keyboard})");
+    }
+
+    #[test]
+    #[ignore]
+    fn fps_table() {
+        let c = content();
+        for r in &c.handson.recipes.recipes {
+            let kind = content_kind(r.minigame);
+            for v in &r.variants {
+                for keyboard in [false, true] {
+                    let mut line = format!("{:<18} {:<12} kb={:<5}", r.id, v, keyboard);
+                    for fps in [30.0, 60.0, 144.0] {
+                        let (mut qs, mut ts) = (0.0, 0.0);
+                        for seed in 0..6 {
+                            let p = MiniGameParams::new(seed * 7 + 1)
+                                .variant(Variation::from_variant_id(kind, v));
+                            let (q, t) = run_at(kind, p, keyboard, fps);
+                            qs += q;
+                            ts += t;
+                        }
+                        line += &format!("  {fps:>3}: q={:.3} t={:>4.1}", qs / 6.0, ts / 6.0);
+                    }
+                    eprintln!("{line}");
+                }
             }
         }
     }
@@ -2595,6 +2755,111 @@ mod tests {
             let (n, _) = run(kind, MiniGameParams::new(5), false);
             let (r, _) = run(kind, MiniGameParams::new(5).relaxed(true), false);
             assert!(r + 1e-4 >= n, "{kind:?}: relaxed {r} < normal {n}");
+        }
+    }
+
+    /// Carefree (`forgiving`): never lower than a normal play, the 0.5 floor, and unlike
+    /// Relaxed the games still end by themselves.
+    #[test]
+    fn carefree_forgives_and_still_ends_by_itself() {
+        for kind in MiniGameKind::ALL {
+            let (n, _) = run(kind, MiniGameParams::new(5), false);
+            let (f, _) = run(kind, MiniGameParams::new(5).forgiving(true), false);
+            assert!(f + 1e-4 >= n, "{kind:?}: carefree {f} < normal {n}");
+            let mut mg = MiniGame::start(kind, MiniGameParams::new(3).forgiving(true));
+            let mut q = None;
+            for _ in 0..(60 * 40) {
+                if let MiniGameStatus::Done { quality } = mg.step(&MgInput::default(), 1.0 / 60.0) {
+                    q = Some(quality);
+                    break;
+                }
+            }
+            let q = q.unwrap_or_else(|| panic!("{kind:?}: carefree must end on its own"));
+            assert!(q >= 0.5, "{kind:?}: carefree floor, q={q}");
+        }
+    }
+
+    /// Space pressed to close the guide and still held does not start the game's hold
+    /// (no accidental first steam); once let go, Space works as usual.
+    #[test]
+    fn the_key_that_closes_the_guide_is_not_a_game_input() {
+        let mut mg = MiniGame::start(MiniGameKind::MilkFroth, MiniGameParams::new(1));
+        assert!(mg.offer_guide(&Default::default()));
+        for _ in 0..20 {
+            mg.step(&MgInput::default(), 1.0 / 60.0);
+        }
+        let held = MgInput {
+            hold: true,
+            hold_pressed: true,
+            ..Default::default()
+        };
+        mg.step(&held, 1.0 / 60.0);
+        assert!(!mg.guide_open());
+        let still = MgInput {
+            hold: true,
+            ..Default::default()
+        };
+        for _ in 0..60 {
+            mg.step(&still, 1.0 / 60.0);
+        }
+        let Game::Froth(g) = &mg.game else {
+            unreachable!()
+        };
+        assert!(!g.is_holding(), "the held Space did not steam");
+        mg.step(&MgInput::default(), 1.0 / 60.0);
+        mg.step(&held, 1.0 / 60.0);
+        let Game::Froth(g) = &mg.game else {
+            unreachable!()
+        };
+        assert!(g.is_holding(), "a fresh press steams");
+    }
+
+    /// A sweet spot reached chimes and shows a ring where it happened; the colour-blind badge
+    /// has a spot to sit on while the needle is in the band.
+    #[test]
+    fn a_good_moment_rings_at_the_sweet_spot() {
+        let mut mg = MiniGame::start(MiniGameKind::MilkFroth, MiniGameParams::new(1));
+        let mut rang = false;
+        let mut zoned = false;
+        for _ in 0..(60 * 20) {
+            let i = mg.autoplay_input();
+            if mg.step(&i, 1.0 / 60.0) != MiniGameStatus::Running {
+                break;
+            }
+            rang |= !mg.pulses.is_empty();
+            zoned |= each!(&mg.game, g => g.zone()).is_some();
+        }
+        assert!(rang && zoned, "ring {rang}, zone {zoned}");
+    }
+
+    /// The same autoplay at 30, 60 and 144 fps lands on (nearly) the same quality: no
+    /// frame-rate dependent difficulty, by mouse or by keyboard.
+    #[test]
+    fn frame_rate_does_not_change_the_cup() {
+        let c = content();
+        for r in &c.handson.recipes.recipes {
+            let kind = content_kind(r.minigame);
+            for v in &r.variants {
+                for keyboard in [false, true] {
+                    let q = |fps: f32| {
+                        (0..3)
+                            .map(|seed| {
+                                let p = MiniGameParams::new(seed * 7 + 1)
+                                    .variant(Variation::from_variant_id(kind, v));
+                                run_at(kind, p, keyboard, fps).0
+                            })
+                            .sum::<f32>()
+                            / 3.0
+                    };
+                    let (a, b, c) = (q(30.0), q(60.0), q(144.0));
+                    let spread = a.max(b).max(c) - a.min(b).min(c);
+                    assert!(
+                        spread <= 0.06,
+                        "{} {v} kb={keyboard}: 30 fps {a:.3}, 60 fps {b:.3}, 144 fps {c:.3}",
+                        r.id
+                    );
+                }
+            }
         }
     }
 

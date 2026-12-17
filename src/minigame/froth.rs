@@ -217,8 +217,20 @@ impl Froth {
         self.hiss * (0.3 + 0.5 * ((self.temp - 20.0) / 60.0).clamp(0.0, 1.0))
     }
 
+    #[cfg(test)]
+    pub fn is_holding(&self) -> bool {
+        self.holding
+    }
+
     pub fn focus(&self) -> Vec2 {
         vec2(JUG_X, y_of(self.level()) - 10.0)
+    }
+
+    /// The dial's corner while the needle sits in the band.
+    pub fn zone(&self) -> Option<Vec2> {
+        let (lo, hi) = self.band(self.common.wide);
+        (self.started && (lo..=hi).contains(&self.temp))
+            .then_some(DIAL_C + vec2(DIAL_R * 0.8, -DIAL_R * 0.8))
     }
 
     fn level(&self) -> f32 {
@@ -249,17 +261,18 @@ impl Froth {
 
     /// Released in or above the band (the gesture is over).
     pub fn finished_gesture(&self) -> bool {
-        !self.holding && self.temp >= self.band(self.common.relaxed).0 && !self.drop_pending()
+        !self.holding && self.temp >= self.band(self.common.wide).0 && !self.drop_pending()
     }
 
     /// The swinging drop: click / Space while it hangs over the middle.
-    fn step_drop(&mut self, ctx: &mut Ctx, input: &MgInput) {
+    fn step_drop(&mut self, ctx: &mut Ctx, input: &MgInput, dt: f32) {
         if let DropState::Swinging { since } = self.drop_state
             && ctx.t > since + 0.25
         {
             let auto = !self.common.relaxed && ctx.t > since + 7.0;
             if input.pressed || input.hold_pressed || auto {
-                let x = self.drop_x(ctx.t);
+                // where it hung on the frame the player saw: no frame-rate penalty
+                let x = self.drop_x(ctx.t - dt);
                 let acc = score::lemon(x - self.drop_center(), ctx.relaxed);
                 self.drop_state = DropState::Dropped { acc, at: ctx.t };
                 ctx.sounds.push(MiniGameSound::Drop);
@@ -274,7 +287,7 @@ impl Froth {
         self.t = ctx.t;
         let swinging = matches!(self.drop_state, DropState::Swinging { .. });
         if swinging {
-            self.step_drop(ctx, input);
+            self.step_drop(ctx, input, dt);
             // the vanilla goes in before the steam: no steaming while it swings
             if matches!(self.drop, Some((FrothDrop::Vanilla, _))) {
                 self.temp = (self.temp - 0.4 * dt).max(T_START);
@@ -391,7 +404,10 @@ impl Froth {
 
     pub fn autoplay(&self, t: f32, keyboard: bool) -> MgInput {
         if let DropState::Swinging { since } = self.drop_state {
-            let now = t > since + 0.35 && (self.drop_x(t) - self.drop_center()).abs() < 3.0;
+            // the first frame past the middle of the swing, at any frame rate
+            let d = (self.drop_x(t) - self.drop_center()).abs();
+            let past = d <= (self.drop_x(t + 0.004) - self.drop_center()).abs();
+            let now = t > since + 0.35 && d < 6.0 && past;
             return if keyboard {
                 MgInput {
                     hold_pressed: now,
@@ -456,7 +472,7 @@ impl Froth {
             }
         } else if !self.holding
             && self.temp > T_START + 3.0
-            && self.temp < self.band(self.common.relaxed).0
+            && self.temp < self.band(self.common.wide).0
         {
             Hint {
                 key: "minigame.milk_froth.prompt.again",
@@ -739,7 +755,7 @@ impl Froth {
 
     fn draw_dial(&self, ui: &mut Ui, c: Vec2, t: f32) {
         let th = ui.theme.clone();
-        let (lo, hi) = self.band(self.common.relaxed);
+        let (lo, hi) = self.band(self.common.wide);
         // face
         glow_circle(
             c,

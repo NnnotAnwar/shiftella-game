@@ -138,6 +138,8 @@ struct Garnish {
 pub(crate) struct Plate {
     set: PlateSet,
     common: Common,
+    /// Autoplay: the last scripted action fired (one per action, whatever the frame rate).
+    auto_fired: std::cell::Cell<Option<usize>>,
     pieces: Vec<Piece>,
     slots: Vec<Vec2>,
     garnish_kind: GarnishKind,
@@ -373,6 +375,7 @@ impl Plate {
         Plate {
             set,
             common,
+            auto_fired: std::cell::Cell::new(None),
             pieces,
             slots,
             garnish_kind,
@@ -392,6 +395,11 @@ impl Plate {
 
     pub fn focus(&self) -> Vec2 {
         C
+    }
+
+    /// No gauge: Lida's ghost layout is the goal.
+    pub fn zone(&self) -> Option<Vec2> {
+        None
     }
 
     #[cfg(test)]
@@ -654,8 +662,8 @@ impl Plate {
         if keyboard {
             // one action every 0.6 s: Tab, Space per piece, then Space per garnish
             let step = (lt / 0.6) as usize;
-            let frac = lt / 0.6 - step as f32;
-            let fire = frac < 0.03;
+            let fire = self.auto_fired.get() != Some(step);
+            self.auto_fired.set(Some(step));
             let n = self.pieces.len();
             let mut i = MgInput::default();
             if fire {
@@ -699,11 +707,15 @@ impl Plate {
         let gt = lt - self.pieces.len() as f32 * per;
         let gi = (gt / 0.45) as usize;
         match self.garnish.get(gi) {
-            Some(g) => MgInput {
-                pointer: Some(g.at),
-                pressed: gt - gi as f32 * 0.45 < 0.03,
-                ..Default::default()
-            },
+            Some(g) => {
+                let fire = self.auto_fired.get() != Some(1000 + gi);
+                self.auto_fired.set(Some(1000 + gi));
+                MgInput {
+                    pointer: Some(g.at),
+                    pressed: fire,
+                    ..Default::default()
+                }
+            }
             None => MgInput::default(),
         }
     }
