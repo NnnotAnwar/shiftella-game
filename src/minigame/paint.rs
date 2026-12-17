@@ -99,19 +99,53 @@ pub(crate) fn card(
         star_meter(ui, r, mg.preview_quality(), pop, text);
         right = r.x - 8.0;
     }
-    if mg.practised {
-        let label = text.get("minigame.practised");
-        let w = ui.chip_width(label, true);
+    // the Practised / regular's-touch chips shrink to their icons (the word as a tooltip)
+    // when the wish beside them would be cut otherwise (QA 2026-12-17: "Bitter. Like my
+    // mood. No su…" next to the Practised chip)
+    let guest_line = mg
+        .guest
+        .as_ref()
+        .map(|(name, wish)| format!("{name} · {wish}"));
+    let chips: Vec<(String, crate::ui::Tone, Icon, &str)> = [
+        mg.practised.then(|| {
+            (
+                text.get("minigame.practised").to_string(),
+                crate::ui::Tone::Warn,
+                Icon::Star,
+                "practised",
+            )
+        }),
+        mg.variation.touch.map(|touch| {
+            (
+                text.get(&touch.key()).to_string(),
+                crate::ui::Tone::Violet,
+                Icon::Heart,
+                "touch",
+            )
+        }),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let full: f32 = chips
+        .iter()
+        .map(|(label, ..)| ui.chip_width(label, true) + 6.0)
+        .sum();
+    let compact = guest_line.as_ref().is_some_and(|line| {
+        let room = (right - full - x).max(40.0) - 18.0;
+        let st = ui.fonts.fit_width(line, room, &t.small());
+        ui.fonts.measure(line, &st) > room
+    });
+    for (label, tone, icon, id) in &chips {
+        let shown = if compact { "" } else { label.as_str() };
+        let w = ui.chip_width(shown, true);
         let pos = vec2(right - w, tile.center_y() - 11.0);
-        ui.chip(pos, label, crate::ui::Tone::Warn, Some(Icon::Star));
-        right = pos.x - 6.0;
-    }
-    if let Some(touch) = mg.variation.touch {
-        let key = touch.key();
-        let label = text.get(&key);
-        let w = ui.chip_width(label, true);
-        let pos = vec2(right - w, tile.center_y() - 11.0);
-        ui.chip(pos, label, crate::ui::Tone::Violet, Some(Icon::Heart));
+        let r = ui.chip(pos, shown, *tone, Some(*icon));
+        if compact {
+            let cid = ui.id(("minigame_chip", mg.kind.id(), *id));
+            let resp = ui.interact(cid, r);
+            ui.tooltip(&resp, label);
+        }
         right = pos.x - 6.0;
     }
     let avail = (right - x).max(40.0);
@@ -124,15 +158,22 @@ pub(crate) fn card(
         mg.title.as_str()
     };
     // top line: guest portrait chip + wish, or the mini-game's name
-    match &mg.guest {
-        Some((name, wish)) => {
+    match (&mg.guest, &guest_line) {
+        (Some((name, _)), Some(line)) => {
             ui.avatar(vec2(x + 7.0, card.y + 17.0), 14.0, name, None, false);
-            let line = format!("{name} · {wish}");
-            let st = ui.fonts.fit_width(&line, avail - 18.0, &t.small());
-            let s = ui.fonts.ellipsize(&line, avail - 18.0, &st).into_owned();
+            let room = avail - 18.0;
+            let st = ui.fonts.fit_width(line, room, &t.small());
+            // a cut falls between words, and the whole wish is a hover away
+            let s = ui.fonts.ellipsize_words(line, room, &st);
+            if s.as_ref() != line.as_str() {
+                let r = Rect::new(x, card.y + 8.0, avail, 18.0);
+                let wid = ui.id(("minigame_wish", mg.kind.id()));
+                let resp = ui.interact(wid, r);
+                ui.tooltip(&resp, line);
+            }
             ui.fonts.draw(&s, x + 18.0, card.y + 21.0, &st);
         }
-        None => {
+        _ => {
             let micro = t.micro();
             let up = kind_name.to_uppercase();
             let s = ui.fonts.ellipsize(&up, avail, &micro).into_owned();
@@ -140,7 +181,7 @@ pub(crate) fn card(
         }
     }
     let st = ui.fonts.fit_width(title, avail, &t.h2());
-    let s = ui.fonts.ellipsize(title, avail, &st).into_owned();
+    let s = ui.fonts.ellipsize_words(title, avail, &st).into_owned();
     let w = ui.fonts.draw(&s, x, card.y + 38.0, &st);
     // the detail only when it says something the title does not ("Mulled wine · mulled wine")
     let detail_key = detail_key.filter(|k| text.get(k).to_lowercase() != title.to_lowercase());

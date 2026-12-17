@@ -431,6 +431,21 @@ impl Fonts {
         out
     }
 
+    /// Like [`Fonts::ellipsize`], but the cut falls between words ("No sugar, no…", never
+    /// "No su…") unless a single word is wider than the room.
+    pub fn ellipsize_words<'a>(
+        &self,
+        text: &'a str,
+        max_w: f32,
+        style: &TextStyle,
+    ) -> Cow<'a, str> {
+        let out = ellipsize_words_with(text, max_w, |s| self.measure(s, style));
+        if matches!(out, Cow::Owned(_)) {
+            note_cut(text);
+        }
+        out
+    }
+
     /// Greedy word-wrap into lines no wider than `max_w`.
     pub fn wrap(&self, text: &str, max_w: f32, style: &TextStyle) -> Vec<String> {
         wrap_with(text, max_w, |s| self.measure(s, style))
@@ -675,6 +690,36 @@ pub fn ellipsize_with<'a>(
     Cow::Owned(format!("{}…", text[..bounds[lo]].trim_end()))
 }
 
+/// [`ellipsize_with`], the cut moved back to the last space (and any "·" / "," before it)
+/// when there is one: the line ends after a whole word.
+pub fn ellipsize_words_with<'a>(
+    text: &'a str,
+    max_w: f32,
+    measure: impl Fn(&str) -> f32,
+) -> Cow<'a, str> {
+    let cut = ellipsize_with(text, max_w, &measure);
+    let Cow::Owned(c) = &cut else {
+        return cut;
+    };
+    let kept = c.trim_end_matches('…');
+    // the cut fell right at a word's end, or inside a word: back to the last space
+    let head = if text[kept.len()..].starts_with(char::is_whitespace) {
+        kept
+    } else {
+        match kept.rfind(char::is_whitespace) {
+            Some(i) => &kept[..i],
+            None => return cut,
+        }
+    };
+    // no separator left hanging before the "…" ("Hana ·…")
+    let head = head.trim_end_matches([' ', '\u{a0}', '·', ',', ';', ':', '.', '—', '-']);
+    if head.is_empty() || head == kept {
+        cut
+    } else {
+        Cow::Owned(format!("{head}…"))
+    }
+}
+
 /// Up to two initials, uppercase ("Lída Nováková" → "LN", "їжак" → "Ї").
 pub fn initials(name: &str) -> String {
     let words: Vec<&str> = name.split_whitespace().collect();
@@ -751,6 +796,32 @@ mod tests {
         assert!(e.starts_with("Ďakujem"));
         assert_eq!(ellipsize_with("abc", 5.0, mono), "");
         assert_eq!(ellipsize_with("abc", 12.0, mono), "…");
+    }
+
+    /// QA 2026-12-17: the mini-game card's wish line was cut mid-word ("No su…").
+    #[test]
+    fn a_word_ellipsis_ends_after_a_whole_word() {
+        let line = "Passenger · Bitter. Like my mood. No sugar.";
+        let e = ellipsize_words_with(line, 360.0, mono);
+        assert_eq!(e, "Passenger · Bitter. Like my mood…");
+        assert!(mono(&e) <= 360.0);
+        assert_eq!(
+            ellipsize_words_with("Hana · Something", 80.0, mono),
+            "Hana…"
+        );
+        // cut right at a word's end: kept as it is
+        assert_eq!(ellipsize_words_with("ab cd ef", 60.0, mono), "ab cd…");
+        // a "·" left hanging goes with the cut word
+        assert_eq!(
+            ellipsize_words_with("Hana · Something warm", 110.0, mono),
+            "Hana…"
+        );
+        // one long word: cut inside it as before
+        assert_eq!(
+            ellipsize_words_with("Supercalifragilistic", 60.0, mono),
+            "Super…"
+        );
+        assert_eq!(ellipsize_words_with("short", 100.0, mono), "short");
     }
 
     #[test]
