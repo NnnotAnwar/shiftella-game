@@ -313,7 +313,7 @@ to finish the story.
   pleases those who live by shifts, the radiator steams in the cold and the cat sleeps on its
   bed, board games please groups, a fish tank the tables beside it, and an upright piano may
   get played late at night. Some unlock by night, others with reputation, a restoration or
-  Advent — a locked card says how. A doorway always stays free.
+  Advent — a locked card says how. Decor never stands in the doorway.
 * **While holding a piece** the atmosphere meter and a little label over the piece show how
   much coziness it would add or take (`+0,6`), the lamps' warm pools appear with the seats
   they light (a warm dot = lit, a violet ring = in the dark), and decor shows its 3-tile

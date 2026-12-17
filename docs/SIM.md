@@ -788,8 +788,8 @@ chip and a tooltip line on the build card. Only pieces in the hall count, each *
 Caps: coziness +4, patience ×1.25, satisfaction +4. No RNG; a café without these pieces plays
 exactly as before (grandma's layout and the player-bot never place them). `furniture_views`
 sets `active` = the Cozy perk works now (dripping umbrellas, steaming radiator, tree lights).
-Placement: nothing but rugs and hanging pieces may stand on a doorway's inner tile (`Grid::inside_door`,
-`CommandError::BlocksPath`). Screenshots: `SHIFTELLA_DECOR=1|rain|snow` places every piece
+Placement: no standing decor piece on a doorway's inner tile (rugs and hanging pieces may;
+`Grid::inside_door`, `CommandError::BlocksPath`). Screenshots: `SHIFTELLA_DECOR=1|rain|snow` places every piece
 (`World::debug_decorate`).
 
 ## 11. Hands-on appliances (v0.2, `sim::equipment`, design/v0.2.md §B)

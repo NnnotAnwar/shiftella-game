@@ -132,7 +132,7 @@ pub(crate) fn serve_bonus(w: &World, content: &Content, pi: usize) -> f32 {
                 ..
             } = perk
                 && party.members.len() as u32 >= *min_party
-                && (archetypes.is_empty() || archetypes.iter().any(|x| *x == party.archetype))
+                && (archetypes.is_empty() || archetypes.contains(&party.archetype))
                 && near.is_none_or(|r| {
                     pieces
                         .iter()
@@ -218,9 +218,9 @@ pub(crate) fn check_unlocks(w: &mut World, content: &Content) {
 pub const SHOWCASE: &[(&str, i32, i32, u8)] = &[
     ("czech_poster", 3, 1, 0),
     ("upright_piano", 8, 1, 0),
-    ("hanging_plants", 9, 3, 0),
+    ("hanging_plants", 13, 3, 0),
     ("radiator_bed", 15, 1, 0),
-    ("station_clock", 19, 1, 0),
+    ("station_clock", 17, 1, 0),
     ("umbrella_stand", 24, 1, 0),
     ("waiting_bench", 25, 1, 0),
     ("newspaper_stand", 27, 1, 0),

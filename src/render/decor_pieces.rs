@@ -684,16 +684,10 @@ fn board_games(o: Vec2, w: f32, d: f32, st: &FurnitureState, seed: u32) {
             3.0,
         );
         // the box spines stick out a little over the side
-        for i in 0..3 {
+        for (i, hex) in boxes.iter().take(3).enumerate() {
             let by = y0 + sd - h + 8.0 + i as f32 * 15.0;
-            rect_v(
-                x + 2.0,
-                by,
-                sw - 4.0,
-                2.0,
-                alpha(Color::from_hex(boxes[i]), 0.8),
-                alpha(Color::from_hex(boxes[i]), 0.6),
-            );
+            let col = Color::from_hex(*hex);
+            rect_v(x + 2.0, by, sw - 4.0, 2.0, alpha(col, 0.8), alpha(col, 0.6));
         }
         return;
     }

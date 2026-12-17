@@ -270,8 +270,8 @@ impl Default for RestoreFile {
 /// ([`PERK_COZY_MAX`], [`PERK_PATIENCE_MAX`], [`PERK_SATISFACTION_MAX`]). `sim::decor`.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub enum DecorPerk {
-    /// + coziness (0–100 scale) while `when` holds — wet nights, the cold months, Advent; with
-    /// `near_door` only when the piece stands within that many tiles of a door.
+    /// Adds coziness (0–100 scale) while `when` holds — wet nights, the cold months, Advent;
+    /// with `near_door` only when the piece stands within that many tiles of a door.
     Cozy {
         add: f32,
         #[serde(default)]
@@ -290,9 +290,9 @@ pub enum DecorPerk {
         archetypes: Vec<String>,
         tip: String,
     },
-    /// + satisfaction once seated and served: parties of at least `min_party`, of these
-    /// archetypes (empty = anyone), seated within `near` tiles of the piece (`None` = anywhere
-    /// in the hall).
+    /// Adds satisfaction once seated and served: parties of at least `min_party`, of these
+    /// archetypes (empty = anyone), seated within `near` tiles of the piece (`None` =
+    /// anywhere in the hall).
     Satisfaction {
         add: f32,
         #[serde(default)]

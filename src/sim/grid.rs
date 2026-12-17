@@ -883,9 +883,11 @@ pub fn can_place(
         }
         _ => {}
     }
-    // the doorway stays clear: nothing solid (nor a seat) on a tile right inside a door — a
-    // rug or a doormat-flat piece is fine (0.3.11: an umbrella stand narrowed the way in)
-    if !is_rug_layer(def)
+    // the doorway stays clear of decor: no standing decor piece on a tile right inside a door
+    // — a rug or a hanging piece is fine (0.3.11: an umbrella stand narrowed the way in;
+    // tables, seats and counters keep the older rule, the street-to-hall path check)
+    if def.category == BuildCategory::Decor
+        && !is_rug_layer(def)
         && footprint(def, x, y, rot)
             .iter()
             .any(|t| grid.inside_door(*t))
