@@ -43,6 +43,11 @@ impl Step {
         }
     }
 
+    /// The story's first day skips the schedule and building cards (the sandbox shows all).
+    fn shown(self, mode: sim::Mode) -> bool {
+        mode != sim::Mode::Story || !matches!(self, Step::App | Step::Build)
+    }
+
     /// Day steps only (kept for the card layout code).
     pub fn night(self) -> bool {
         false
@@ -127,6 +132,17 @@ impl GameScreen {
             if let Some(p) = &mut self.extra.tutorial {
                 p.step = FIRST_NIGHT as u32;
                 p.panel_seen = false;
+            }
+            return;
+        }
+        // story: day 1 is a solo night — the schedule and building come later (their dock
+        // entries arrive with them, `hud::Reveal`), so the first day only welcomes and starts
+        if !step.shown(self.world.mode()) {
+            let mode = self.world.mode();
+            while let Some(p) = &self.extra.tutorial
+                && current(p).is_some_and(|i| !STEPS[i].shown(mode))
+            {
+                self.tutorial_advance();
             }
             return;
         }
@@ -254,7 +270,10 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let title_st = t.strong().size(15.0);
     let lines = ui.fonts.wrap(&body, w - 32.0, &body_st);
     let h = 16.0 + 16.0 + 24.0 + lines.len() as f32 * body_st.line_h() + 14.0 + 28.0 + 14.0;
-    let (n, of) = (i + 1, STEPS.len());
+    // "1/2": counted over the cards this mode shows
+    let mode = g.world.mode();
+    let n = STEPS[..=i].iter().filter(|s| s.shown(mode)).count();
+    let of = STEPS.iter().filter(|s| s.shown(mode)).count();
     let panel_open = step.panel().is_some() && g.panel == step.panel();
     let target = if panel_open {
         g.anchor("panel")

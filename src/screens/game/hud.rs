@@ -30,6 +30,82 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     dock(g, ui, cx);
 }
 
+/// Progressive disclosure: in the story, a HUD entry arrives with its feature instead of
+/// crowding the first night (the solo nights 1–2 need neither the crew nor the duties board;
+/// the book, building, the camera and the back step come on the second day/night). The
+/// hotkeys always work, the sandbox and later nights show everything, and an entry that has
+/// just arrived glows softly ("new") on that night until it is opened once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reveal {
+    Crew,
+    Duties,
+    Build,
+    Book,
+    Camera,
+    Backstep,
+}
+
+impl Reveal {
+    fn id(self) -> &'static str {
+        match self {
+            Reveal::Crew => "crew",
+            Reveal::Duties => "duties",
+            Reveal::Build => "build",
+            Reveal::Book => "book",
+            Reveal::Camera => "camera",
+            Reveal::Backstep => "backstep",
+        }
+    }
+
+    /// The story night it first shows on.
+    fn night(self) -> u32 {
+        match self {
+            Reveal::Crew | Reveal::Duties => sim::FIRST_HIRE_NIGHT,
+            Reveal::Build | Reveal::Book | Reveal::Camera | Reveal::Backstep => 2,
+        }
+    }
+
+    /// Is it on the HUD?
+    pub fn shown(self, g: &GameScreen) -> bool {
+        let w = &g.world;
+        if w.mode() != sim::Mode::Story || w.night() >= self.night() {
+            return true;
+        }
+        match self {
+            // a helper (or a candidate) means the crew has arrived, whatever the night
+            Reveal::Crew | Reveal::Duties => {
+                w.staff().iter().any(|s| !s.owner) || !w.candidates().is_empty()
+            }
+            _ => false,
+        }
+    }
+
+    /// Just arrived tonight (or today) and not opened yet: the soft "new" glow.
+    pub fn is_new(self, g: &GameScreen) -> bool {
+        g.world.mode() == sim::Mode::Story
+            && g.world.night() == self.night()
+            && !g.extra.reveals_seen.iter().any(|s| s == self.id())
+    }
+
+    /// Opened once: the glow goes for good.
+    pub fn seen(self, g: &mut GameScreen) {
+        if self.is_new(g) {
+            g.extra.reveals_seen.push(self.id().to_string());
+        }
+    }
+}
+
+/// The "new" glow around an entry that has just arrived: a breathing amber edge and a dot.
+pub fn new_glow(ui: &Ui, r: Rect) {
+    let t = &ui.theme;
+    let k = (ui.time() as f32 * 2.4).sin() * 0.5 + 0.5;
+    fill_rrect(r.grow(2.0), 9.0, with_a(t.amber, 0.06 + 0.08 * k));
+    draw::stroke_rrect(r.grow(1.0), 8.0, 1.5, with_a(t.amber, 0.35 + 0.4 * k));
+    let dot = vec2(r.right() - 3.0, r.y + 3.0);
+    glow_circle(dot, 7.0, with_a(t.amber, 0.35 * k));
+    draw_circle(dot.x, dot.y, 3.0, t.amber);
+}
+
 fn weekday_short(w: crate::content::Weekday) -> String {
     format!("ui.weekday.{}", w.id())
 }
@@ -175,7 +251,25 @@ fn doors_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .any(|c| c.id == sim::TILL_ITEM);
     let hers = closing && w.karolina_checklist_slot(sim::TILL_ITEM).is_some();
     let counted = closing && w.till_counted();
+    // the opening list is all ticked: nothing left to prepare, so the doors chip invites
+    // opening now instead of leaving the player idle until 21:59
+    let ready = prep && {
+        let opening = |id: &str| {
+            content
+                .app
+                .checklists
+                .iter()
+                .any(|c| c.id == id && c.list == crate::content::ChecklistKind::Opening)
+        };
+        let mut items = w.app().checklist.iter().filter(|c| opening(&c.id));
+        let mut any = false;
+        items.all(|c| {
+            any = true;
+            c.done
+        }) && any
+    };
     let waiting = w.waiting_for_doors()
+        || ready
         || (w.waiting_to_close() && !hers && !counted)
         || (closing && has_till && w.closing_rest_done(content) && !hers && !counted);
     let t = ui.theme.clone();
@@ -697,6 +791,19 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         "dock.build",
         "dock.log",
     ];
+    // progressive disclosure: the crew, the duties board and building arrive with their
+    // feature (the hotkeys work all along)
+    let reveal = |p: Panel| match p {
+        Panel::Crew => Some(Reveal::Crew),
+        Panel::Duties => Some(Reveal::Duties),
+        Panel::Build => Some(Reveal::Build),
+        _ => None,
+    };
+    let shown: Vec<bool> = items
+        .iter()
+        .map(|it| reveal(it.3).is_none_or(|r| r.shown(g)))
+        .collect();
+    let book_shown = Reveal::Book.shown(g);
     let widths: Vec<f32> = items
         .iter()
         .map(|(ic, l, k, _)| ui.button_width(&Button::new(loc.tr(l)).ghost().icon(*ic).shortcut(k)))
@@ -707,14 +814,35 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .icon(Icon::Book)
             .shortcut(&kk),
     );
-    let total: f32 =
-        widths.iter().sum::<f32>() + book_w + 4.0 * (items.len() as f32 + 1.0) + 36.0 + 32.0;
+    let n = shown.iter().filter(|s| **s).count() + usize::from(book_shown);
+    let total: f32 = widths
+        .iter()
+        .zip(&shown)
+        .filter(|(_, s)| **s)
+        .map(|(w, _)| *w)
+        .sum::<f32>()
+        + if book_shown { book_w } else { 0.0 }
+        + 4.0 * n as f32
+        + 36.0
+        + 32.0;
     let tb = anchored(ui.screen(), Anchor::BottomLeft, vec2(total, 36.0), 12.0);
     ui.glass(tb, &Glass::hud());
     let mut fr = Flow::row(tb.inset(4.0), 4.0);
     for (i, ((ic, l, k, p), w)) in items.iter().zip(widths).enumerate() {
+        if !shown[i] {
+            continue;
+        }
         let r = fr.next(w);
         g.anchors.push((anchor_names[i], r));
+        let rv = reveal(*p);
+        if g.panel == Some(*p)
+            && let Some(rv) = rv
+        {
+            rv.seen(g);
+        }
+        if rv.is_some_and(|rv| rv.is_new(g)) {
+            new_glow(ui, r);
+        }
         if ui
             .button(
                 ("dock", i),
@@ -734,16 +862,24 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         }
     }
     // the recipe book is an overlay, not a panel
-    let book = Button::new(loc.tr("ui.toolbar.book"))
-        .ghost()
-        .icon(Icon::Book)
-        .shortcut(&kk)
-        .selected(g.hands.book.is_some());
-    let bw = ui.button_width(&book);
-    let br = fr.next(bw);
-    g.anchors.push(("dock.book", br));
-    if ui.button(("dock", "book"), br, &book).clicked {
-        g.open_book(None);
+    if book_shown {
+        if g.hands.book.is_some() {
+            Reveal::Book.seen(g);
+        }
+        let book = Button::new(loc.tr("ui.toolbar.book"))
+            .ghost()
+            .icon(Icon::Book)
+            .shortcut(&kk)
+            .selected(g.hands.book.is_some());
+        let bw = ui.button_width(&book);
+        let br = fr.next(bw);
+        g.anchors.push(("dock.book", br));
+        if Reveal::Book.is_new(g) {
+            new_glow(ui, br);
+        }
+        if ui.button(("dock", "book"), br, &book).clicked {
+            g.open_book(None);
+        }
     }
     let help_tip = loc.tr("ui.help.tip");
     if ui

@@ -50,6 +50,16 @@ warm, pay off the debt — or let the café go, gently. Nothing here is meant to
 Story mode has 30 nights and exactly two endings — «Light in the Window» and «Last Train».
 Sandbox is endless, with a random town from a seed you can share.
 
+**The HUD fills in as the story goes.** The first night is a solo night, so the story starts with
+a small dock (Shiftella, Log, How to play, menu). **Build** and the recipe **Book** join it on
+the second day, the **camera** and **Step out back** on the second night, **Crew** and
+**Duties** with the first candidates on day 3. Whatever has just arrived glows softly (amber
+edge, a dot) on its first night until you open it once. The hotkeys work from the start, the
+sandbox shows everything, and a save from a later night shows everything too. The first day's
+tutorial is two cards (welcome, start the night); the sandbox's tour also shows the schedule
+and building. In the preparation half hour, once the opening list is all done, the doors chip
+lights up as an invitation to open early (`hud::Reveal`, `SessionExtra::reveals_seen`).
+
 ### Sandbox modes: Endless or Challenge
 
 The sandbox setup has a **Mode** choice. **Endless** (the default) is the calm sandbox as it

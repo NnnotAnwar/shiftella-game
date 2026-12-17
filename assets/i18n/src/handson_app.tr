@@ -715,16 +715,16 @@ uk Старій кавоварці треба хвилинку, щоб прок�
 ru Старой кофемашине нужна минутка, чтобы проснуться. Держи, пока не загудит.
 
 tutorial.checklist_open
-cs Zbytek otevíracích rituálů mám v Shiftelle ({key.app}) — fajfky na lampě, lednici, pokladně. Do 22:00 je zavřeno, stihnu to v klidu; všechno do 22:30 a kavárna je připravená.
-en The rest of the opening rituals are in Shiftella ({key.app}) — little ticks on the lamp, the fridge, the till. The doors stay shut till 22:00, so there's time; all done by 22:30 and the café is ready.
-uk Решта ритуалів відкриття — у Shiftella ({key.app}): позначки на лампі, холодильнику, касі. До 22:00 зачинено, я встигну спокійно; усе до 22:30 — і кав'ярня готова.
-ru Остальные ритуалы открытия — в Shiftella ({key.app}): отметки на лампе, холодильнике, кассе. До 22:00 закрыто, я успею спокойно; всё до 22:30 — и кафе готово.
+cs Zbytek otevíracího seznamu je v Shiftelle ({key.app}): lampa, lednice, pokladna. Každý úkol vlastníma rukama zvedne Náladu nahoře. Žádný spěch — otevírá se ve 22:00.
+en The rest of the opening list is in Shiftella ({key.app}): the lamp, the fridge, the till. Each one done by hand lifts the Mood up top. No rush — the doors open at 22:00.
+uk Решта списку відкриття — у Shiftella ({key.app}): лампа, холодильник, каса. Кожна справа власноруч піднімає «Настрій» угорі. Без поспіху — відчиняємо о 22:00.
+ru Остальной список открытия — в Shiftella ({key.app}): лампа, холодильник, касса. Каждое дело своими руками поднимает «Настроение» наверху. Без спешки — открываемся в 22:00.
 
 tutorial.checklist_close
-cs Poslední objednávky byly v 5:15 — čas pořádně zavřít: nádobí a lednici hned, pokladnu a kávovar, až bude prázdno ({key.app}). Po poctivém zavření je zítřejší otevření dvakrát rychlejší.
-en Last call was at 5:15 — time to close properly: the dishes and the fridge now, the till and the machine once the café is empty ({key.app}). A tidy close makes tomorrow's opening twice as quick.
-uk Останнє замовлення було о 5:15 — час зачинитися як слід: посуд і холодильник зараз, касу й кавоварку — коли стане порожньо ({key.app}). Після охайного закриття завтра відкриюся вдвічі швидше.
-ru Последний заказ был в 5:15 — пора закрыться как следует: посуду и холодильник сейчас, кассу и кофемашину — когда опустеет ({key.app}). После аккуратного закрытия завтра откроюсь вдвое быстрее.
+cs Poslední objednávky byly v 5:15. Čas zavírat: nádobí a lednici hned, pokladnu a kávovar, až bude prázdno ({key.app}). Poctivé zavření zrychlí zítřejší otevření.
+en Last call was at 5:15. Time to close: the dishes and the fridge now, the till and the machine once it's empty ({key.app}). A tidy close makes tomorrow's opening quicker.
+uk Останнє замовлення було о 5:15. Час зачинятися: посуд і холодильник зараз, касу й кавоварку — коли стане порожньо ({key.app}). Охайне закриття пришвидшить завтрашнє відкриття.
+ru Последний заказ был в 5:15. Пора закрываться: посуду и холодильник сейчас, кассу и кофемашину — когда опустеет ({key.app}). Аккуратное закрытие ускорит завтрашнее открытие.
 
 tutorial.greet
 cs To je Mirek. Babiččin nejstarší štamgast. Zamávat neuškodí.

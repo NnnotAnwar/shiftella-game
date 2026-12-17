@@ -428,7 +428,13 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let _ = y;
     // shortcuts to the panels
     let br = Rect::new(c.x, c.bottom() - 72.0, c.w, 28.0);
-    let (a, b) = br.split_left(br.w / 2.0 - 3.0, 6.0);
+    // (story: building arrives on the second day — then the row splits in two)
+    let build = super::hud::Reveal::Build.shown(g);
+    let (a, b) = if build {
+        br.split_left(br.w / 2.0 - 3.0, 6.0)
+    } else {
+        (br, Rect::default())
+    };
     if ui
         .button(
             "plan_app",
@@ -443,17 +449,18 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     {
         g.panel = Some(super::Panel::App);
     }
-    if ui
-        .button(
-            "plan_build",
-            b,
-            &Button::new(loc.tr("ui.toolbar.build"))
-                .icon(Icon::Build)
-                .shortcut(&crate::settings::keys::label(
-                    crate::settings::keys::Action::Build,
-                )),
-        )
-        .clicked
+    if build
+        && ui
+            .button(
+                "plan_build",
+                b,
+                &Button::new(loc.tr("ui.toolbar.build"))
+                    .icon(Icon::Build)
+                    .shortcut(&crate::settings::keys::label(
+                        crate::settings::keys::Action::Build,
+                    )),
+            )
+            .clicked
     {
         g.panel = Some(super::Panel::Build);
     }

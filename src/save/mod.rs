@@ -71,6 +71,10 @@ pub struct SessionExtra {
     /// hint over the app's checklist goes once it's familiar; 99 = dismissed).
     #[serde(default)]
     pub checklist_tip: u32,
+    /// HUD entries that arrived with their feature (`hud::Reveal`) and have been opened once:
+    /// their "new" glow is gone.
+    #[serde(default)]
+    pub reveals_seen: Vec<String>,
 }
 
 /// Where the first-time tutorial is (see `screens::game::tutorial`).

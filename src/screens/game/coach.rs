@@ -182,6 +182,14 @@ fn helpers(g: &GameScreen) -> usize {
     g.world.staff().iter().filter(|s| !s.owner).count()
 }
 
+/// The mini-game's own guide card ("how to play") is up.
+fn guide_open(g: &GameScreen) -> bool {
+    g.hands
+        .minigame
+        .as_ref()
+        .is_some_and(|m| m.game.guide_open())
+}
+
 /// Should the step appear now?
 pub(super) fn trigger(g: &GameScreen, content: &crate::content::Content, id: &str) -> bool {
     let after = |prev: &str| done(g, prev);
@@ -204,7 +212,8 @@ pub(super) fn trigger(g: &GameScreen, content: &crate::content::Content, id: &st
         "greet" => night && mirek(g).is_some_and(|(_, p)| !p.greeted),
         "take_order" => after("greet") && night && mirek(g).is_some(),
         "pick_recipe" => after("take_order") && g.hands.order.is_some(),
-        "pour_over" => after("pick_recipe") && busy,
+        // after the game's own "how to play" card: one lesson at a time
+        "pour_over" => after("pick_recipe") && busy && !guide_open(g),
         "quick_brew" => g
             .hands
             .order
@@ -342,7 +351,13 @@ fn target(
     let around = |p: Vec2, w: f32, h: f32| Rect::new(p.x - w / 2.0, p.y - h / 2.0, w, h);
     match id {
         "light_window" => {
-            // the window nearest the middle of the front wall
+            // grandma's lamp in the window itself (the thing to click: its little box) …
+            if let Some(uid) = g.world.window_light(content)
+                && let Some(r) = furniture_rect(g, ui, uid, 0.9)
+            {
+                return Some(r);
+            }
+            // … else the window nearest the middle of the front wall
             let grid = g.world.grid();
             let mid = grid.width as f32 / 2.0;
             let mut best: Option<(f32, (i32, i32))> = None;
@@ -520,6 +535,10 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         "hud.ticker",
         "hud.tipjar",
         "hud.atmosphere",
+        "hud.open_doors",
+        "hud.mood",
+        "hud.window_lamp",
+        "hud.queue",
         "rail",
         "order.card",
         "moment.card",

@@ -259,10 +259,13 @@ fn pick(g: &mut GameScreen, content: &Rc<Content>, route: &str) {
 
 /// At night, beside the atmosphere meter: "Step out back" while the back step is open.
 pub fn backstep_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    use super::hud::Reveal;
+    // (story: from the second night — the first one is busy enough)
     if g.world.phase() != sim::Phase::Night
         || g.world.backstep_block(cx.content).is_some()
         || g.overlay_open()
         || g.summary.is_some()
+        || !Reveal::Backstep.shown(g)
     {
         return;
     }
@@ -284,8 +287,12 @@ pub fn backstep_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let r = Rect::new(12.0 + 30.0 + 6.0, top, w, 30.0);
     g.anchors.push(("hud.backstep", r));
     ui.glass(r, &Glass::hud().radius(8.0));
+    if Reveal::Backstep.is_new(g) {
+        super::hud::new_glow(ui, r);
+    }
     let br = r.inset(4.0);
     if ui.button("walk_backstep", br, &b).clicked {
+        Reveal::Backstep.seen(g);
         cx.audio.play_sfx_vol(Sfx::DoorCreak, 0.9);
         step_out(g, cx.content, None);
     }

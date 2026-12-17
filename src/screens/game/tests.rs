@@ -1311,3 +1311,53 @@ fn cafe_music_blackout_battery_dawn_and_ending() {
     g.update_audio(&c, &mut a);
     assert_eq!(a.music(), Some(Track::EndingLight));
 }
+
+/// Progressive disclosure (`hud::Reveal`): the story's solo first night has a small HUD; the
+/// book and building come on day 2, the crew and the duties board on day 3; what has just
+/// arrived glows until opened, only on its own night; the sandbox shows everything at once.
+#[test]
+fn the_hud_fills_in_as_the_story_goes() {
+    use super::hud::Reveal;
+    let all = [
+        Reveal::Crew,
+        Reveal::Duties,
+        Reveal::Build,
+        Reveal::Book,
+        Reveal::Camera,
+        Reveal::Backstep,
+    ];
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let g = GameScreen::new_story(&c, "cozy", true);
+    for r in all {
+        assert!(!r.shown(&g), "{r:?} waits on night 1");
+        assert!(!r.is_new(&g));
+    }
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 2, None, true);
+    for r in [
+        Reveal::Build,
+        Reveal::Book,
+        Reveal::Camera,
+        Reveal::Backstep,
+    ] {
+        assert!(r.shown(&g) && r.is_new(&g), "{r:?} arrives on night 2");
+    }
+    assert!(!Reveal::Crew.shown(&g) && !Reveal::Duties.shown(&g));
+    Reveal::Book.seen(&mut g);
+    assert!(!Reveal::Book.is_new(&g), "opened once: no more glow");
+    assert!(Reveal::Build.is_new(&g));
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 3, None, true);
+    assert!(Reveal::Crew.shown(&g) && Reveal::Duties.shown(&g));
+    assert!(Reveal::Crew.is_new(&g));
+    assert!(
+        !Reveal::Build.is_new(&g),
+        "the glow is for its own night only"
+    );
+    let g = GameScreen::new_sandbox(&c, Default::default());
+    for r in all {
+        assert!(r.shown(&g) && !r.is_new(&g), "{r:?} in the sandbox");
+    }
+}

@@ -190,7 +190,7 @@ uk Ти сама його промила — знову гуде як слід, 
 ru Ты сама его промыла — снова гудит как надо, и ни кроны не стоило.
 
 tutorial.equipment
-cs I zbytek kuchyně má své drobné práce: hrnec polévky na sporák, mléko z lednice. Co svítí, to můžu použít. Každý klik mi přidá práci do fronty — vidím ji nad hlavou a vlevo dole ({key.queue}).
-en The rest of the kitchen has small jobs too: a pot of soup on the stove, the milk out of the fridge. Whatever glows, I can use. Every click adds a job to my queue — it floats over my head and sits bottom-left ({key.queue}).
-uk Решта кухні теж має дрібні справи: каструлю супу на плиту, молоко з холодильника. Що світиться — тим можна скористатися. Кожен клік додає справу в мою чергу — вона над головою і ліворуч унизу ({key.queue}).
-ru У остальной кухни тоже есть мелкие дела: кастрюлю супа на плиту, молоко из холодильника. Что светится — тем можно воспользоваться. Каждый клик добавляет дело в мою очередь — она над головой и слева внизу ({key.queue}).
+cs Sporák a lednice taky svítí: postavit polévku, vyndat mléko. Každý klik je práce do mé fronty — nad hlavou a vlevo dole ({key.queue}).
+en The stove and the fridge glow too: soup on, milk out. Each click adds a job to my queue — over my head and bottom-left ({key.queue}).
+uk Плита й холодильник теж світяться: поставити суп, дістати молоко. Кожен клік — справа в мою чергу: над головою й ліворуч унизу ({key.queue}).
+ru Плита и холодильник тоже светятся: поставить суп, достать молоко. Каждый клик — дело в мою очередь: над головой и слева внизу ({key.queue}).

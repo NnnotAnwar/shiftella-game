@@ -9,10 +9,10 @@ uk Відчиняємо о 22:00
 ru Открываемся в 22:00
 
 prep.toast.start.body
-cs Půl hodiny do prvních hostů — hodiny v 21:59 počkají, až otevřeš ({key.doors}). Rozsviť okno, nahřej kávovar, pusť desku; parta ti pomůže — seznam na otevření je v Shiftelle ({key.app}).
-en Half an hour before the first guests — at 21:59 the clock waits until you open the doors ({key.doors}). Light the window, warm up the machine, put on a record; the crew helps — the opening list is in Shiftella ({key.app}).
-uk Пів години до перших гостей — о 21:59 годинник чекає, поки відчиниш ({key.doors}). Засвіти вікно, нагрій кавоварку, постав платівку; команда допоможе — список на відкриття в Shiftella ({key.app}).
-ru Полчаса до первых гостей — в 21:59 часы ждут, пока откроешь ({key.doors}). Зажги окно, разогрей кофемашину, поставь пластинку; команда поможет — список на открытие в Shiftella ({key.app}).
+cs Půl hodiny do prvních hostů. Rozsviť okno, nahřej kávovar — seznam na otevření je v Shiftelle ({key.app}). V 21:59 hodiny počkají, až otevřeš ({key.doors}).
+en Half an hour before the first guests. Light the window, warm up the machine — the opening list is in Shiftella ({key.app}). At 21:59 the clock waits until you open the doors ({key.doors}).
+uk Пів години до перших гостей. Засвіти вікно, нагрій кавоварку — список на відкриття в Shiftella ({key.app}). О 21:59 годинник чекає, поки відчиниш ({key.doors}).
+ru Полчаса до первых гостей. Зажги окно, разогрей кофемашину — список на открытие в Shiftella ({key.app}). В 21:59 часы ждут, пока откроешь ({key.doors}).
 
 prep.toast.doors_open.title
 cs Otevřeno

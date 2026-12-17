@@ -197,7 +197,16 @@ fn finder_rect(s: Rect) -> Rect {
 
 /// The camera button beside the atmosphere meter (and the back-step chip), night only.
 pub fn button(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
-    if g.world.phase() != Phase::Night || g.summary.is_some() || g.photo.finder.is_some() {
+    use super::hud::Reveal;
+    if g.photo.finder.is_some() {
+        Reveal::Camera.seen(g);
+    }
+    // (story: from the second night, after the first polaroid; P works all along)
+    if g.world.phase() != Phase::Night
+        || g.summary.is_some()
+        || g.photo.finder.is_some()
+        || !Reveal::Camera.shown(g)
+    {
         return;
     }
     let loc = cx.loc;
@@ -213,6 +222,9 @@ pub fn button(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let r = Rect::new(12.0, top, 30.0, 30.0);
     g.anchors.push(("hud.camera", r));
     ui.glass(r, &Glass::hud().radius(8.0));
+    if Reveal::Camera.is_new(g) {
+        super::hud::new_glow(ui, r);
+    }
     let left_n = g.world.photos_left();
     let tip = format!(
         "{} (P) · {}",
