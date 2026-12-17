@@ -377,6 +377,36 @@ fn one_line_a_night_and_each_line_once() {
     assert_eq!(said.len(), 3, "{said:?}");
 }
 
+#[test]
+fn the_first_unlock_day_hints_once() {
+    let c = content();
+    let first = c
+        .build
+        .restore
+        .projects
+        .iter()
+        .map(|p| p.from_night)
+        .min()
+        .unwrap();
+    let mut w = day(&c, first - 1);
+    assert_eq!(w.build.restore.hint_night, 0);
+    let ev = play_night(&mut w, &c);
+    let hints = |ev: &[SimEvent]| {
+        ev.iter()
+            .filter(|e| matches!(e, SimEvent::RestoreHint))
+            .count()
+    };
+    assert_eq!(hints(&ev), 1);
+    assert_eq!(w.build.restore.hint_night, first);
+    // once per save: not again, also not after a save / load
+    let text = w.save_to_string().unwrap();
+    let mut w = World::load_from_str(&text).unwrap();
+    w.rebuild_caches(&c);
+    let ev = play_night(&mut w, &c);
+    assert_eq!(hints(&ev), 0);
+    assert_eq!(w.build.restore.hint_night, first);
+}
+
 /// The headless balance bot never restores (Classic stays exactly as hard).
 #[test]
 fn the_balance_bot_never_restores() {

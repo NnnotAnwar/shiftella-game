@@ -258,3 +258,17 @@ cs Tikají. Babi, snad se nezlobíš. Ve 3:33 se stejně zastaví.
 en It ticks. Grandma, I hope you don't mind. It stops at 3:33 all the same.
 uk Цокає. Бабусю, сподіваюся, ти не сердишся. О 3:33 він однаково зупиняється.
 ru Тикают. Бабушка, надеюсь, ты не сердишься. В 3:33 они всё равно останавливаются.
+
+# The first day a project can start (night 10): Karolina's gentle hint in the log, once
+ui.restore.hint
+cs Babiččina kavárna by si zasloužila trochu péče. Plánovač má pár nápadů.
+en Grandma's café could use a little care. The planner has a few ideas.
+uk Бабусиній кав'ярні не завадило б трохи турботи. У планувальнику є кілька ідей.
+ru Бабушкиному кафе не помешает немного заботы. В планировщике есть пара идей.
+
+# The day planner's attic button (half a row; the full name is in its tooltip)
+ui.restore.attic_short
+cs Půda
+en Attic
+uk Горище
+ru Чердак

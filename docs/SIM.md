@@ -738,7 +738,10 @@ changes (`World::restore_visuals` → `render::restore`) and `atmos::compute` ad
 it) — the existing coziness tiers do the rest, no multipliers of its own. From the next night,
 one a night, its regular (`who`) says a one-time line when settled in the café; if they
 don't come, Karolina says her own (`restore.<id>.own`) from `fallback_at` (02:30) —
-`SimEvent::RestoreVignette { id, speaker, agent }`. Works in Story, Sandbox and Challenge.
+`SimEvent::RestoreVignette { id, speaker, agent }`. The first day any project can start,
+`SimEvent::RestoreHint` fires once per save (`RestoreState.hint_night`): Karolina's line in
+the log, the planner row glows that day until the panel is opened. Works in Story, Sandbox and
+Challenge.
 The platform clock, once restored, runs with the game clock and stands still in minute 03:33.
 ## 11. Hands-on appliances (v0.2, `sim::equipment`, design/v0.2.md §B)
 

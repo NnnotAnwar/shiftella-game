@@ -273,6 +273,8 @@ pub struct GameScreen {
     speed_before_pause: u8,
     acc: f32,
     pub time: f32,
+    /// The night whose day the Restore panel was opened (the first-unlock glow stops).
+    pub restore_seen: u32,
     pub panel: Option<Panel>,
     pub pause: Option<pause::PauseMenu>,
     pub summary: Option<NightSummary>,
@@ -392,6 +394,7 @@ impl GameScreen {
             speed_before_pause: 1,
             acc: 0.0,
             time: 0.0,
+            restore_seen: 0,
             panel: None,
             pause: None,
             summary: None,

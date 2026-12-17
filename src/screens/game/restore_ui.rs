@@ -308,11 +308,21 @@ fn cancel(g: &mut GameScreen, cx: &mut Ctx, id: &str) {
 
 /// Opens / closes the panel (the day card's button).
 pub fn toggle(g: &mut GameScreen) {
+    // opened: the first-unlock glow on the planner row is done for today
+    g.restore_seen = g.world.night();
     g.panel = if g.panel == Some(Panel::Restore) {
         None
     } else {
         Some(Panel::Restore)
     };
+}
+
+/// The planner's Restore row glows: the first-unlock day, until the panel is opened.
+pub fn row_glows(g: &GameScreen) -> bool {
+    let n = g.world.night();
+    g.world.phase() == sim::Phase::Day
+        && g.world.build_state().restore.hint_night == n
+        && g.restore_seen != n
 }
 
 impl GameScreen {
@@ -337,6 +347,13 @@ impl GameScreen {
                 );
                 self.push_ticker(look_icon(def.look), title.clone());
                 self.toast(ToastKind::Success, look_icon(def.look), title, Some(cozy));
+            }
+            SimEvent::RestoreHint => {
+                let who = loc.tr_owned("cast.player.name");
+                self.push_ticker(
+                    Icon::Sparkle,
+                    format!("{who}: {}", loc.tr("ui.restore.hint")),
+                );
             }
             SimEvent::RestoreVignette { id, speaker, agent } => {
                 let Some(def) = content.build.restore_project(id) else {
@@ -373,7 +390,8 @@ impl GameScreen {
 /// the day of `night`, two projects done, one started today, the panel open), `planner` (the
 /// same day, the panel closed), `work` (every project in progress, the night at `minute`),
 /// `done` (all restored, the night at `minute`), `vignette` (all restored, the photos' line
-/// on screen).
+/// on screen), `hint` (the first-unlock day: the log line and the glowing planner row; use
+/// `SHIFTELLA_NIGHT=10`).
 pub fn scene_setup(
     g: &mut GameScreen,
     content: &Rc<Content>,
@@ -391,6 +409,15 @@ pub fn scene_setup(
         .collect();
     g.summary = None;
     match variant {
+        // the first-unlock day: Karolina's hint in the log, the planner row glowing
+        "hint" => {
+            g.world.debug_restore_hint();
+            g.automation = false;
+            for e in g.world.drain_events() {
+                g.handle_event(content, e, Some(loc));
+            }
+            g.automation = true;
+        }
         "work" | "done" | "vignette" => {
             for id in &ids {
                 g.world

@@ -360,4 +360,6 @@ pub const UI_KEYS: &[(&str, &[&str])] = &[
     ("ui.restore.journal_line", &["name", "night"]),
     ("ui.restore.day_only", &[]),
     ("ui.restore.cancelled", &["money"]),
+    ("ui.restore.hint", &[]),
+    ("ui.restore.attic_short", &[]),
 ];

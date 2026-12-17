@@ -651,7 +651,8 @@ Times are UTC; `+12.3s` is the time since the start of that run.
   platform clock. One tap starts one (Undo the same day gives the money back); a ladder or a
   dust sheet shows the work for a night or two, then the café looks different, a little
   cosier, and the regular who remembers it says a word the first night after. The journal's
-  header shows how many are restored. Optional — a late-game place for the money.
+  header shows how many are restored. The first day one can start, Karolina mentions it in
+  the log and the Restore button glows softly until you open it. Optional — a late-game place for the money.
 * **Before / after.** When the hall changed noticeably during the day (a new corner, the
   back room, clearly cosier), the next morning's polaroids include a *before / after* print:
   the same spot last night and tonight, side by side.
@@ -671,7 +672,7 @@ Package C scenes: `SHIFTELLA_SCENE=attic` (day 13, the attic panel), `backroom` 
 (day 9, a reading nook just placed, build mode), `before_after` (morning after night 9 with
 the before / after polaroid picked); `SHIFTELLA_NIGHT` overrides the night.
 Restoration scenes: `SHIFTELLA_SCENE=restore` (day 24, the panel: two done, one started
-today; `SHIFTELLA_RESTORE=planner` = the same day, panel closed) with `SHIFTELLA_RESTORE=work` (every project in progress), `done` (all restored) or
+today; `SHIFTELLA_RESTORE=planner` = the same day, panel closed) with `SHIFTELLA_RESTORE=work` (every project in progress), `done` (all restored), `hint` (with `SHIFTELLA_NIGHT=10`: the first-unlock day's log line and glowing row) or
 `vignette` (all restored, Mirek's line on screen) — night 24 at `SHIFTELLA_TIME` (01:30).
 Character card scenes: `SHIFTELLA_SCENE=crew_karolina|crew_helper|crew_classic|crew_day|crew_hire`
 (story night 8 at 00:30 unless `SHIFTELLA_NIGHT` / `SHIFTELLA_TIME` say otherwise;

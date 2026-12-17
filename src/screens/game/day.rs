@@ -270,10 +270,12 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let attic = g.world.attic(content);
     let attic_label = (attic.open || g.world.back_room(content).available).then(|| {
         let fresh = attic.offers.iter().filter(|o| !o.owned).count();
+        // (the short name: half a row at 1280×720 in every language; the full one in the
+        // tooltip)
         if fresh > 0 {
-            format!("{} · {fresh}", loc.tr("ui.attic.title"))
+            format!("{} · {fresh}", loc.tr("ui.restore.attic_short"))
         } else {
-            loc.tr_owned("ui.attic.title")
+            loc.tr_owned("ui.restore.attic_short")
         }
     });
     let restore = g.world.restorations(content);
@@ -394,12 +396,26 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         let row = Rect::new(c.x, c.bottom() - 72.0 - 6.0 - 26.0, c.w, 26.0);
         let (left, right) = row.split_left(row.w / 2.0 - 3.0, 6.0);
         if let Some(l) = attic_label.as_deref() {
-            let b = Button::new(l).ghost().icon(Icon::Home);
+            let b = Button::new(l)
+                .ghost()
+                .icon(Icon::Home)
+                .tooltip(loc.tr("ui.attic.title"));
             if ui.button("plan_attic", left, &b).clicked {
                 super::attic_ui::toggle(g);
             }
         }
         if let Some(l) = restore_label.as_deref() {
+            // the first day a project can start: a soft breathing glow until it's opened
+            if super::restore_ui::row_glows(g) {
+                let k = (g.time * 2.2).sin() * 0.5 + 0.5;
+                fill_rrect(right.grow(3.0), 10.0, with_a(t.amber, 0.10 + 0.12 * k));
+                crate::ui::draw::stroke_rrect(
+                    right.grow(1.0),
+                    8.0,
+                    1.5,
+                    with_a(t.amber, 0.35 + 0.35 * k),
+                );
+            }
             let b = Button::new(l)
                 .ghost()
                 .icon(Icon::Sparkle)

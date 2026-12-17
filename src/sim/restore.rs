@@ -13,6 +13,9 @@
 //!   after, `who` says a one-time line when they're in (Karolina says her own from
 //!   `fallback_at` if they don't come) — `SimEvent::RestoreVignette`, one a night.
 //!
+//! The first day one can start (night 10), Karolina's hint goes to the log once per save
+//! (`SimEvent::RestoreHint`; the planner's Restore row glows that day until opened).
+//!
 //! The headless balance bot never starts one, so a player who doesn't restore plays exactly
 //! the old numbers. State: `World.build.restore` (serde-defaulted: old saves load).
 
@@ -46,6 +49,8 @@ pub struct RestoreState {
     pub projects: BTreeMap<String, RestoreProgress>,
     /// The night of the last one-time line (one a night).
     pub line_night: u32,
+    /// The night whose day brought the first-unlock hint (0 = not yet; once per save).
+    pub hint_night: u32,
 }
 
 /// Where a project stands, for the planner's card.
@@ -184,6 +189,18 @@ pub(crate) fn cancel(w: &mut World, content: &Content, id: &str) -> Result<(), C
 /// The morning: projects whose last night is over are done.
 pub(crate) fn on_day_start(w: &mut World, content: &Content) {
     let night = w.night;
+    // the first day a project can start: one gentle hint, once per save
+    if w.build.restore.hint_night == 0
+        && content
+            .build
+            .restore
+            .projects
+            .iter()
+            .any(|d| d.from_night <= night)
+    {
+        w.build.restore.hint_night = night;
+        w.emit(SimEvent::RestoreHint);
+    }
     let mut finished = Vec::new();
     for def in &content.build.restore.projects {
         if let Some(p) = w.build.restore.projects.get_mut(&def.id)
@@ -342,6 +359,12 @@ impl World {
     /// Their coziness points together (already part of `coziness().value`).
     pub fn restore_bonus(&self, content: &Content) -> f32 {
         coziness_bonus(self, content)
+    }
+
+    /// Debug helper (screenshots): today is the first-unlock day — the hint is (re)sent.
+    pub fn debug_restore_hint(&mut self) {
+        self.build.restore.hint_night = self.night;
+        self.emit(SimEvent::RestoreHint);
     }
 
     /// Debug helper (screenshots): a project as if bought `days` ago — in progress, or done
