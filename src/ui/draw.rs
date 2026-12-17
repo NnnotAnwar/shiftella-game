@@ -303,14 +303,36 @@ struct Buf {
     uv_scale: f32,
 }
 
+thread_local! {
+    /// Vertex / index buffers of flushed shapes, reused by the next ones (a busy frame
+    /// paints a few hundred UI shapes: no allocation each).
+    static BUF_POOL: RefCell<Vec<(Vec<Vertex>, Vec<u16>)>> = const { RefCell::new(Vec::new()) };
+}
+
 impl Buf {
     fn new(cap: usize, uv_scale: f32) -> Self {
+        let (mut v, mut i) = BUF_POOL
+            .with(|p| p.borrow_mut().pop())
+            .unwrap_or_default();
+        v.clear();
+        i.clear();
+        v.reserve(cap);
+        i.reserve(cap * 3);
         Buf {
-            v: Vec::with_capacity(cap),
-            i: Vec::with_capacity(cap * 3),
+            v,
+            i,
             a: alpha(),
             uv_scale,
         }
+    }
+
+    fn recycle(v: Vec<Vertex>, i: Vec<u16>) {
+        BUF_POOL.with(|p| {
+            let mut p = p.borrow_mut();
+            if p.len() < 8 {
+                p.push((v, i));
+            }
+        });
     }
     fn push(&mut self, p: Vec2, c: Color) -> u16 {
         let c = Color {
@@ -330,14 +352,17 @@ impl Buf {
     }
     fn flush(self, texture: Option<Texture2D>) {
         if self.v.is_empty() {
+            Buf::recycle(self.v, self.i);
             return;
         }
         crate::profile::count(crate::profile::Counter::UiVerts, self.v.len() as u64);
-        draw_mesh(&Mesh {
+        let mesh = Mesh {
             vertices: self.v,
             indices: self.i,
             texture,
-        });
+        };
+        draw_mesh(&mesh);
+        Buf::recycle(mesh.vertices, mesh.indices);
     }
 }
 
@@ -356,23 +381,22 @@ fn fill_convex_tex(pts: &[Vec2], paint: Paint, tex: Option<Texture2D>, uv_scale:
     let center = pts.iter().copied().sum::<Vec2>() / n as f32;
     let mut b = Buf::new(2 * n + 1, uv_scale);
     let c = b.push(center, paint.at(center));
-    let inner: Vec<u16> = (0..n)
-        .map(|i| {
-            let p = pts[i] - normals[i] * f * 0.5;
-            b.push(p, paint.at(pts[i]))
-        })
-        .collect();
-    let outer: Vec<u16> = (0..n)
-        .map(|i| {
-            let p = pts[i] + normals[i] * f * 0.5;
-            let col = paint.at(pts[i]);
-            b.push(p, with_a(col, 0.0))
-        })
-        .collect();
+    // (the centre, then the inner ring, then the outer ring: their indices follow)
+    for i in 0..n {
+        let p = pts[i] - normals[i] * f * 0.5;
+        b.push(p, paint.at(pts[i]));
+    }
+    for i in 0..n {
+        let p = pts[i] + normals[i] * f * 0.5;
+        let col = paint.at(pts[i]);
+        b.push(p, with_a(col, 0.0));
+    }
+    let inner = |i: usize| c + 1 + i as u16;
+    let outer = |i: usize| c + 1 + (n + i) as u16;
     for i in 0..n {
         let j = (i + 1) % n;
-        b.tri(c, inner[i], inner[j]);
-        b.quad(inner[i], inner[j], outer[i], outer[j]);
+        b.tri(c, inner(i), inner(j));
+        b.quad(inner(i), inner(j), outer(i), outer(j));
     }
     b.flush(tex);
 }
@@ -390,22 +414,23 @@ pub fn stroke_path(pts: &[Vec2], closed: bool, width: f32, paint: Paint) {
     let k = (width / f).min(1.0);
     let normals = vertex_normals(pts, closed);
     let mut b = Buf::new(n * 4, 0.0);
-    let mut rows: [Vec<u16>; 4] = Default::default();
     for i in 0..n {
         let p = pts[i];
         let nn = normals[i];
         let col = paint.at(p);
         let col = with_a(col, col.a * k);
-        rows[0].push(b.push(p + nn * fringe, with_a(col, 0.0)));
-        rows[1].push(b.push(p + nn * core, col));
-        rows[2].push(b.push(p - nn * core, col));
-        rows[3].push(b.push(p - nn * fringe, with_a(col, 0.0)));
+        b.push(p + nn * fringe, with_a(col, 0.0));
+        b.push(p + nn * core, col);
+        b.push(p - nn * core, col);
+        b.push(p - nn * fringe, with_a(col, 0.0));
     }
+    // (four vertices per point, in row order)
+    let row = |r: usize, i: usize| (i * 4 + r) as u16;
     let segs = if closed { n } else { n - 1 };
     for s in 0..segs {
         let (i, j) = (s, (s + 1) % n);
         for r in 0..3 {
-            b.quad(rows[r][i], rows[r][j], rows[r + 1][i], rows[r + 1][j]);
+            b.quad(row(r, i), row(r, j), row(r + 1, i), row(r + 1, j));
         }
     }
     b.flush(None);
@@ -558,20 +583,19 @@ pub fn shadow_rrect(r: Rect, radius: f32, s: Shadow) {
     let mut b = Buf::new(n * RINGS.len() + 1, 0.0);
     let center = vec2(r.x + r.w / 2.0, r.y + r.h / 2.0);
     let c = b.push(center, s.color);
-    let mut rows: Vec<Vec<u16>> = Vec::with_capacity(RINGS.len());
     for (t, a) in RINGS {
         let d = -inset + t * (inset + blur * 0.5);
-        rows.push(
-            (0..n)
-                .map(|i| b.push(path[i] + normals[i] * d, with_a(s.color, s.color.a * a)))
-                .collect(),
-        );
+        for i in 0..n {
+            b.push(path[i] + normals[i] * d, with_a(s.color, s.color.a * a));
+        }
     }
+    // (ring after ring after the centre)
+    let rows = |k: usize, i: usize| c + 1 + (k * n + i) as u16;
     for i in 0..n {
         let j = (i + 1) % n;
-        b.tri(c, rows[0][i], rows[0][j]);
+        b.tri(c, rows(0, i), rows(0, j));
         for k in 0..RINGS.len() - 1 {
-            b.quad(rows[k][i], rows[k][j], rows[k + 1][i], rows[k + 1][j]);
+            b.quad(rows(k, i), rows(k, j), rows(k + 1, i), rows(k + 1, j));
         }
     }
     b.flush(None);
@@ -589,19 +613,17 @@ pub fn glow_ellipse(c: Vec2, rx: f32, ry: f32, color: Color) {
     let mut b = Buf::new(n * 4 + 1, 0.0);
     let ci = b.push(c, color);
     let stops = [(0.45, 0.92), (0.75, 0.45), (1.0, 0.0)];
-    let rows: Vec<Vec<u16>> = stops
-        .iter()
-        .map(|&(t, a)| {
-            (0..n)
-                .map(|i| b.push(c + (path[i] - c) * t, with_a(color, color.a * a)))
-                .collect()
-        })
-        .collect();
+    for &(t, a) in &stops {
+        for p in &path {
+            b.push(c + (*p - c) * t, with_a(color, color.a * a));
+        }
+    }
+    let rows = |k: usize, i: usize| ci + 1 + (k * n + i) as u16;
     for i in 0..n {
         let j = (i + 1) % n;
-        b.tri(ci, rows[0][i], rows[0][j]);
-        for k in 0..rows.len() - 1 {
-            b.quad(rows[k][i], rows[k][j], rows[k + 1][i], rows[k + 1][j]);
+        b.tri(ci, rows(0, i), rows(0, j));
+        for k in 0..stops.len() - 1 {
+            b.quad(rows(k, i), rows(k, j), rows(k + 1, i), rows(k + 1, j));
         }
     }
     b.flush(None);
@@ -613,19 +635,17 @@ pub fn glow_circle(c: Vec2, r: f32, color: Color) {
     let mut b = Buf::new(n * 4 + 1, 0.0);
     let ci = b.push(c, color);
     let stops = [(0.35, 0.7), (0.7, 0.25), (1.0, 0.0)];
-    let rows: Vec<Vec<u16>> = stops
-        .iter()
-        .map(|&(t, a)| {
-            (0..n)
-                .map(|i| b.push(c + (path[i] - c) * t, with_a(color, color.a * a)))
-                .collect()
-        })
-        .collect();
+    for &(t, a) in &stops {
+        for p in &path {
+            b.push(c + (*p - c) * t, with_a(color, color.a * a));
+        }
+    }
+    let rows = |k: usize, i: usize| ci + 1 + (k * n + i) as u16;
     for i in 0..n {
         let j = (i + 1) % n;
-        b.tri(ci, rows[0][i], rows[0][j]);
-        for k in 0..rows.len() - 1 {
-            b.quad(rows[k][i], rows[k][j], rows[k + 1][i], rows[k + 1][j]);
+        b.tri(ci, rows(0, i), rows(0, j));
+        for k in 0..stops.len() - 1 {
+            b.quad(rows(k, i), rows(k, j), rows(k + 1, i), rows(k + 1, j));
         }
     }
     b.flush(None);
