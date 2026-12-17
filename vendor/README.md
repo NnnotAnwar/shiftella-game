@@ -173,8 +173,8 @@ and the `[patch.crates-io]` entry, otherwise re-copy the new version from
 
 An unmodified copy of `quad-snd` 0.2.8 from crates.io (upstream git
 `5043a949ce02bc2119cfb7fb804ebec75ff71447`) — macroquad's audio backend — wired in through
-`[patch.crates-io]` in `Cargo.toml`, plus the patch below (every changed function or block is
-marked `[shiftella patch]`). The game also depends on it directly (same version, so the same
+`[patch.crates-io]` in `Cargo.toml`, plus the patches below (every changed function or block is
+marked `[shiftella patch]`; numbered 13–15). The game also depends on it directly (same version, so the same
 crate) to read the output status.
 
 ### Why
@@ -205,6 +205,14 @@ thread `panic!`s when no PCM device opens.
     the sounds, and Settings shows "No audio device found" next to *Sound*.
     `SHIFTELLA_NO_AUDIO_DEVICE=1` makes every backend act as if there were no device (to try
     the silent path on a machine that has one).
+
+15. **A soft limiter on the mixed output** (`quad_snd::soft_clip`, applied at the end of
+    `Mixer::fill_audio_buffer`). Upstream only sums the playing sounds; a busy night (many
+    one-shots over the music and the rain) could pass full scale and clip hard on the device.
+    Samples within ±0.8 are untouched; above, they bend smoothly (the same slope at the knee,
+    a `tanh` curve) towards ±1 and never reach it. The game's own mix keeps the usual sum
+    well under the knee (`soundscape::Limiter`: voice cap, density, headroom); this is the
+    safety net. Tested from the game (`audio::tests::soft_clip_*`).
 
 CI checks it for real: GitHub's Windows runners have no audio device, and the `windows`
 workflow runs `examples/audio_probe.rs` (the game's audio set-up and sound calls without a

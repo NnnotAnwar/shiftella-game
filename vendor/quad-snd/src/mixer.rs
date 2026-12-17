@@ -245,6 +245,11 @@ impl Mixer {
                 i += 1;
             }
         }
+
+        // [shiftella patch] soft limiter: many sounds at once bend instead of clipping
+        for b in buffer.iter_mut() {
+            *b = crate::soft_clip(*b);
+        }
     }
 }
 

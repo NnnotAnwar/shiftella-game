@@ -41,6 +41,7 @@ mod scene_fx;
 pub mod scene_spots;
 pub mod seat_shot;
 pub mod signature_ui;
+mod sound;
 mod staff_life_view;
 mod steer_ui;
 mod stories_ui;
@@ -309,8 +310,8 @@ pub struct GameScreen {
     /// Real seconds until the window lamp's battery clicks in after the power went (a
     /// blackout with Lida's lamp lit; `lamp_battery` plays it in its own scene).
     battery_click: Option<f32>,
-    /// Last game minute a footstep / coffee ambience sound was considered.
-    last_ambience_minute: u32,
+    /// The café's sounds: the room tone, the doorway, the train chime (`sound`).
+    sound: sound::CafeSound,
     /// Timings of the last frame (debug overlay).
     pub times: FrameTimes,
     /// Screen rects of HUD pieces this frame, by name (tutorial arrows point at them).
@@ -385,6 +386,7 @@ impl GameScreen {
                     .is_some_and(|w| w.eval_conditions(&c, std::slice::from_ref(cond)))
             });
         }
+        let seed = world.seed();
         GameScreen {
             world,
             scene: WorldScene::new(),
@@ -413,7 +415,7 @@ impl GameScreen {
             exit: None,
             ui_state: UiState::default(),
             autosave_due: false,
-            last_ambience_minute: u32::MAX,
+            sound: sound::CafeSound::new(seed),
             deferred: Vec::new(),
             clock_stop: 0.0,
             battery_click: None,
@@ -1145,48 +1147,6 @@ impl GameScreen {
         }
     }
 
-    /// Audio reactions for an event (kept apart from the logic so tests stay silent).
-    fn event_audio(audio: &mut Audio, e: &SimEvent) {
-        match e {
-            SimEvent::GuestArrived { .. } => audio.play_sfx_vol(Sfx::DoorBell, 0.7),
-            SimEvent::Payment { .. } => audio.play_sfx_vol(Sfx::CashRegister, 0.7),
-            SimEvent::OrderReady { .. } => audio.play_sfx_vol(Sfx::CoffeeMachine, 0.6),
-            SimEvent::OrderServed { .. } => audio.play_sfx_vol(Sfx::CupSaucer, 0.7),
-            SimEvent::DishBroken { .. } => audio.play_sfx_vol(Sfx::CupSaucer, 1.0),
-            SimEvent::TrainPassing { .. } => audio.play_sfx(Sfx::TrainPass),
-            SimEvent::DoorsOpened { .. } => audio.play_sfx_vol(Sfx::DoorBell, 0.9),
-            SimEvent::DoorsClosed => audio.play_sfx_vol(Sfx::DoorBell, 0.5),
-            SimEvent::Blackout { on: true } => audio.play_sfx(Sfx::PowerOutage),
-            SimEvent::ChoiceNeeded { .. } | SimEvent::EventStarted { .. } => {
-                audio.play_sfx_vol(Sfx::EventAlert, 0.8)
-            }
-            // hands-on (design §14): existing sounds only
-            SimEvent::PlayerServed { .. } => audio.play_sfx_vol(Sfx::CupSaucer, 0.7),
-            SimEvent::PlayerGreeted { .. } => audio.play_sfx_vol(Sfx::UiClick, 0.3),
-            SimEvent::RecordChanged { .. } => audio.play_sfx_vol(Sfx::UiClick, 0.3),
-            SimEvent::RecordUnlocked { .. } | SimEvent::PractisedRecipe { .. } => {
-                audio.play_sfx_vol(Sfx::UiClick, 0.5)
-            }
-            SimEvent::PlayerOrderTaken { .. } => audio.play_sfx_vol(Sfx::UiClick, 0.35),
-            // package C: a corner forms, someone thanks you for what you built
-            SimEvent::CornerFormed { .. } => audio.play_sfx_vol(Sfx::UiClick, 0.5),
-            SimEvent::BuildWishFulfilled { .. } => audio.play_sfx_vol(Sfx::CupSaucer, 0.6),
-            // package K: a blanket over a sleeping guest's shoulders
-            SimEvent::MomentResolved { option, .. } if option == "blanket" => {
-                audio.play_sfx_vol(Sfx::Blanket, 0.8)
-            }
-            // 0.2 H: stories and the storm
-            SimEvent::StoryNoticed { .. } => audio.play_sfx_vol(Sfx::UiClick, 0.25),
-            SimEvent::StoryAnswered { .. } => audio.play_sfx_vol(Sfx::CupSaucer, 0.55),
-            SimEvent::StormCancelled { .. } => audio.play_sfx_vol(Sfx::EventAlert, 0.6),
-            SimEvent::StormCared { act, .. } => match act {
-                sim::StormAct::Blankets => audio.play_sfx_vol(Sfx::Blanket, 0.8),
-                sim::StormAct::Soup => audio.play_sfx_vol(Sfx::PotLid, 0.7),
-            },
-            _ => {}
-        }
-    }
-
     /// Sends a player command; returns the error text for a toast.
     pub fn command(&mut self, content: &Rc<Content>, cmd: Command) -> Result<(), String> {
         let r = self.world.apply(content, cmd).map_err(|e| format!("{e:?}"));
@@ -1263,7 +1223,7 @@ impl GameScreen {
     /// theme; the storm music, quietly, in a blackout), rain by weather. Over the sim: the
     /// morning summary and the walk home play the dawn walk; once an ending is reached its
     /// scene's theme plays on (to the credits).
-    fn update_audio(&mut self, content: &Content, audio: &mut Audio) {
+    fn update_audio(&mut self, content: &Content, audio: &mut Audio, dt: f32) {
         if self.cutscene_playing() {
             return;
         }
@@ -1285,19 +1245,9 @@ impl GameScreen {
                 (None, None) => audio.set_music(None),
             }
         }
-        audio.set_rain(self.world.weather().is_wet());
-        self.ambience_loops(audio, night);
-        // café life: an occasional footstep / coffee machine while it is busy
-        if night && self.speed > 0 {
-            let m = self.world.minute();
-            if m != self.last_ambience_minute {
-                self.last_ambience_minute = m;
-                let n = self.world.guests_inside() as u32;
-                if n > 3 && m.is_multiple_of(7) {
-                    audio.play_sfx_vol(Sfx::Footsteps, 0.6);
-                }
-            }
-        }
+        // the weather's bed, the room, the door, the trains (`sound`)
+        sound::cafe_life(self, content, audio, dt);
+        sound::ambience_loops(self, content, audio, night);
     }
 
     /// The shift is over: the morning summary and the walk home through dawn Holešovice
@@ -1326,40 +1276,6 @@ impl GameScreen {
                 self.battery_click = None;
                 audio.play_sfx_vol(Sfx::BatteryClick, 0.9);
             }
-        }
-    }
-
-    /// The CC0 loops inside the café (package K): the soup pot simmering on the stove (one
-    /// loop however many stoves, louder while it bubbles and asks for a stir) and the storm's
-    /// wind at the window. Not while Karolina is out on the walk home or the back step.
-    fn ambience_loops(&self, audio: &mut Audio, night: bool) {
-        use crate::audio::AmbLoop;
-        if !night || self.walk.is_open() {
-            return;
-        }
-        if let Some(p) = &self.world.equipment().pot {
-            let t = self.world.minutes_since_open();
-            let level = if p.bubbling_until.is_some_and(|u| t < u) {
-                1.0
-            } else if p.stirred_until.is_some_and(|u| t < u) {
-                0.7
-            } else {
-                0.45
-            };
-            audio.want_amb(AmbLoop::Soup, level);
-        }
-        if self.world.weather() == crate::content::Weather::Storm {
-            audio.want_amb(AmbLoop::Storm, 0.55);
-        }
-        // the storm night: the wind round the café, a little louder once the line is closed
-        let storm = self.world.storm();
-        if storm.tonight {
-            let level = if storm.cancelled_at.is_some() {
-                0.6
-            } else {
-                0.4
-            };
-            audio.want_amb(AmbLoop::Storm, level);
         }
     }
 
@@ -1667,7 +1583,7 @@ impl GameScreen {
         }
         let events_before = self.world.drain_events();
         for e in &events_before {
-            Self::event_audio(cx.audio, e);
+            sound::event_audio(self, content, cx.audio, e);
             self.watch_power_cut(content, e);
         }
         for e in events_before {
@@ -1692,7 +1608,7 @@ impl GameScreen {
                 ticks_run += 1;
                 let evs = self.world.drain_events();
                 for e in &evs {
-                    Self::event_audio(cx.audio, e);
+                    sound::event_audio(self, content, cx.audio, e);
                     self.watch_power_cut(content, e);
                 }
                 for e in evs {
@@ -1723,7 +1639,7 @@ impl GameScreen {
             }
         }
         self.autosave_if_due(content, cx.store);
-        self.update_audio(content, cx.audio);
+        self.update_audio(content, cx.audio, dt);
         self.battery_click_tick(cx.audio, dt);
         drop(p_hands);
         let p_refresh = profile::span(profile::Sec::Refresh);
@@ -2626,6 +2542,8 @@ mod tests_chaos;
 mod tests_combos;
 #[cfg(test)]
 mod tests_scenes;
+#[cfg(test)]
+mod tests_sound;
 
 #[cfg(test)]
 mod capitalize_tests {

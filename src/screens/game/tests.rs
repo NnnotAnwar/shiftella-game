@@ -1265,7 +1265,7 @@ fn cafe_music_blackout_battery_dawn_and_ending() {
     };
     g.start_night(&c);
     settle(&mut g);
-    g.update_audio(&c, &mut a);
+    g.update_audio(&c, &mut a, 0.1);
     assert_ne!(
         a.music(),
         Some(Track::StormNight),
@@ -1295,7 +1295,7 @@ fn cafe_music_blackout_battery_dawn_and_ending() {
     g.battery_click_tick(&mut a, 0.1);
     assert_eq!(g.battery_click, None);
     settle(&mut g);
-    g.update_audio(&c, &mut a);
+    g.update_audio(&c, &mut a, 0.1);
     assert_eq!(a.music(), Some(Track::StormNight));
     let vol = a.mix.track_volume[Track::StormNight as usize];
     assert_eq!(vol, c.handson.records.house.blackout_volume);
@@ -1328,17 +1328,17 @@ fn cafe_music_blackout_battery_dawn_and_ending() {
     }
     assert!(g.summary.is_some());
     assert!(g.dawn_music());
-    g.update_audio(&c, &mut a);
+    g.update_audio(&c, &mut a, 0.1);
     assert_eq!(a.music(), Some(Track::DawnWalk));
     // the day planning after it: the day theme again
     g.summary = None;
-    g.update_audio(&c, &mut a);
+    g.update_audio(&c, &mut a, 0.1);
     assert_eq!(a.music(), Some(Track::Menu));
 
     // an ending reached: the café no longer overrides the scene's theme
     a.set_music(Some(Track::EndingLight));
     g.ending = Some("light".into());
-    g.update_audio(&c, &mut a);
+    g.update_audio(&c, &mut a, 0.1);
     assert_eq!(a.music(), Some(Track::EndingLight));
 }
 

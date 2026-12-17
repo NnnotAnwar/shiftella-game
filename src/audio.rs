@@ -9,15 +9,30 @@
 //!   franchise and the walk home at dawn) that **crossfade** (2.5 s); the game plays what the
 //!   sim's `World::music_track` says ([`Audio::set_music_vol`]), cutscenes ask for their own.
 //!   Ducked while dialogue runs.
-//! * Ambience: the rain-on-the-window loop ([`Audio::set_rain`]) and the [`AmbLoop`]s (CC0: the
+//! * Ambience: the rain-on-the-window loop ([`Audio::set_rain_level`]: a light rain to a
+//!   downpour, [`crate::soundscape::bed`]) and the [`AmbLoop`]s (CC0: the
 //!   soup pot, rain on the awning, the storm wind, the cat's purr, wet steps; generated: inside
 //!   the train, the evening platform). A loop plays while someone asks for it each frame
 //!   ([`Audio::want_amb`]) or a cutscene holds it ([`Audio::hold_amb`]); it fades in and out,
 //!   and each one plays once however many ask.
 //! * Mini-game loops (design §14): steam (`sfx_coffee_machine` looped) and a soft pour
-//!   trickle (a second `amb_rain_window_loop` instance), see [`Audio::set_loops`].
-//! * One-shots: [`Sfx`] by enum or by content id (`content::SFX_IDS`).
-//! * Volumes come from the settings ([`Audio::set_volumes`]); `M` mutes everything.
+//!   trickle (a second `amb_rain_window_loop` instance), see [`Audio::set_loops`]; the steam
+//!   also runs low while a helper works the espresso machine ([`Audio::want_machine`]).
+//! * One-shots: [`Sfx`] by enum or by content id (`content::SFX_IDS`), by priority
+//!   ([`crate::soundscape::Prio`]): the player's own / the UI / cutscenes always play
+//!   ([`Audio::play_sfx_vol`]); the café's life from the sim ([`Audio::play_event`]) and the
+//!   room tone ([`Audio::play_ambient`]) give way on a busy night — a cap on the voices
+//!   ringing, on the sounds starting in a moment, and headroom
+//!   ([`crate::soundscape::Limiter`]). Every one-shot asked for can be logged
+//!   ([`AudioLog`], `SHIFTELLA_AUDIO_LOG=<file>`), muted or not.
+//! * A sting (a mini-game's success jingle, [`Sfx::stings`]) dips the music gently while it
+//!   plays; dialogue ducks it further.
+//! * Volumes come from the settings ([`Audio::set_volumes`]); `M` mutes everything. Below the
+//!   mix, quad-snd's soft limiter keeps a pile-up from clipping (vendor patch 15).
+//!
+//! What plays when over a night (the weather's bed, the room tone, the door, the trains,
+//! where a sound is on screen) is decided in [`crate::soundscape`] and
+//! `screens::game::sound`.
 //!
 //! Files: the generated pack (`assets/audio/sfx/`, `music/`) is not in the repository
 //! (ElevenLabs licence). The CC0 sounds are (`assets/audio/cc0/`, credits in
@@ -35,6 +50,7 @@ use macroquad::audio::{
 };
 
 use crate::cutscene::AudioRequest;
+use crate::soundscape::{Held, Limiter, Prio};
 use crate::ui::{ToastKind, UiSound};
 
 /// Base mix (multiplied by the player's volume settings).
@@ -52,6 +68,8 @@ const AMB_DUCK: f32 = 0.75;
 /// Seconds to duck down / to come back up (never an abrupt cut).
 const DUCK_DOWN_SECONDS: f32 = 0.4;
 const DUCK_UP_SECONDS: f32 = 0.8;
+/// Music level under a sting (a mini-game's success jingle): a gentle dip, not the dialogue's.
+const STING_DUCK: f32 = 0.55;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Track {
@@ -435,9 +453,12 @@ impl Sfx {
             Sfx::UiClick => 0.35,
             Sfx::Footsteps => 0.35,
             Sfx::CoffeeMachine => 0.45,
-            Sfx::CupSaucer => 0.55,
+            // the cup and the bell are cut hotter than the rest of the first batch (-17 and
+            // -14 LUFS against -22…-25): brought down to sit with the other café sounds
+            // (soundscape loudness check, 2026-12-17)
+            Sfx::CupSaucer => 0.4,
             Sfx::CashRegister => 0.5,
-            Sfx::DoorBell => 0.6,
+            Sfx::DoorBell => 0.35,
             Sfx::TrainPass => 0.8,
             Sfx::EventAlert => 0.6,
             Sfx::PowerOutage => 0.9,
@@ -474,6 +495,74 @@ impl Sfx {
             Sfx::MgSuccess => 0.45,
             Sfx::Star => 0.3,
         }
+    }
+
+    /// Length in seconds (measured from the files, 2026-12-17): how long a one-shot rings,
+    /// for the voice cap ([`crate::soundscape::Limiter`]) and how long a sting ducks the music.
+    pub fn secs(self) -> f32 {
+        match self {
+            Sfx::DoorBell | Sfx::CashRegister | Sfx::EventAlert | Sfx::PhotoEject => 1.48,
+            Sfx::CoffeeMachine => 6.0,
+            Sfx::CupSaucer | Sfx::CatMeow => 1.0,
+            Sfx::Footsteps | Sfx::PowerOutage | Sfx::StationGong | Sfx::TrainDoors => 3.0,
+            Sfx::Drill | Sfx::NeonOn => 3.0,
+            Sfx::UiClick => 0.48,
+            Sfx::TrainPass => 12.0,
+            Sfx::MachineHiss => 1.4,
+            Sfx::MachinePurge => 1.9,
+            Sfx::MachineSputter => 1.3,
+            Sfx::ShotPull => 1.8,
+            Sfx::GroupClean => 1.53,
+            Sfx::KnockBox => 0.19,
+            Sfx::PotLid => 1.2,
+            Sfx::PotStir => 0.9,
+            Sfx::OvenDing => 2.1,
+            Sfx::OvenDoor => 1.37,
+            Sfx::FridgeDoor => 1.77,
+            Sfx::BottleClink => 0.6,
+            Sfx::TillCoins => 0.85,
+            Sfx::TrashBag => 1.5,
+            Sfx::DoorOutside => 1.31,
+            Sfx::LampSwitch | Sfx::BookOpen => 0.15,
+            Sfx::KeysLock => 2.2,
+            Sfx::Pigeons => 2.3,
+            Sfx::TramBell => 1.6,
+            Sfx::TramPass => 7.0,
+            Sfx::DoorCreak | Sfx::Blanket => 0.66,
+            Sfx::PhoneBuzz => 1.7,
+            Sfx::PageFlip => 0.77,
+            Sfx::Chalk => 0.48,
+            Sfx::PhotoShutter => 0.7,
+            Sfx::TrainArrive | Sfx::TrainDepart => 10.0,
+            Sfx::VanArrive => 6.0,
+            Sfx::Ladder | Sfx::BatteryClick | Sfx::MgSuccess => 2.0,
+            Sfx::Pour => 0.75,
+            Sfx::TeaPour => 1.75,
+            Sfx::Star => 1.2,
+        }
+    }
+
+    /// The gap before the same café sound (sim events, the room tone) may ring again: a
+    /// train's passengers coming in are a few rings of the bell, not a carillon.
+    pub fn event_cooldown(self) -> f32 {
+        match self {
+            Sfx::UiClick => 0.04,
+            Sfx::DoorBell => 1.2,
+            Sfx::CashRegister | Sfx::EventAlert | Sfx::BottleClink => 0.8,
+            Sfx::CupSaucer | Sfx::KnockBox => 1.5,
+            Sfx::CoffeeMachine => 3.0,
+            Sfx::Footsteps => 2.5,
+            Sfx::TrainPass => 6.0,
+            Sfx::StationGong => 4.0,
+            Sfx::OvenDing => 2.0,
+            Sfx::TeaPour | Sfx::PotLid | Sfx::FridgeDoor | Sfx::PageFlip => 1.0,
+            _ => 0.35,
+        }
+    }
+
+    /// A sting the music dips under while it plays (a mini-game's cup is done).
+    pub fn stings(self) -> bool {
+        matches!(self, Sfx::MgSuccess)
     }
 }
 
@@ -597,8 +686,14 @@ pub struct Mix {
     pub music_volume: f32,
     pub sfx_volume: f32,
     pub muted: bool,
-    pub rain: bool,
+    /// Rain on the window: wanted level (0..1, [`crate::soundscape::bed`]) and the current one.
+    pub rain: f32,
     pub rain_level: f32,
+    /// Seconds a sting still ducks the music ([`Sfx::stings`]).
+    pub sting: f32,
+    /// The espresso machine working (a helper making a coffee): the steam loop at this level
+    /// under the mini-game's own (asked every frame, cleared by [`Audio::update`]).
+    pub machine_want: f32,
     /// Ambience loops: asked for this frame (cleared by [`Audio::update`]), held by a cutscene,
     /// and the current (fading) level.
     pub amb_want: [f32; AMB_COUNT],
@@ -620,8 +715,10 @@ impl Default for Mix {
             music_volume: 0.7,
             sfx_volume: 0.8,
             muted: false,
-            rain: false,
+            rain: 0.0,
             rain_level: 0.0,
+            sting: 0.0,
+            machine_want: 0.0,
             amb_want: [0.0; AMB_COUNT],
             amb_hold: [0.0; AMB_COUNT],
             amb_level: [0.0; AMB_COUNT],
@@ -650,19 +747,34 @@ impl Mix {
                 (*l - k * 1.3).max(want)
             };
         }
-        // linear ramps: down in DUCK_DOWN_SECONDS, back up in DUCK_UP_SECONDS
-        let ramp = |v: f32, low: f32| {
-            if ducked {
-                (v - dt * (1.0 - low) / DUCK_DOWN_SECONDS).max(low)
+        // linear ramps towards the target: down at the pace that takes the dialogue duck
+        // DUCK_DOWN_SECONDS, back up in DUCK_UP_SECONDS (a sting dips at the same pace)
+        let ramp = |v: f32, to: f32, low: f32| {
+            if v > to {
+                (v - dt * (1.0 - low) / DUCK_DOWN_SECONDS).max(to)
             } else {
-                (v + dt * (1.0 - low) / DUCK_UP_SECONDS).min(1.0)
+                (v + dt * (1.0 - low) / DUCK_UP_SECONDS).min(to)
             }
         };
-        self.duck = ramp(self.duck, DUCK);
-        self.amb_duck = ramp(self.amb_duck, AMB_DUCK);
-        // mini-game loops follow quickly (a held steam wand, a pour)
+        self.sting = (self.sting - dt).max(0.0);
+        let music_to = if ducked {
+            DUCK
+        } else if self.sting > 0.0 {
+            STING_DUCK
+        } else {
+            1.0
+        };
+        self.duck = ramp(self.duck, music_to, DUCK);
+        self.amb_duck = ramp(self.amb_duck, if ducked { AMB_DUCK } else { 1.0 }, AMB_DUCK);
+        // mini-game loops follow quickly (a held steam wand, a pour); the machine working
+        // under it keeps the steam at its own low level
         for i in 0..2 {
-            let (l, want) = (self.loop_level[i], self.loop_target[i]);
+            let want = if i == 0 {
+                self.loop_target[0].max(self.machine_want)
+            } else {
+                self.loop_target[i]
+            };
+            let l = self.loop_level[i];
             let k = dt / 0.18;
             self.loop_level[i] = if l < want {
                 (l + k).min(want)
@@ -670,9 +782,9 @@ impl Mix {
                 (l - k).max(want)
             };
         }
-        let rain_target = if self.rain { 1.0 } else { 0.0 };
+        let rain_target = self.rain.clamp(0.0, 1.0);
         self.rain_level = if self.rain_level < rain_target {
-            (self.rain_level + dt / 1.5).min(1.0)
+            (self.rain_level + dt / 1.5).min(rain_target)
         } else {
             // down to the target, not past it (raining, it used to dip every other frame)
             (self.rain_level - dt / 2.0).max(rain_target)
@@ -760,6 +872,80 @@ pub struct Audio {
     /// ones still ringing were last mixed at ([`retuned_sfx`]).
     sfx_vol: [f32; SFX_COUNT],
     sfx_applied: (f32, bool),
+    /// The voice cap and the busy-night density ([`crate::soundscape::Limiter`]).
+    limiter: Limiter,
+    /// Seconds since start (for the log).
+    t: f32,
+    /// The game clock (minutes since 22:00) the log stamps, if a night is on.
+    clock: Option<i32>,
+    /// Every one-shot asked for, played or held (`SHIFTELLA_AUDIO_LOG`, tests).
+    log: Option<AudioLog>,
+}
+
+/// One one-shot asked for ([`AudioLog`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LogEntry {
+    /// Seconds since the mixer started.
+    pub t: f32,
+    /// Game minutes since 22:00, if a night is on.
+    pub clock: Option<i32>,
+    pub sfx: Sfx,
+    pub prio: Prio,
+    /// The volume it started at (before the player's sliders / mute), 0 if held.
+    pub volume: f32,
+    /// Why it did not play.
+    pub held: Option<Held>,
+}
+
+/// The audio log: every one-shot the game asks for, with what became of it. Kept in memory
+/// (tests: [`Audio::start_log`]) and, with `SHIFTELLA_AUDIO_LOG=<file>`, written as
+/// tab-separated lines (`t clock id prio volume held`) — it works muted and in hidden runs,
+/// to see how busy a night sounds without listening.
+#[derive(Debug, Default)]
+pub struct AudioLog {
+    pub entries: Vec<LogEntry>,
+    file: Option<std::io::BufWriter<std::fs::File>>,
+}
+
+impl AudioLog {
+    fn push(&mut self, e: LogEntry) {
+        if let Some(f) = &mut self.file {
+            use std::io::Write;
+            let clock = e.clock.map(|c| c.to_string()).unwrap_or_else(|| "-".into());
+            let held = e.held.map(Held::id).unwrap_or("played");
+            let _ = writeln!(
+                f,
+                "{:.2}\t{clock}\t{}\t{}\t{:.3}\t{held}",
+                e.t,
+                e.sfx.id(),
+                e.prio.id(),
+                e.volume
+            );
+            let _ = f.flush();
+            return;
+        }
+        self.entries.push(e);
+    }
+}
+
+/// `SHIFTELLA_AUDIO_LOG=<file>`: the log goes to that file (created anew).
+fn log_from_env() -> Option<AudioLog> {
+    let path = std::env::var("SHIFTELLA_AUDIO_LOG").ok()?;
+    match std::fs::File::create(&path) {
+        Ok(f) => {
+            let mut w = std::io::BufWriter::new(f);
+            use std::io::Write;
+            let _ = writeln!(w, "t\tclock\tid\tprio\tvolume\tresult");
+            Some(AudioLog {
+                entries: Vec::new(),
+                file: Some(w),
+            })
+        }
+        Err(e) => {
+            eprintln!("warning: can't write the audio log {path}: {e}");
+            None
+        }
+    }
 }
 
 /// The first of `paths` that exists (see [`sound_paths`]).
@@ -840,7 +1026,31 @@ impl Audio {
             cooldown: [0.0; SFX_COUNT],
             sfx_vol: [0.0; SFX_COUNT],
             sfx_applied: (Mix::default().sfx_volume, false),
+            limiter: Limiter::default(),
+            t: 0.0,
+            clock: None,
+            log: log_from_env(),
         }
+    }
+
+    /// Keeps the one-shots asked for from now on in memory ([`Audio::log`]).
+    pub fn start_log(&mut self) {
+        self.log = Some(AudioLog::default());
+    }
+
+    /// The log, if one is kept.
+    pub fn log(&self) -> Option<&AudioLog> {
+        self.log.as_ref()
+    }
+
+    /// The game clock for the log (minutes since 22:00; `None` off the night).
+    pub fn set_clock(&mut self, minutes_since_open: Option<i32>) {
+        self.clock = minutes_since_open;
+    }
+
+    /// One-shots ringing now (by their lengths; muted ones count too).
+    pub fn voices(&self) -> usize {
+        self.limiter.voices()
     }
 
     /// Number of files [`Audio::load_step`] goes through.
@@ -892,7 +1102,19 @@ impl Audio {
     }
 
     pub fn set_rain(&mut self, on: bool) {
-        self.mix.rain = on;
+        self.set_rain_level(if on { 1.0 } else { 0.0 });
+    }
+
+    /// Rain on the window at `level` (0..1): a light rain to a downpour
+    /// ([`crate::soundscape::bed`]).
+    pub fn set_rain_level(&mut self, level: f32) {
+        self.mix.rain = level.clamp(0.0, 1.0);
+    }
+
+    /// The espresso machine is working this frame (a helper making a coffee), at `level`
+    /// (0..1, already placed: [`crate::soundscape::spatial_gain`]). Call every frame it runs.
+    pub fn want_machine(&mut self, level: f32) {
+        self.mix.machine_want = self.mix.machine_want.max(level.clamp(0.0, 1.0));
     }
 
     /// Asks for an ambience loop this frame at `level` (0..1); call every frame it should play. The
@@ -916,16 +1138,59 @@ impl Audio {
         self.play_sfx_vol(sfx, 1.0);
     }
 
+    /// A foreground one-shot (the player's own action, the UI, a cutscene, a mini-game): it
+    /// always plays (only the same sound a moment ago holds it back).
     pub fn play_sfx_vol(&mut self, sfx: Sfx, volume: f32) {
+        self.play(sfx, volume, Prio::Foreground);
+    }
+
+    /// A café sound from the sim (the door, the till, cups, trains): it waits out a longer
+    /// gap per sound ([`Sfx::event_cooldown`]) and gives way on a busy night
+    /// ([`crate::soundscape::Limiter`]).
+    pub fn play_event(&mut self, sfx: Sfx, volume: f32) {
+        self.play(sfx, volume, Prio::Event);
+    }
+
+    /// One of the room's small sounds ([`crate::soundscape::RoomTone`]): the first to go.
+    pub fn play_ambient(&mut self, sfx: Sfx, volume: f32) {
+        self.play(sfx, volume, Prio::Ambient);
+    }
+
+    pub fn play(&mut self, sfx: Sfx, volume: f32, prio: Prio) {
         let i = sfx as usize;
+        let mut entry = LogEntry {
+            t: self.t,
+            clock: self.clock,
+            sfx,
+            prio,
+            volume: 0.0,
+            held: None,
+        };
         if self.cooldown[i] > 0.0 {
+            entry.held = Some(Held::Cooldown);
+            self.log_entry(entry);
             return;
         }
-        self.cooldown[i] = match sfx {
-            Sfx::UiClick => 0.04,
-            Sfx::Footsteps => 2.5,
-            _ => 0.35,
+        let k = match self.limiter.admit(sfx.secs(), prio) {
+            Ok(k) => k,
+            Err(h) => {
+                entry.held = Some(h);
+                self.log_entry(entry);
+                return;
+            }
         };
+        let volume = volume * k;
+        self.cooldown[i] = match (prio, sfx) {
+            (Prio::Foreground, Sfx::UiClick) => 0.04,
+            (Prio::Foreground, Sfx::Footsteps) => 2.5,
+            (Prio::Foreground, _) => 0.35,
+            _ => sfx.event_cooldown(),
+        };
+        entry.volume = volume;
+        self.log_entry(entry);
+        if sfx.stings() {
+            self.mix.sting = self.mix.sting.max(sfx.secs());
+        }
         let v = self.mix.sfx_gain(sfx, volume);
         if v <= 0.001 {
             return;
@@ -939,6 +1204,12 @@ impl Audio {
                 },
             );
             self.sfx_vol[i] = volume;
+        }
+    }
+
+    fn log_entry(&mut self, e: LogEntry) {
+        if let Some(l) = &mut self.log {
+            l.push(e);
         }
     }
 
@@ -983,7 +1254,10 @@ impl Audio {
         for c in self.cooldown.iter_mut() {
             *c = (*c - dt).max(0.0);
         }
+        self.t += dt;
+        self.limiter.advance(dt);
         self.mix.step(dt, ducked);
+        self.mix.machine_want = 0.0;
         // a train still pulling in (10 s) follows the slider / `M` too, not only the next one
         for (i, g) in retuned_sfx(&self.mix, &mut self.sfx_applied, &self.sfx_vol) {
             if let Some(s) = &self.sfx[i] {
@@ -1264,7 +1538,7 @@ mod tests {
         let mut m = Mix {
             target: Some(Track::Calm),
             level: one_hot(Track::Calm),
-            rain: true,
+            rain: 1.0,
             rain_level: 1.0,
             ..Default::default()
         };
@@ -1420,8 +1694,8 @@ mod tests {
             let s = Sfx::from_id(id).unwrap_or_else(|| panic!("{id}: no Sfx"));
             assert!(!s.is_cc0(), "{id} is generated");
             assert!(crate::content::SFX_IDS.contains(&id), "{id}");
-            // a one-shot: never louder than a full-volume door bell
-            assert!(s.gain() > 0.0 && s.gain() <= Sfx::DoorBell.gain(), "{id}");
+            // a one-shot cut loud (-16…-20 LUFS): its mix gain sits well under 1
+            assert!(s.gain() > 0.0 && s.gain() <= 0.5, "{id}");
         }
         for id in ["amb_train_interior", "amb_platform_evening"] {
             let a = AmbLoop::from_id(id).unwrap_or_else(|| panic!("{id}: no AmbLoop"));
@@ -1575,5 +1849,239 @@ mod tests {
         assert_eq!(a.mix.amb_hold[AmbLoop::TrainInterior as usize], 0.8);
         a.request(&AudioRequest::ReleaseLoops);
         assert_eq!(a.mix.amb_hold, [0.0; AMB_COUNT]);
+    }
+
+    /// A mini-game's success jingle dips the music gently for its length, then it comes back;
+    /// dialogue still ducks deeper.
+    #[test]
+    fn a_sting_dips_the_music_and_it_comes_back() {
+        let mut a = Audio::silent();
+        a.set_music(Some(Track::Calm));
+        for _ in 0..100 {
+            a.update(0.05, false);
+        }
+        let full = a.mix.music_gain(Track::Calm);
+        a.play_sfx(Sfx::MgSuccess);
+        a.update(0.05, false);
+        let g = a.mix.music_gain(Track::Calm);
+        assert!(g < full && g > full * 0.85, "a dip, not a cut: {g} vs {full}");
+        for _ in 0..20 {
+            a.update(0.05, false);
+        }
+        let low = a.mix.music_gain(Track::Calm);
+        assert!((low / full - STING_DUCK).abs() < 0.02, "{low} vs {full}");
+        // dialogue on top: deeper
+        for _ in 0..10 {
+            a.update(0.05, true);
+        }
+        assert!(a.mix.music_gain(Track::Calm) < low);
+        // the sting (2 s) is over and no dialogue: back to full within a second or two
+        for _ in 0..40 {
+            a.update(0.05, false);
+        }
+        assert!((a.mix.music_gain(Track::Calm) - full).abs() < 1e-4);
+        // a plain one-shot doesn't duck
+        a.play_sfx(Sfx::CupSaucer);
+        a.update(0.05, false);
+        assert!((a.mix.music_gain(Track::Calm) - full).abs() < 1e-4);
+    }
+
+    /// The rain on the window follows the weather's level (a light rain is lighter than a
+    /// downpour), and the bool switch the cutscenes use still means "full rain".
+    #[test]
+    fn rain_level_follows_the_weather() {
+        let mut a = Audio::silent();
+        a.set_rain_level(0.6);
+        for _ in 0..100 {
+            a.update(0.05, false);
+        }
+        assert!((a.mix.rain_level - 0.6).abs() < 1e-6, "{}", a.mix.rain_level);
+        a.set_rain(true);
+        for _ in 0..100 {
+            a.update(0.05, false);
+        }
+        assert_eq!(a.mix.rain_level, 1.0);
+        a.set_rain_level(0.6);
+        a.update(0.05, false);
+        assert!(a.mix.rain_level < 1.0 && a.mix.rain_level > 0.9, "eases down");
+    }
+
+    /// The espresso machine working keeps the steam loop at its own low level under the
+    /// mini-game's, and it stops when nobody asks.
+    #[test]
+    fn the_machine_steams_while_asked() {
+        let mut a = Audio::silent();
+        for _ in 0..20 {
+            a.want_machine(0.2);
+            a.set_loops(0.0, 0.0);
+            a.update(0.05, false);
+        }
+        assert!((a.mix.loop_level[0] - 0.2).abs() < 1e-6);
+        // the mini-game's held wand is louder: it wins
+        for _ in 0..20 {
+            a.want_machine(0.2);
+            a.set_loops(1.0, 0.0);
+            a.update(0.05, false);
+        }
+        assert_eq!(a.mix.loop_level[0], 1.0);
+        for _ in 0..20 {
+            a.set_loops(0.0, 0.0);
+            a.update(0.05, false);
+        }
+        assert_eq!(a.mix.loop_level[0], 0.0);
+    }
+
+    /// Muted (hidden runs) the log still says what would be heard; café sounds give way on a
+    /// busy moment and wait out their own gap, the player's own never do.
+    #[test]
+    fn the_log_counts_what_would_play_and_what_gives_way() {
+        let mut a = Audio::silent();
+        a.toggle_mute();
+        a.start_log();
+        a.set_clock(Some(42));
+        a.play_event(Sfx::DoorBell, 0.6);
+        a.play_event(Sfx::DoorBell, 0.6); // the bell's own gap
+        // four café sounds may start in a moment, the fifth waits
+        for s in [Sfx::CashRegister, Sfx::CupSaucer, Sfx::KnockBox, Sfx::TeaPour] {
+            a.play_event(s, 0.7);
+        }
+        a.play_event(Sfx::PotLid, 0.5); // too busy
+        a.play_ambient(Sfx::BottleClink, 0.4); // the room tone goes first
+        a.play_sfx(Sfx::UiClick); // the player's own: always
+        let l = &a.log().unwrap().entries;
+        let held: Vec<_> = l.iter().map(|e| (e.sfx, e.held)).collect();
+        assert_eq!(
+            held,
+            vec![
+                (Sfx::DoorBell, None),
+                (Sfx::DoorBell, Some(Held::Cooldown)),
+                (Sfx::CashRegister, None),
+                (Sfx::CupSaucer, None),
+                (Sfx::KnockBox, None),
+                (Sfx::TeaPour, Some(Held::Density)),
+                (Sfx::PotLid, Some(Held::Density)),
+                (Sfx::BottleClink, Some(Held::Voices)),
+                (Sfx::UiClick, None),
+            ]
+        );
+        assert!(l.iter().all(|e| e.clock == Some(42)));
+        // headroom: later café sounds in the pile come in softer
+        assert_eq!(l[0].volume, 0.6);
+        assert!(l[4].volume < 0.7 * 0.9, "{}", l[4].volume);
+        // the moment passes: the bell may ring again
+        for _ in 0..30 {
+            a.update(0.1, false);
+        }
+        a.play_event(Sfx::DoorBell, 0.6);
+        assert_eq!(a.log().unwrap().entries.last().unwrap().held, None);
+        assert_eq!(a.voices(), 1);
+    }
+
+    /// Every sound has a length, and the table matches the CC0 files on disk (the generated
+    /// pack isn't in the repository; its lengths were measured the same day).
+    #[test]
+    fn sound_lengths_match_the_files() {
+        for s in Sfx::ALL {
+            assert!(s.secs() > 0.1 && s.secs() <= 12.0, "{s:?}");
+            if !s.is_cc0() {
+                continue;
+            }
+            let root = env!("CARGO_MANIFEST_DIR");
+            let path = sound_paths(s.id())
+                .into_iter()
+                .filter(|p| p.starts_with(CC0_DIR) && p.ends_with(".wav"))
+                .map(|p| format!("{root}/{p}"))
+                .find(|p| std::path::Path::new(p).exists());
+            let Some(path) = path else { continue };
+            let secs = wav_secs(&std::fs::read(&path).unwrap());
+            assert!((secs - s.secs()).abs() < 0.05, "{s:?}: {secs} vs {}", s.secs());
+        }
+    }
+
+    /// Length of a PCM WAV (RIFF: the `fmt ` byte rate, the `data` size).
+    fn wav_secs(b: &[u8]) -> f32 {
+        let u32le = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
+        let (mut i, mut rate, mut data) = (12, 0, 0);
+        while i + 8 <= b.len() {
+            let (id, len) = (&b[i..i + 4], u32le(i + 4) as usize);
+            if id == b"fmt " {
+                rate = u32le(i + 16);
+            } else if id == b"data" {
+                data = len;
+            }
+            i += 8 + len + (len & 1);
+        }
+        data as f32 / rate.max(1) as f32
+    }
+
+    /// Loudness sanity: the one-shots heard during a night sit together. Integrated loudness
+    /// of each file (ffmpeg `ebur128`, 2026-12-17; the generated pack isn't in the repository)
+    /// plus its mix gain and the volume the café plays it at — within a 7 dB band, and the
+    /// room tone below the café's own sounds.
+    #[test]
+    fn cafe_one_shots_sit_together() {
+        let lufs = |s: Sfx| match s {
+            Sfx::DoorBell => -13.6,
+            Sfx::CashRegister => -22.3,
+            Sfx::CupSaucer => -16.9,
+            Sfx::TrainPass => -24.0,
+            Sfx::StationGong => -15.9,
+            Sfx::TeaPour => -20.4,
+            Sfx::PotLid | Sfx::BottleClink => -24.0,
+            Sfx::OvenDing => -24.0,
+            Sfx::FridgeDoor => -23.0,
+            Sfx::PageFlip => -24.7,
+            Sfx::Footsteps => -35.6,
+            _ => f32::NAN,
+        };
+        let db = |s: Sfx, vol: f32| lufs(s) + 20.0 * (s.gain() * vol).log10();
+        // the café's own (sim events at the volumes `screens::game::sound` plays them)
+        let cafe = [
+            db(Sfx::DoorBell, 0.6),
+            db(Sfx::CashRegister, 0.7),
+            db(Sfx::CupSaucer, 0.7),
+            db(Sfx::TrainPass, 1.0),
+            db(Sfx::StationGong, 0.55),
+            db(Sfx::TeaPour, 0.8),
+            db(Sfx::PotLid, 0.9),
+            db(Sfx::OvenDing, 0.8),
+            db(Sfx::FridgeDoor, 0.8),
+        ];
+        let hi = cafe.iter().cloned().fold(f32::MIN, f32::max);
+        let lo = cafe.iter().cloned().fold(f32::MAX, f32::min);
+        assert!(hi - lo <= 7.0, "{cafe:?}");
+        assert!(cafe.iter().all(|d| (-33.0..=-24.0).contains(d)), "{cafe:?}");
+        // the room tone (upper end of its volume range) under the quietest café sound… almost
+        let room = [
+            db(Sfx::CupSaucer, 0.45),
+            db(Sfx::BottleClink, 0.5),
+            db(Sfx::PageFlip, 0.4),
+        ];
+        for r in room {
+            assert!(r < hi - 3.0, "{r} vs {hi}");
+        }
+    }
+
+    #[test]
+    fn soft_clip_leaves_normal_levels_alone_and_never_clips() {
+        for x in [-0.8f32, -0.5, 0.0, 0.3, 0.8] {
+            assert_eq!(quad_snd::soft_clip(x), x);
+        }
+        let mut last = 0.0;
+        for i in 0..400 {
+            let x = i as f32 * 0.01;
+            let y = quad_snd::soft_clip(x);
+            // under full scale (f32 rounds to it only far past the knee)
+            assert!(y <= 1.0 && y >= last, "{x}: {y}");
+            if x < 1.2 {
+                assert!(y < 0.999, "{x}: {y}");
+            }
+            assert_eq!(quad_snd::soft_clip(-x), -y);
+            last = y;
+        }
+        // smooth at the knee (same slope on both sides)
+        let k = quad_snd::SOFT_KNEE;
+        let d = (quad_snd::soft_clip(k + 1e-3) - quad_snd::soft_clip(k)) / 1e-3;
+        assert!((d - 1.0).abs() < 0.02, "{d}");
     }
 }

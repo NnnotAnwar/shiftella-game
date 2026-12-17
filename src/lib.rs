@@ -22,5 +22,6 @@ pub mod save;
 pub mod screens;
 pub mod settings;
 pub mod shapes;
+pub mod soundscape;
 pub mod sim;
 pub mod ui;

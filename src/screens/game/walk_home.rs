@@ -387,7 +387,7 @@ pub fn frame(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) -> bool {
         None => {}
     }
     sounds(g, cx);
-    g.update_audio(&content, cx.audio);
+    g.update_audio(&content, cx.audio, dt);
     if g.walk.on_back_step() {
         // outside under the awning: its own rain loop instead of the rain on the café window
         cx.audio.set_rain(false);

@@ -189,6 +189,14 @@ to finish the story.
   Hover it to see what it's made of; the weakest part glows in the café (dark seats, dirty
   tables, a silent jukebox). Lamps, rugs, plants, music, a clean floor and the theme raise it;
   cosy halls make guests happier, more patient and more generous.
+* **Sound** — the café sounds like the night outside: a light rain or a downpour on the
+  window (drumming on the awning when it pours, the wind in a storm; snow and fog muffle the
+  street), the station's chime a minute before a passenger train and its rumble as it
+  passes, the bell as guests come in and the door shutting softly behind them, the espresso
+  machine while a helper makes a coffee, the soup pot on the stove. The fuller the café, the
+  more small sounds of a room with people in it — cups, bottles, a step, a page — but a busy
+  night never turns into a din: the café's sounds take turns, the ones far off screen are
+  softer, and the music dips a little under a mini-game's jingle.
 * **Rituals** — opening items (light the window, warm up the machine, check the stock, wipe the
   tables, count the float, the specials board, a record) and closing items (dishes, clean the
   machine, cash up, the fridge, the handover note, the window light off when you close up) show a small checkbox
@@ -676,6 +684,13 @@ the game still renders every frame and the screenshot is the real picture (`src/
 `SHIFTELLA_HIDDEN=0` keeps the window visible, e.g. to watch an autoplay run. Prefer the
 headless checks (`cargo test`, `game_autoplay`, `sim_balance`, `sim_headless`) where a
 picture isn't needed.
+
+`SHIFTELLA_AUDIO_LOG=<file>` writes every one-shot the game asks for as a tab-separated line
+(`t clock id prio volume result`: seconds since start, game minutes since 22:00, the sound,
+`fg` / `event` / `ambient`, its volume before the sliders, `played` or why it was held back:
+`cooldown`, `voices`, `density`). It works muted and in hidden runs, so a night's sound
+density can be checked without listening; `cargo test --release --lib tests_sound --
+--nocapture` prints the same numbers for a bot-played night.
 
 Package C scenes: `SHIFTELLA_SCENE=attic` (day 13, the attic panel), `backroom` (night 16,
 00:30, the reopened back room), `requests` (night 12, the app's Requests tab), `corner`
