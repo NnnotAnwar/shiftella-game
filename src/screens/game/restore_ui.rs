@@ -70,15 +70,21 @@ pub fn panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let day = g.world.phase() == sim::Phase::Day;
     let c = body.inset_xy(12.0, 10.0);
     let gap = 8.0;
-    let cw = (c.w - gap) / 2.0;
+    // a large UI scale and text size on a small screen: the cards scroll (the last row used
+    // to be left out, so two projects could not be started at all)
+    let content_h = rows * (ch + gap) - gap;
+    let scrolls = content_h > c.h + 0.5;
+    let cw = (c.w - gap - if scrolls { 10.0 } else { 0.0 }) / 2.0;
+    let sa = ui.begin_scroll("restore_cards", c, content_h);
     for (i, card) in view.cards.iter().enumerate() {
         let (col, row) = ((i % 2) as f32, (i / 2) as f32);
-        let r = Rect::new(c.x + col * (cw + gap), c.y + row * (ch + gap), cw, ch);
-        if r.bottom() > pr.bottom() + 1.0 {
-            break;
+        let r = Rect::new(c.x + col * (cw + gap), sa.top() + row * (ch + gap), cw, ch);
+        if !sa.visible(r.y, r.h) {
+            continue;
         }
         project_card(g, ui, cx, r, card, day);
     }
+    ui.end_scroll(sa);
 }
 
 fn project_card(
