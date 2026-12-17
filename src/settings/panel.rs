@@ -77,15 +77,26 @@ impl Rows {
             Some(cw) => self.w - cw - 8.0,
             None => (ui.fonts.measure(label, &st) + 16.0).clamp(120.0, 184.0),
         };
-        ui.fonts.draw_fit(
+        let lw = label_w - 8.0;
+        if ui.fonts.measure(label, &st) * 0.85 <= lw {
+            ui.fonts
+                .draw_fit(label, Rect::new(rr.x, rr.y, lw, rr.h), &st, Align::Left, 0.85);
+            *y += self.h + self.gap;
+            return Rect::new(rr.x + label_w, rr.y, rr.w - label_w, rr.h);
+        }
+        // too long even a little smaller: it wraps onto as many lines as it takes and the row
+        // grows (never "…"); the control stays centred beside it
+        let lh = ui.fonts.wrapped_height(label, lw, &st, None);
+        let h = self.h.max(lh + 6.0);
+        ui.fonts.draw_wrapped(
             label,
-            Rect::new(rr.x, rr.y, label_w - 8.0, rr.h),
+            Rect::new(rr.x, rr.y + (h - lh) / 2.0, lw, lh),
             &st,
             Align::Left,
-            0.85,
+            None,
         );
-        *y += self.h + self.gap;
-        Rect::new(rr.x + label_w, rr.y, rr.w - label_w, rr.h)
+        *y += h + self.gap;
+        Rect::new(rr.x + label_w, rr.y + (h - self.h) / 2.0, rr.w - label_w, rr.h)
     }
 
     fn section(&self, ui: &mut Ui, y: &mut f32, title: &str) {
@@ -108,15 +119,18 @@ impl Rows {
         *y += self.section_h;
     }
 
-    /// A dim hint under the row above (wraps onto a second line when it must).
+    /// A dim hint under the row above (wraps onto as many lines as it needs).
     fn hint(&self, ui: &mut Ui, y: &mut f32, text: &str) {
+        // as many lines as it takes (a long hint at a large text size never ends in "…";
+        // the tab scrolls when it grows past the panel)
         let st = ui.theme.small().line_height(1.3);
+        let h = ui.fonts.wrapped_height(text, self.w, &st, None);
         let used = ui.fonts.draw_wrapped(
             text,
-            Rect::new(self.x0, *y - 6.0, self.w, st.line_h() * 2.0),
+            Rect::new(self.x0, *y - 6.0, self.w, h.max(st.line_h())),
             &st,
             Align::Left,
-            Some(2),
+            None,
         );
         *y += used.max(14.0) - 6.0 + 8.0 * self.k;
     }
@@ -183,7 +197,23 @@ pub fn settings_panel(ui: &mut Ui, loc: &Locale, s: &mut Settings, r: Rect) -> S
         v[tab.min(2)] = used;
         c.set(v);
     });
+    // more above / below: the cut edge fades into the panel (with the scrollbar beside it),
+    // so a row half out of view reads as "scroll", not as cut text
+    let max = (sc.content_h - view.h).max(0.0);
+    let (more_up, more_down) = (sc.offset > 1.0, sc.offset < max - 1.0);
     ui.end_scroll(sc);
+    let fade_h = 26.0 * k;
+    let bg = t.glass_solid_bottom;
+    let clear = Color::new(bg.r, bg.g, bg.b, 0.0);
+    let solid = Color::new(bg.r, bg.g, bg.b, 0.96);
+    if more_down {
+        let f = Rect::new(view.x, view.bottom() - fade_h, view.w - 8.0, fade_h);
+        crate::ui::draw::fill_rrect(f, 0.0, crate::ui::draw::Paint::vertical(f, clear, solid));
+    }
+    if more_up {
+        let f = Rect::new(view.x, view.y, view.w - 8.0, fade_h * 0.6);
+        crate::ui::draw::fill_rrect(f, 0.0, crate::ui::draw::Paint::vertical(f, solid, clear));
+    }
 
     // ── footer
     let back = Button::new(loc.tr("ui.common.back"))
@@ -458,13 +488,14 @@ fn controls_tab(
     }
     let capture = CAPTURE.with(Cell::get);
     let hint = t.small();
-    let hh = hint.line_h() * 2.0;
+    let hint_text = loc.tr("access.controls.hint");
+    let hh = ui.fonts.wrapped_height(hint_text, rows.w, &hint, None);
     ui.fonts.draw_wrapped(
-        loc.tr("access.controls.hint"),
+        hint_text,
         Rect::new(rows.x0, *y + 4.0, rows.w, hh),
         &hint,
         Align::Left,
-        Some(2),
+        None,
     );
     *y += hh + 10.0;
     // two columns of rows: label · keycap button; walking and the camera are one row each
@@ -487,13 +518,67 @@ fn controls_tab(
     let col_w = (rows.w - col_gap) / 2.0;
     let row_h = (26.0 * rows.k).max(23.0).max(t.strong().line_h() + 6.0);
     let label_st = t.body();
+    let label_of = |row: &ControlRow| match row {
+        ControlRow::One(a) => loc.tr_owned(&a.label_key()),
+        ControlRow::Group(g) if g[0] == Action::MoveUp => loc.tr_owned("access.group.move"),
+        ControlRow::Group(_) => loc.tr_owned("access.group.pan"),
+    };
+    // a long label ("Open the doors / Count the till" in Russian) wraps onto a second line
+    // and its slot (both columns' row at that index) grows, never "…"
+    let mut slot_h = vec![row_h; per_col];
+    for (i, row) in rows_of.iter().enumerate() {
+        let keycaps: f32 = match row {
+            ControlRow::One(a) => {
+                let badge = keys::badge(s.keys.key(*a));
+                let b = Button::new(&badge).secondary();
+                ui.button_width(&b).clamp(44.0, col_w * 0.5) + 3.0
+            }
+            ControlRow::Group(g) => g
+                .iter()
+                .map(|a| {
+                    let badge = keys::badge(s.keys.key(*a));
+                    let b = Button::new(&badge).secondary();
+                    let w = ui.button_width(&b);
+                    3.0 + if badge.chars().count() == 1 {
+                        w.clamp(26.0, 34.0)
+                    } else {
+                        w.clamp(28.0, col_w * 0.2)
+                    }
+                })
+                .sum(),
+        };
+        let acts: &[Action] = match row {
+            ControlRow::One(a) => std::slice::from_ref(a),
+            ControlRow::Group(g) => &g[..],
+        };
+        let warn = if acts.iter().any(|a| s.keys.conflict_of(*a).is_some()) {
+            18.0
+        } else {
+            0.0
+        };
+        let lw = (col_w - keycaps - 6.0 - warn).max(20.0);
+        let label = label_of(row);
+        if ui.fonts.measure(&label, &label_st) > lw {
+            let need = ui.fonts.wrapped_height(&label, lw, &label_st, None) + 6.0;
+            let k = i % per_col;
+            slot_h[k] = slot_h[k].max(need);
+        }
+    }
+    let slot_y: Vec<f32> = slot_h
+        .iter()
+        .scan(0.0, |acc, h| {
+            let at = *acc;
+            *acc += h + 2.0;
+            Some(at)
+        })
+        .collect();
     for (i, row) in rows_of.iter().enumerate() {
         let col = i / per_col;
         let rr = Rect::new(
             rows.x0 + col as f32 * (col_w + col_gap),
-            *y + (i % per_col) as f32 * (row_h + 2.0),
+            *y + slot_y[i % per_col],
             col_w,
-            row_h,
+            slot_h[i % per_col],
         );
         let acts: &[Action] = match row {
             ControlRow::One(a) => std::slice::from_ref(a),
@@ -545,18 +630,14 @@ fn controls_tab(
                 }
                 ControlRow::Group(_) => ui.button_width(&b).clamp(28.0, col_w * 0.2),
             };
-            let br = Rect::new(bx - bw, rr.y + 1.0, bw, rr.h - 2.0);
+            let br = Rect::new(bx - bw, rr.center_y() - (row_h - 2.0) / 2.0, bw, row_h - 2.0);
             bx -= bw + 3.0;
             if ui.button(("set_key", a.id()), br, &b).clicked {
                 CAPTURE.with(|c| c.set(if waiting { None } else { Some(a) }));
                 REFUSED.with(|c| c.set(None));
             }
         }
-        let label = match row {
-            ControlRow::One(a) => loc.tr_owned(&a.label_key()),
-            ControlRow::Group(g) if g[0] == Action::MoveUp => loc.tr_owned("access.group.move"),
-            ControlRow::Group(_) => loc.tr_owned("access.group.pan"),
-        };
+        let label = label_of(row);
         let mut lr = Rect::new(rr.x, rr.y, (bx + 3.0 - 6.0 - rr.x).max(0.0), rr.h);
         if any_conflict {
             // a warning glyph (shape + colour) before the label
@@ -568,15 +649,16 @@ fn controls_tab(
             );
             lr = Rect::new(lr.x + 18.0, lr.y, lr.w - 18.0, lr.h);
         }
-        ui.fonts.draw_fit(
-            &label,
-            lr,
-            &label_st.color(if any_conflict { t.amber } else { t.text }),
-            Align::Left,
-            0.85,
-        );
+        let st = label_st.color(if any_conflict { t.amber } else { t.text });
+        if ui.fonts.measure(&label, &st) > lr.w {
+            let h = ui.fonts.wrapped_height(&label, lr.w, &st, None);
+            let r = Rect::new(lr.x, lr.center_y() - h / 2.0, lr.w, h);
+            ui.fonts.draw_wrapped(&label, r, &st, Align::Left, None);
+        } else {
+            ui.fonts.draw_in(&label, lr, &st, Align::Left);
+        }
     }
-    *y += per_col as f32 * (row_h + 2.0) + 6.0;
+    *y += slot_h.iter().map(|h| h + 2.0).sum::<f32>() + 6.0;
     // a refused key: why; else a word about conflicts
     let msg = REFUSED
         .with(Cell::get)
@@ -602,16 +684,20 @@ fn controls_tab(
         CAPTURE.with(|c| c.set(None));
         out.changed = true;
     }
+    let mut msg_h = 0.0;
     if let Some(m) = msg {
-        ui.fonts.draw_fit(
+        let st = t.small().color(t.amber);
+        let mw = rows.w - rw - 10.0;
+        msg_h = ui.fonts.wrapped_height(&m, mw, &st, None);
+        ui.fonts.draw_wrapped(
             &m,
-            Rect::new(rows.x0, *y - 4.0, rows.w - rw - 10.0, 34.0),
-            &t.small().color(t.amber),
+            Rect::new(rows.x0, *y + 2.0, mw, msg_h),
+            &st,
             Align::Left,
-            0.85,
+            None,
         );
     }
-    *y += 30.0;
+    *y += (msg_h + 6.0).max(30.0);
 }
 
 /// A row of the Controls list: one action, or a direction group's four keys.
