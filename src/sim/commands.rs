@@ -74,7 +74,7 @@ pub(super) fn connectivity_ok(w: &World, content: &Content) -> bool {
         let t = grid::px_to_tile(p);
         let t = (
             t.0.clamp(0, w.grid.width - 1),
-            t.1.clamp(w.grid.y0, w.grid.y_end() - 1),
+            t.1.clamp(0, w.grid.height - 1),
         );
         [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
             .iter()

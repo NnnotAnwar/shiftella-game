@@ -1087,22 +1087,35 @@ fn mop_work(w: &World, here: (i32, i32), me: u32) -> Option<Work> {
     if w.mop_claim.is_some() {
         return None;
     }
-    let spots = w.dirt_spots();
-    let open = |t: &(i32, i32)| {
-        w.grid.reached(t.0, t.1) && claims::free_for(w, &claims::Work::Blot(*t), me)
-    };
-    let t = spots.last().copied().filter(open).or_else(|| {
-        spots
-            .iter()
-            .copied()
-            .filter(open)
-            .min_by_key(|t| (grid::manhattan(here, *t), *t))
-    })?;
+    let t = pick_blot(w, &w.dirt_spots(), here, me)?;
     Some(Work {
         task: Task::Mop { tile: t },
         goal: t,
         work: 40.0,
         rank: 3,
+    })
+}
+
+/// Which of the `spots` the helper mops ([`mop_work`]): never a blot in a nook whose way in
+/// is a chair somebody sits on or is headed to (chaos find, sim seed 130: a blot by the
+/// back wall behind a chair sent her over the guest sitting on it) — it waits for later.
+pub(super) fn pick_blot(
+    w: &World,
+    spots: &[(i32, i32)],
+    here: (i32, i32),
+    me: u32,
+) -> Option<(i32, i32)> {
+    let open = |t: &(i32, i32)| {
+        w.grid.reached(t.0, t.1)
+            && nook_open(w, *t)
+            && claims::free_for(w, &claims::Work::Blot(*t), me)
+    };
+    spots.last().copied().filter(open).or_else(|| {
+        spots
+            .iter()
+            .copied()
+            .filter(open)
+            .min_by_key(|t| (grid::manhattan(here, *t), *t))
     })
 }
 
