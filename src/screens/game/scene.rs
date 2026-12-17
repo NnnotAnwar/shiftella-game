@@ -765,6 +765,11 @@ impl WorldScene {
                 rt.texture.width()
             });
         crate::render::draw::set_detail_scale(cam.zoom.x.abs() * fb_w * 0.5);
+        // the pavement is baked in screen pixels while the world goes straight to the screen
+        crate::render::set_pavement_bake(cam.render_target.is_none().then(|| {
+            let (w, h) = macroquad::miniquad::window::screen_size();
+            (w as u32, h as u32)
+        }));
         draw_outside(self.street, t);
         crate::profile::mark("world.outside");
         draw_outside_season(self.street, &look, t);
@@ -1535,6 +1540,7 @@ impl WorldScene {
         // hover ring + emotes on top of the light (not in cutscenes)
         if cs.is_some() {
             crate::render::draw::set_detail_scale(f32::INFINITY);
+            crate::render::set_pavement_bake(None);
             self.people = all_people;
             return;
         }
@@ -1555,6 +1561,7 @@ impl WorldScene {
         }
         crate::profile::mark("world.markers_emotes");
         crate::render::draw::set_detail_scale(f32::INFINITY);
+        crate::render::set_pavement_bake(None);
         self.people = all_people;
     }
 

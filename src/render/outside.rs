@@ -3,10 +3,12 @@
 //! drops on the glass and the holographic sign.
 //!
 //! All stateless: the picture is a function of time `t` (handy for screenshots); the static
-//! pavement is only recorded once per street rect (`draw_pavement`).
+//! pavement is only recorded once per street rect (`draw_pavement`), and in the café baked
+//! in screen pixels while the camera holds still ([`set_pavement_bake`]).
 
 use std::cell::OnceCell;
 
+use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation, PipelineParams};
 use macroquad::prelude::*;
 
 use super::colors as c;
@@ -163,28 +165,264 @@ fn draw_pavement(r: Rect, wy0: f32, wy1: f32) {
     }
 }
 
+/// A recorded pavement: the street rect's bits, the bounds of what it paints, its meshes.
+type RecordedPavement = ([u32; 4], Rect, Vec<macroquad::models::Mesh>);
+
 thread_local! {
     /// Recorded pavements by street rect (the café, a cutscene, a polaroid may differ).
-    static PAVEMENTS: std::cell::RefCell<Vec<([u32; 4], Vec<macroquad::models::Mesh>)>> =
+    static PAVEMENTS: std::cell::RefCell<Vec<RecordedPavement>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    /// The café's pavement baked into a screen-sized render target ([`set_pavement_bake`]).
+    static PAVEMENT_BAKE: std::cell::RefCell<PavementBake> =
+        std::cell::RefCell::new(PavementBake::default());
+}
+
+static SCREEN_SAMPLES: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
+
+/// The window's MSAA samples (set once at start-up): a bake of the screen uses as many,
+/// so it holds the very pixels a direct draw would.
+pub fn set_screen_samples(n: i32) {
+    SCREEN_SAMPLES.store(n.max(1), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The pavement (~45k vertices of cobbles) baked in screen pixels.
+///
+/// While the world camera is drawn straight to the screen ([`set_pavement_bake`]), the
+/// visible part of the café's pavement is rendered once into a render target with the
+/// screen's MSAA, its pixels lined up 1:1 with the screen's, and drawn as one quad after
+/// that: the same picture for 4 vertices (the MSAA resolve rounds a few edge pixels ±1–2
+/// differently, nothing more). It is baked again when the camera
+/// (pan / zoom), the window size or the street rect changes, and only once the camera has
+/// held still for a frame: a moving camera draws the recorded pavement as before.
+/// [`invalidate_pavement_bake`] forces a rebake (the pavement is a function of the street
+/// rect alone: anything that paints on it must go into the key or call that).
+#[derive(Default)]
+struct PavementBake {
+    /// The framebuffer being drawn to, while the café's world is drawn.
+    target: Option<(u32, u32)>,
+    /// The key of the previous frame's draw (camera, framebuffer, street).
+    last: Option<[u32; 23]>,
+    /// The key the bake holds, its world rect and target.
+    baked: Option<([u32; 23], Rect, RenderTarget)>,
+    /// The compositing material (premultiplied "over") and the baking one.
+    mats: Option<(Material, Material)>,
+}
+
+/// Turns the screen-aligned pavement bake on while the café's world is drawn straight to
+/// a `w`×`h` framebuffer (`Some`), off afterwards (`None`).
+pub fn set_pavement_bake(target: Option<(u32, u32)>) {
+    PAVEMENT_BAKE.with(|b| b.borrow_mut().target = target);
+}
+
+/// Throws the pavement bake away (it is made again on the next still frame).
+pub fn invalidate_pavement_bake() {
+    PAVEMENT_BAKE.with(|b| {
+        let mut b = b.borrow_mut();
+        b.baked = None;
+        b.last = None;
+    });
+}
+
+fn pavement_mats() -> (Material, Material) {
+    let shader = || ShaderSource::Glsl {
+        vertex: super::tiles::VERTEX,
+        fragment: super::tiles::FRAGMENT,
+    };
+    // drawn into a clear target with a proper alpha "over": premultiplied colour, coverage
+    // in alpha (the MSAA edges of the band) ...
+    let bake = load_material(
+        shader(),
+        MaterialParams {
+            pipeline_params: PipelineParams {
+                color_blend: Some(BlendState::new(
+                    Equation::Add,
+                    BlendFactor::Value(BlendValue::SourceAlpha),
+                    BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
+                )),
+                alpha_blend: Some(BlendState::new(
+                    Equation::Add,
+                    BlendFactor::One,
+                    BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
+                )),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+    .expect("pavement bake shader");
+    // ... and laid over the street premultiplied
+    let over = load_material(
+        shader(),
+        MaterialParams {
+            pipeline_params: PipelineParams {
+                color_blend: Some(BlendState::new(
+                    Equation::Add,
+                    BlendFactor::One,
+                    BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
+                )),
+                alpha_blend: Some(BlendState::new(
+                    Equation::Add,
+                    BlendFactor::One,
+                    BlendFactor::OneMinusValue(BlendValue::SourceAlpha),
+                )),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+    .expect("pavement over shader");
+    (over, bake)
+}
+
+/// Bounds of what `meshes` paint.
+fn mesh_bounds(meshes: &[macroquad::models::Mesh]) -> Rect {
+    let (mut lo, mut hi) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
+    for v in meshes.iter().flat_map(|m| &m.vertices) {
+        lo = lo.min(v.position.truncate());
+        hi = hi.max(v.position.truncate());
+    }
+    if lo.x > hi.x {
+        return Rect::new(0.0, 0.0, 0.0, 0.0);
+    }
+    Rect::new(lo.x, lo.y, hi.x - lo.x, hi.y - lo.y)
+}
+
+/// The part of `bounds` on a `fw`×`fh` framebuffer under the camera matrix `m`, grown to
+/// whole pixels: (pixel rect, the world rect that maps onto exactly those pixels).
+/// `None` when it is off screen or the camera is not a plain 2D one.
+fn pixel_snap(m: Mat4, fw: f32, fh: f32, bounds: Rect) -> Option<(Rect, Rect)> {
+    if m.x_axis.y != 0.0 || m.y_axis.x != 0.0 || m.x_axis.x == 0.0 || m.y_axis.y == 0.0 {
+        return None;
+    }
+    let px = |wx: f32| (m.x_axis.x * wx + m.w_axis.x + 1.0) * 0.5 * fw;
+    let py = |wy: f32| (1.0 - (m.y_axis.y * wy + m.w_axis.y)) * 0.5 * fh;
+    let wx = |px: f32| (px / fw * 2.0 - 1.0 - m.w_axis.x) / m.x_axis.x;
+    let wy = |py: f32| (1.0 - py / fh * 2.0 - m.w_axis.y) / m.y_axis.y;
+    let (x0, x1) = (px(bounds.x), px(bounds.x + bounds.w));
+    let (y0, y1) = (py(bounds.y), py(bounds.y + bounds.h));
+    let (x0, x1) = (x0.min(x1).floor().max(0.0), x0.max(x1).ceil().min(fw));
+    let (y0, y1) = (y0.min(y1).floor().max(0.0), y0.max(y1).ceil().min(fh));
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let (a, b) = (wx(x0), wx(x1));
+    let (c, d) = (wy(y0), wy(y1));
+    Some((
+        Rect::new(x0, y0, x1 - x0, y1 - y0),
+        Rect::new(a.min(b), c.min(d), (b - a).abs(), (d - c).abs()),
+    ))
 }
 
 fn draw_pavement_cached(r: Rect, wy0: f32, wy1: f32) {
     let key = [r.x, r.y, r.w, r.h].map(f32::to_bits);
     PAVEMENTS.with(|p| {
         let mut p = p.borrow_mut();
-        if !p.iter().any(|(k, _)| *k == key) {
+        if !p.iter().any(|(k, _, _)| *k == key) {
             if p.len() >= 4 {
                 p.remove(0);
             }
-            p.push((key, record(|| draw_pavement(r, wy0, wy1))));
+            let meshes = record(|| draw_pavement(r, wy0, wy1));
+            p.push((key, mesh_bounds(&meshes), meshes));
         }
-        if let Some((_, meshes)) = p.iter().find(|(k, _)| *k == key) {
+        let Some((_, bounds, meshes)) = p.iter().find(|(k, _, _)| *k == key) else {
+            return;
+        };
+        if !draw_pavement_baked(key, *bounds, meshes) {
             for m in meshes {
                 macroquad::models::draw_mesh(m);
             }
         }
     });
+}
+
+/// Draws the pavement from (or into, then from) the bake; false = draw it directly.
+fn draw_pavement_baked(street: [u32; 4], bounds: Rect, meshes: &[macroquad::models::Mesh]) -> bool {
+    PAVEMENT_BAKE.with(|b| {
+        let mut b = b.borrow_mut();
+        let Some((fw, fh)) = b.target else {
+            return false;
+        };
+        let samples = SCREEN_SAMPLES.load(std::sync::atomic::Ordering::Relaxed);
+        let gl = unsafe { get_internal_gl() };
+        if samples > 1 && !gl.quad_context.info().features.resolve_attachments {
+            return false;
+        }
+        let m = gl.quad_gl.get_projection_matrix();
+        let mut key = [0u32; 23];
+        key[..16].copy_from_slice(&m.to_cols_array().map(f32::to_bits));
+        key[16..18].copy_from_slice(&[fw, fh]);
+        key[18..22].copy_from_slice(&street);
+        key[22] = samples as u32;
+        let still = b.last == Some(key);
+        b.last = Some(key);
+        let Some((px, world)) = pixel_snap(m, fw as f32, fh as f32, bounds) else {
+            // off screen (or an odd camera: draw it directly)
+            return m.x_axis.y == 0.0 && m.y_axis.x == 0.0;
+        };
+        let fresh = b.baked.as_ref().is_some_and(|(k, _, _)| *k == key);
+        if !fresh {
+            if !still {
+                return false;
+            }
+            // the camera held still: bake what's on screen
+            let (w, h) = (px.w as u32, px.h as u32);
+            let rt = match b.baked.take() {
+                Some((_, _, rt))
+                    if rt.texture.width() as u32 == w && rt.texture.height() as u32 == h =>
+                {
+                    rt
+                }
+                _ => {
+                    crate::profile::count(crate::profile::Counter::RenderTargets, 1);
+                    let rt = render_target_ex(
+                        w,
+                        h,
+                        RenderTargetParams {
+                            sample_count: samples,
+                            ..Default::default()
+                        },
+                    );
+                    rt.texture.set_filter(FilterMode::Nearest);
+                    rt
+                }
+            };
+            let bake = b.mats.get_or_insert_with(pavement_mats).1.clone();
+            push_camera_state();
+            // rows in the screen's order (not the usual upside-down target): the MSAA
+            // samples then sit where the screen's do and the edges come out the same
+            let mut cam = Camera2D::from_display_rect(world);
+            cam.zoom.y = -cam.zoom.y;
+            cam.render_target = Some(rt.clone());
+            set_camera(&cam);
+            clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+            gl_use_material(&bake);
+            for mesh in meshes {
+                macroquad::models::draw_mesh(mesh);
+            }
+            gl_use_default_material();
+            pop_camera_state();
+            b.baked = Some((key, world, rt));
+        }
+        let Some((_, world, rt)) = &b.baked else {
+            return false;
+        };
+        let over = &b.mats.as_ref().expect("made with the bake").0;
+        gl_use_material(over);
+        draw_texture_ex(
+            &rt.texture,
+            world.x,
+            world.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(world.size()),
+                // (baked the right way up, see above)
+                flip_y: false,
+                ..Default::default()
+            },
+        );
+        gl_use_default_material();
+        true
+    })
 }
 
 /// The street behind the café in the world rect `rect_world` (bottom = the café's back wall).
@@ -1207,6 +1445,29 @@ pub fn window_spill_lights(glass: Rect, sidewalk_y: f32, warm: bool, k: f32) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_pavement_bake_lines_up_with_whole_screen_pixels() {
+        // a 1000×500 world view on a 2000×1000 framebuffer, panned off the pixel grid
+        let cam = Camera2D::from_display_rect(Rect::new(3.37, -11.2, 1000.0, 500.0));
+        let m = cam.matrix();
+        let (px, world) =
+            pixel_snap(m, 2000.0, 1000.0, Rect::new(10.3, 20.6, 100.0, 50.0)).unwrap();
+        // whole pixels, covering the bounds
+        for v in [px.x, px.y, px.w, px.h] {
+            assert_eq!(v, v.round());
+        }
+        assert!(world.x <= 10.3 && world.x + world.w >= 110.3);
+        assert!(world.y <= 20.6 && world.y + world.h >= 70.6);
+        // 2 px per world unit: the world rect is the pixel rect's exact preimage
+        assert!((world.w * 2.0 - px.w).abs() < 1e-3 && (world.h * 2.0 - px.h).abs() < 1e-3);
+        // off screen: nothing to bake or draw
+        assert!(pixel_snap(m, 2000.0, 1000.0, Rect::new(5000.0, 0.0, 10.0, 10.0)).is_none());
+        // a rotated camera is not snapped
+        let mut r = cam;
+        r.rotation = 30.0;
+        assert!(pixel_snap(r.matrix(), 2000.0, 1000.0, Rect::new(10.0, 20.0, 5.0, 5.0)).is_none());
+    }
 
     #[test]
     fn street_bands_are_ordered_bottom_up() {

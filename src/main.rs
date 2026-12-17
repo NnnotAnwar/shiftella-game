@@ -49,6 +49,13 @@ fn window_conf() -> macroquad::conf::Conf {
     // screenshot / autoplay / QA runs: no window, no Dock icon, no focus steal
     shiftella_game::platform::hide_for_automation();
     let (window_width, window_height) = window_size();
+    // MSAA; `SHIFTELLA_MSAA=n` overrides it for perf checks
+    let sample_count = std::env::var("SHIFTELLA_MSAA")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4);
+    // (render-target caches of the screen match its samples)
+    shiftella_game::render::set_screen_samples(sample_count);
     let window = Conf {
         window_title: WINDOW_TITLE.to_owned(),
         window_width,
@@ -56,11 +63,7 @@ fn window_conf() -> macroquad::conf::Conf {
         // crisp on Retina; `SHIFTELLA_HIGH_DPI=0` renders at the window's point size (perf
         // checks: a 1280x720 window is a 1280x720 framebuffer, as on a 100 % Windows screen)
         high_dpi: std::env::var("SHIFTELLA_HIGH_DPI").map_or(true, |v| v != "0"),
-        // MSAA; `SHIFTELLA_MSAA=n` overrides it for perf checks
-        sample_count: std::env::var("SHIFTELLA_MSAA")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(4),
+        sample_count,
         icon: Some(icon()),
         ..Default::default()
     };

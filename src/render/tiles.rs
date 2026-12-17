@@ -691,7 +691,7 @@ fn draw_window(tile: Vec2) {
 
 // ───────────────────────── cache ─────────────────────────
 
-const VERTEX: &str = r#"#version 100
+pub(super) const VERTEX: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;
 attribute vec4 color0;
@@ -704,7 +704,7 @@ void main() {
     uv = texcoord;
     color = color0 / 255.0;
 }"#;
-const FRAGMENT: &str = r#"#version 100
+pub(super) const FRAGMENT: &str = r#"#version 100
 precision mediump float;
 varying lowp vec2 uv;
 varying lowp vec4 color;

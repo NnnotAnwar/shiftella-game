@@ -164,8 +164,9 @@ pub use moments::{
 pub use outside::{
     NONSTOP_CYAN, NONSTOP_WHITE, WALL_SIGN_DROP, Weather, draw_ad_screen, draw_holo_sign,
     draw_holo_sign_on_wall, draw_nonstop_sign, draw_nonstop_sign_on_wall, draw_outside, draw_train,
-    draw_window_lamp_glass, lamp_window, outside_lights, window_spill_lights, world_text,
-    world_text_rot, world_text_width,
+    draw_window_lamp_glass, invalidate_pavement_bake, lamp_window, outside_lights,
+    set_pavement_bake, set_screen_samples, window_spill_lights, world_text, world_text_rot,
+    world_text_width,
 };
 pub use person::{
     SeatGesture, draw_actor_highlight, draw_cup, draw_cup_ex, draw_emote, draw_emote_ex,
