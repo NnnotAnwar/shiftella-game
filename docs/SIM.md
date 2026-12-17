@@ -779,10 +779,10 @@ chip and a tooltip line on the build card. Only pieces in the hall count, each *
 | waiting-room bench | night 5 | 2 seats; travelers / train crew +15 % patience |
 | station clock | night 8 | +2 satisfaction for shift workers, nurses, taxi drivers, train crew |
 | radiator with a cat bed | night 10 | +2 coziness in frost / Advent / first snow / snow; the cat sleeps on it |
-| board-game shelf | reputation 30 | +3 satisfaction for parties of 3+ |
+| board-game shelf | reputation 40 (2 ★) | +3 satisfaction for parties of 3+ |
 | railway poster | photos restored or night 16 | beauty, station-retro theme |
-| fish tank | reputation 50 | +2 satisfaction within 2 tiles |
-| upright piano | jukebox restored, or rep. 60 + night 18 | the `m_piano_late` moment (01:30–04:30) |
+| fish tank | reputation 60 (3 ★) | +2 satisfaction within 2 tiles |
+| upright piano | jukebox restored, or 4 ★ + night 18 | the `m_piano_late` moment (01:30–04:30) |
 | little Christmas tree | Advent / first snow | +2 coziness in Advent / first snow |
 
 Caps: coziness +4, patience ×1.25, satisfaction +4. No RNG; a café without these pieces plays

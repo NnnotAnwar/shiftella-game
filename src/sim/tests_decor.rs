@@ -163,7 +163,7 @@ fn unlocks_are_paced_over_the_story() {
 fn reputation_and_restoration_unlock_for_good_with_one_toast() {
     let c = content();
     let mut w = day(&c, 6);
-    w.debug_set_reputation(35.0);
+    w.debug_set_reputation(45.0); // 2.25 ★: the board games (2 ★), not the fish tank (3 ★)
     w.debug_restore(&c, "photos", true, true);
     let mut ev = Vec::new();
     decor::check_unlocks(&mut w, &c);

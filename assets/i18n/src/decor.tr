@@ -42,8 +42,8 @@ ru Завтрашние газеты уже ночью. Кто пришёл од
 furniture.waiting_bench.name
 cs Čekárenská lavice
 en Waiting-room bench
-uk Лава із зали очікування
-ru Скамья из зала ожидания
+uk Лава з чекальні
+ru Вокзальная скамья
 
 furniture.waiting_bench.desc
 cs Dřevěná lavice z nádražní čekárny, se smaltovanou cedulkou jízdního řádu. Cestující na ní čekají rádi.
@@ -65,9 +65,9 @@ ru Копия часов с платформы на чугунном столб�
 
 furniture.radiator_bed.name
 cs Radiátor s pelíškem
-en Radiator with a cat bed
-uk Батарея з котячим ліжком
-ru Батарея с кошачьей лежанкой
+en Radiator & cat bed
+uk Батарея з лежанкою
+ru Батарея с лежанкой
 
 furniture.radiator_bed.desc
 cs Starý litinový radiátor a na něm pelíšek. V zimě hřeje celý sál — a kočka ví, kde je nejtepleji.
@@ -88,16 +88,16 @@ uk Шашки, «Не сердься, друже» і колода з загну
 ru Шашки, «Не сердись, дружище» и колода с загнутыми уголками. Компании сразу уютнее.
 
 furniture.board_games.lock
-cs Až se o kavárně začne mluvit (pověst 30)
-en Once people talk about the café (reputation 30)
-uk Коли про кав'ярню заговорять (репутація 30)
-ru Когда о кафе заговорят (репутация 30)
+cs Až se o kavárně začne mluvit (2 ★)
+en Once people talk about the café (2 ★)
+uk Коли про кав'ярню заговорять (2 ★)
+ru Когда о кафе заговорят (2 ★)
 
 furniture.czech_poster.name
 cs Plakát z ČSD
-en Vintage railway poster
-uk Старий залізничний плакат
-ru Старый железнодорожный плакат
+en Railway poster
+uk Залізничний плакат
+ru Железнодорожный плакат
 
 furniture.czech_poster.desc
 cs Zarámovaný plakát „Jezděte vlakem“ ze sedmdesátých let. Hodí se k nádražnímu stylu.
@@ -124,10 +124,10 @@ uk Кілька неонів, рослинка й тихе булькання. �
 ru Несколько неонов, растение и тихое бульканье. Кто сидит рядом, смотрит и отдыхает.
 
 furniture.fish_tank.lock
-cs Až má kavárna dobré jméno (pověst 50)
-en Once the café has a good name (reputation 50)
-uk Коли в кав'ярні добре ім'я (репутація 50)
-ru Когда у кафе доброе имя (репутация 50)
+cs Až má kavárna dobré jméno (3 ★)
+en Once the café has a good name (3 ★)
+uk Коли в кав'ярні добре ім'я (3 ★)
+ru Когда у кафе доброе имя (3 ★)
 
 furniture.upright_piano.name
 cs Pianino
@@ -136,16 +136,16 @@ uk Піаніно
 ru Пианино
 
 furniture.upright_piano.desc
-cs Rozladěné jen trochu. Pozdě v noci se k němu někdy někdo posadí.
-en Only a little out of tune. Late at night someone sometimes sits down at it.
-uk Розстроєне зовсім трохи. Пізно вночі за нього інколи хтось сідає.
-ru Расстроено совсем чуть-чуть. Поздно ночью за него иногда кто-нибудь садится.
+cs Rozladěné jen trochu a víko se zasekává. Kdo umí hrát, pozná ho hned od dveří.
+en Only a little out of tune, and the lid sticks. Anyone who plays spots it from the door.
+uk Розстроєне зовсім трохи, а кришка заїдає. Хто вміє грати, помітить його ще з порога.
+ru Расстроено совсем чуть-чуть, а крышка заедает. Кто умеет играть, заметит его ещё с порога.
 
 furniture.upright_piano.lock
-cs Až bude jukebox opravený (nebo pověst 60 od noci 18)
-en When the jukebox is restored (or reputation 60 from night 18)
-uk Коли джукбокс відреставрують (або репутація 60 з ночі 18)
-ru Когда джукбокс отреставрируют (или репутация 60 с ночи 18)
+cs Až bude jukebox opravený (nebo 4 ★ od noci 18)
+en When the jukebox is restored (or 4 ★ from night 18)
+uk Коли джукбокс відреставрують (або 4 ★ з ночі 18)
+ru Когда джукбокс отреставрируют (или 4 ★ с ночи 18)
 
 furniture.tiny_tree.name
 cs Malý stromeček
