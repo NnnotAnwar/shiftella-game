@@ -1032,13 +1032,7 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         if l.top_style == TopStyle::Blazer {
             // paint on the cuff
             let cuff = mid + (h - mid) * 0.78;
-            r.ell(
-                cuff.x,
-                cuff.y,
-                1.6,
-                1.3,
-                shade(Color::from_hex(0xe0a53a), dark),
-            );
+            r.ell(cuff.x, cuff.y, 1.6, 1.3, shade(Color::from_hex(0xe0a53a), dark));
         }
         r.ell(h.x, h.y, 3.0, 3.0, shade(l.skin, dark));
     };
@@ -1317,13 +1311,7 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
     }
 
     if blazer && side {
-        r.ell(
-            2.0,
-            sh_y - 12.0,
-            1.7,
-            1.3,
-            Color::from_hex(PAINT_STAINS[0].3),
-        );
+        r.ell(2.0, sh_y - 12.0, 1.7, 1.3, Color::from_hex(PAINT_STAINS[0].3));
     }
 
     // ── staff apron
@@ -1473,21 +1461,8 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
             // the pad, tilted up towards her, held in the near hand
             let pc = r.p(14.5, sh_y - 9.0);
             let (pw, ph) = (9.0 * r.k, 12.0 * r.k);
-            rrect(
-                pc.x - pw / 2.0,
-                pc.y - ph / 2.0,
-                pw,
-                ph,
-                1.2 * r.k,
-                c::CREAM,
-            );
-            draw_rectangle(
-                pc.x - pw / 2.0,
-                pc.y - ph / 2.0,
-                pw,
-                2.4 * r.k,
-                c::INDIGO_600,
-            );
+            rrect(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, ph, 1.2 * r.k, c::CREAM);
+            draw_rectangle(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, 2.4 * r.k, c::INDIGO_600);
             for k in 0..3 {
                 let y = pc.y - ph / 2.0 + (4.5 + k as f32 * 2.4) * r.k;
                 draw_line(
@@ -1502,14 +1477,7 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
             // the pen in the far hand, writing
             let tip = r.p(13.0 + pen, sh_y - 9.5);
             let end = r.p(10.0 + pen, sh_y - 4.0);
-            draw_line(
-                tip.x,
-                tip.y,
-                end.x,
-                end.y,
-                1.6 * r.k,
-                Color::from_hex(0x2c2a3e),
-            );
+            draw_line(tip.x, tip.y, end.x, end.y, 1.6 * r.k, Color::from_hex(0x2c2a3e));
         }
         // (a sipping arm is drawn after the head: the cup goes in front of the face)
         if !gesturing {

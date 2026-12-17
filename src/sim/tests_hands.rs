@@ -647,22 +647,17 @@ fn karolina_can_still_brew_a_wish_she_handed_off() {
     let take = |w: &mut World| {
         let pid = spawn(w, &c, "travelers", 1, true);
         let leader = party(w, pid).leader().unwrap();
-        w.apply(&c, Command::PlayerTakeOrder { guest: leader })
-            .unwrap();
-        let (ok, _) = tick_until(
-            w,
-            &c,
-            900,
-            |e| matches!(e, SimEvent::PlayerOrderTaken { guest, .. } if *guest == leader),
-        );
+        w.apply(&c, Command::PlayerTakeOrder { guest: leader }).unwrap();
+        let (ok, _) = tick_until(w, &c, 900, |e| {
+            matches!(e, SimEvent::PlayerOrderTaken { guest, .. } if *guest == leader)
+        });
         assert!(ok, "she takes the order");
         (pid, leader)
     };
 
     // 1. handed off after she took it: the helpers' ticket waits, nobody on it yet
     let (pid, leader) = take(&mut w);
-    w.apply(&c, Command::PlayerHandOff { guest: leader })
-        .unwrap();
+    w.apply(&c, Command::PlayerHandOff { guest: leader }).unwrap();
     assert!(party(&w, pid).handed_off && !party(&w, pid).wish_open);
     let chips = w.best_matches(&c, leader);
     assert!(!chips.is_empty(), "the card still offers recipes");
@@ -681,11 +676,7 @@ fn karolina_can_still_brew_a_wish_she_handed_off() {
     )
     .expect("she takes the handed-off wish back");
     let mine: Vec<_> = w.items.iter().filter(|i| i.party == pid).collect();
-    assert_eq!(
-        mine.len(),
-        1,
-        "the helpers' ticket is gone, hers replaces it"
-    );
+    assert_eq!(mine.len(), 1, "the helpers' ticket is gone, hers replaces it");
     assert!(mine[0].wish && matches!(mine[0].origin, ItemOrigin::Player { .. }));
     let cost = |r: &str| {
         let r = c.handson.recipe(r).unwrap();
@@ -696,23 +687,16 @@ fn karolina_can_still_brew_a_wish_she_handed_off() {
         supplies + ticket_cost - cost(&recipe),
         "the ticket's supplies come back, hers are spent"
     );
-    let (ok, ev) = tick_until(
-        &mut w,
-        &c,
-        1500,
-        |e| matches!(e, SimEvent::PlayerServed { guest, .. } if *guest == leader),
-    );
+    let (ok, ev) = tick_until(&mut w, &c, 1500, |e| {
+        matches!(e, SimEvent::PlayerServed { guest, .. } if *guest == leader)
+    });
     assert!(ok, "she brews and serves it");
     assert!(!ev.iter().any(|e| matches!(e,
         SimEvent::OrderServed { party, staff, .. } if *party == pid && *staff == helper)));
 
     // 2. handed off, but nothing the helpers know fits: the wish stays open — and hers
     let (pid, leader) = take(&mut w);
-    w.parties
-        .iter_mut()
-        .find(|p| p.id == pid)
-        .unwrap()
-        .handed_off = true;
+    w.parties.iter_mut().find(|p| p.id == pid).unwrap().handed_off = true;
     assert!(party(&w, pid).wish_open);
     let recipe = w.best_matches(&c, leader)[0].0.clone();
     w.apply(

@@ -722,14 +722,8 @@ mod tests {
         assert_eq!(i.trn(Lang::Ru, "g", 1250, &[]), "1\u{a0}250 гостей");
         // a key that is only a plural set: `trf` picks the form by `n` / the first count
         assert_eq!(i.trf(Lang::Ru, "g", &[("n", "2")]), "2 гостя");
-        assert_eq!(
-            i.trf(Lang::En, "g", &[("money", "240 Kč"), ("x", "1")]),
-            "1 guest"
-        );
-        assert_eq!(
-            i.trf(Lang::Cs, "g", &[("n", "1\u{a0}250")]),
-            "1\u{a0}250 hostů"
-        );
+        assert_eq!(i.trf(Lang::En, "g", &[("money", "240 Kč"), ("x", "1")]), "1 guest");
+        assert_eq!(i.trf(Lang::Cs, "g", &[("n", "1\u{a0}250")]), "1\u{a0}250 hostů");
         assert_eq!(super::plural_count(&[("money", "240 Kč")]), None);
         assert_eq!(super::plural_count(&[("n", "2,5")]), None);
         assert_eq!(super::plural_count(&[("n", "12,480")]), Some(12480));

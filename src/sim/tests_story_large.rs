@@ -253,10 +253,7 @@ fn signing_on_night_22_sells_the_cafe_and_the_333_guest_stays_on_the_platform() 
     assert!(w.sold_to_franchise(), "NONSTOP 24 out front");
     assert_eq!(w.lida_lamp(), None, "the lamp is on his windowsill");
     assert_eq!(w.window_light(&c), None, "no other lamp is «the light»");
-    assert!(
-        w.window_lamp_spot().is_some(),
-        "the screen fills its window"
-    );
+    assert!(w.window_lamp_spot().is_some(), "the screen fills its window");
     // Šindelář in the storm knows the café is his now, and where the lamp is
     assert_eq!(night_of(&log, "sindelar_storm"), Some(25));
     let keys = visible(&w, &c, "ending_last_train");
@@ -267,10 +264,7 @@ fn signing_on_night_22_sells_the_cafe_and_the_333_guest_stays_on_the_platform() 
     assert!(!has(&keys, "scene.ending_last_train.21"));
     assert!(has(&keys, "scene.ending_last_train.25"), "the lamp is fine");
     assert!(!has(&keys, "scene.ending_last_train.02"));
-    assert!(
-        has(&keys, "scene.ending_last_train.28"),
-        "from the train: NONSTOP"
-    );
+    assert!(has(&keys, "scene.ending_last_train.28"), "from the train: NONSTOP");
     let storm = visible(&w, &c, "sindelar_storm");
     assert!(has(&storm, "scene.sindelar_storm.12"));
     assert!(!has(&storm, "scene.sindelar_storm.04"));
@@ -303,18 +297,9 @@ fn signing_on_the_last_morning_sells_after_the_answer() {
         "the installers come after her train"
     );
     assert!(!has(&keys, "scene.ending_last_train.01"));
-    assert!(
-        has(&keys, "scene.ending_last_train.02"),
-        "he takes it once she's gone"
-    );
-    assert!(
-        has(&keys, "scene.ending_last_train.26"),
-        "still lit in the window"
-    );
-    assert!(
-        has(&keys, "scene.ending_last_train.27"),
-        "from the train: the changeover"
-    );
+    assert!(has(&keys, "scene.ending_last_train.02"), "he takes it once she's gone");
+    assert!(has(&keys, "scene.ending_last_train.26"), "still lit in the window");
+    assert!(has(&keys, "scene.ending_last_train.27"), "from the train: the changeover");
     // nothing changed before she left: the café its own, the lamp in the window
     assert_eq!(w.signed_night(), Some(30));
     assert!(!w.story().played.contains("franchise_moves_in"));
@@ -336,10 +321,7 @@ fn classic_with_a_missed_last_payment_ends_on_the_last_train() {
     assert!(has(&fl, "scene.franchise_last.06") || w.money() >= 30_000);
     assert_eq!(offer(&w), "rejected");
     assert!(
-        has(
-            &visible(&w, &c, "ending_last_train"),
-            "scene.ending_last_train.29"
-        ),
+        has(&visible(&w, &c, "ending_last_train"), "scene.ending_last_train.29"),
         "from the train: the café closed"
     );
     assert!(w.flag("final_payment_missed"));
@@ -372,11 +354,7 @@ fn classic_money_short_on_night_28_brings_the_offer_back() {
     assert_eq!(night_of(&log, "franchise_again"), Some(28));
     assert_eq!(offer(&w), "accepted");
     assert_eq!(w.signed_night(), Some(28));
-    assert_eq!(
-        night_of(&log, "franchise_moves_in"),
-        Some(29),
-        "the night after"
-    );
+    assert_eq!(night_of(&log, "franchise_moves_in"), Some(29), "the night after");
     assert_eq!(w.ending(), Some("last_train"));
     assert_eq!(w.ending_variant(), Some("sold"));
     assert!(w.story().played.contains("last_333_sold"));

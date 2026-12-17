@@ -163,9 +163,9 @@ pub(crate) fn move_in(w: &mut World, content: &Content) {
     if w.mode != Mode::Story || moved_in(w) {
         return;
     }
-    if let Some(u) = self::uid(w)
-        .or_else(|| grandma_uid(content).filter(|g| w.furniture.iter().any(|p| p.uid == *g)))
-        && let Some(i) = w.furniture.iter().position(|p| p.uid == u)
+    if let Some(u) = self::uid(w).or_else(|| {
+        grandma_uid(content).filter(|g| w.furniture.iter().any(|p| p.uid == *g))
+    }) && let Some(i) = w.furniture.iter().position(|p| p.uid == u)
     {
         let p = w.furniture.remove(i);
         w.story.lamp_taken_at = Some((p.x, p.y));

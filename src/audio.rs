@@ -1373,7 +1373,11 @@ enum QuietTrack {
 /// since `applied`, the ones that may still ring (`last`: the volume each last started at,
 /// 0 = never played) get their level at the new settings — `(index into Sfx::ALL, gain)`.
 /// Empty when nothing changed; `applied` moves to the current settings.
-fn retuned_sfx(mix: &Mix, applied: &mut (f32, bool), last: &[f32; SFX_COUNT]) -> Vec<(usize, f32)> {
+fn retuned_sfx(
+    mix: &Mix,
+    applied: &mut (f32, bool),
+    last: &[f32; SFX_COUNT],
+) -> Vec<(usize, f32)> {
     let now = (mix.sfx_volume, mix.muted);
     if *applied == now {
         return Vec::new();
@@ -1430,23 +1434,13 @@ mod tests {
         let mut applied = (m.sfx_volume, m.muted);
         let mut last = [0.0; SFX_COUNT];
         last[Sfx::TrainArrive as usize] = 0.9;
-        assert!(
-            retuned_sfx(&m, &mut applied, &last).is_empty(),
-            "nothing changed"
-        );
+        assert!(retuned_sfx(&m, &mut applied, &last).is_empty(), "nothing changed");
         m.sfx_volume = 0.3;
         let r = retuned_sfx(&m, &mut applied, &last);
         let want = m.sfx_gain(Sfx::TrainArrive, 0.9);
-        assert_eq!(
-            r,
-            vec![(Sfx::TrainArrive as usize, want)],
-            "only what played"
-        );
+        assert_eq!(r, vec![(Sfx::TrainArrive as usize, want)], "only what played");
         assert!(want > 0.001, "lowered, not silenced");
-        assert!(
-            retuned_sfx(&m, &mut applied, &last).is_empty(),
-            "once per change"
-        );
+        assert!(retuned_sfx(&m, &mut applied, &last).is_empty(), "once per change");
         m.muted = true;
         assert_eq!(
             retuned_sfx(&m, &mut applied, &last),

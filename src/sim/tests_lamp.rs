@@ -76,22 +76,13 @@ fn grandmas_lamp_stays_where_she_put_it() {
             }],
         },
     ] {
-        assert_eq!(
-            w.apply(&c, cmd.clone()),
-            Err(CommandError::Fixed),
-            "{cmd:?}"
-        );
+        assert_eq!(w.apply(&c, cmd.clone()), Err(CommandError::Fixed), "{cmd:?}");
     }
     assert_eq!(w.in_use_reason(uid), Some(InUseReason::Fixed));
     let after = w.furniture_by_uid(uid).cloned().unwrap();
-    assert_eq!(
-        (after.x, after.y, after.rot),
-        (p.x, p.y, p.rot),
-        "untouched"
-    );
+    assert_eq!((after.x, after.y, after.rot), (p.x, p.y, p.rot), "untouched");
     // it can still be switched on and off
-    w.apply(&c, Command::SetFurnitureOn { uid, on: true })
-        .unwrap();
+    w.apply(&c, Command::SetFurnitureOn { uid, on: true }).unwrap();
     assert!(w.furniture_by_uid(uid).unwrap().on);
     // a lamp she bought herself moves like any other piece
     w.debug_set_money(50_000);
@@ -162,14 +153,7 @@ fn an_old_save_keeps_a_moved_lamp_and_gets_a_sold_one_back() {
     let mut w = day_of(&c, 5);
     let uid = w.lida_lamp().unwrap();
     w.debug_remove_piece(&c, uid);
-    assert!(super::commands::place_free(
-        &mut w,
-        &c,
-        "plant_tall",
-        6,
-        1,
-        0
-    ));
+    assert!(super::commands::place_free(&mut w, &c, "plant_tall", 6, 1, 0));
     let mut back = as_old_save(&mut w);
     back.rebuild_caches(&c);
     let p = back.furniture_by_uid(back.lida_lamp().unwrap()).unwrap();
@@ -188,8 +172,7 @@ fn the_lamp_burns_through_a_power_cut_and_tells_why_once() {
     let mut w = day_of(&c, 6);
     open(&mut w, &c);
     let uid = w.lida_lamp().unwrap();
-    w.apply(&c, Command::SetFurnitureOn { uid, on: true })
-        .unwrap();
+    w.apply(&c, Command::SetFurnitureOn { uid, on: true }).unwrap();
     assert!(w.window_light_on(&c));
     w.debug_fire_event(&c, "power_outage");
     assert!(w.blackout());
@@ -204,11 +187,7 @@ fn the_lamp_burns_through_a_power_cut_and_tells_why_once() {
             assert!(!v.active, "{} goes dark", p.def);
         }
     }
-    assert_eq!(
-        w.playing_cutscene(),
-        Some(lamp::BATTERY_SCENE),
-        "why it stays lit"
-    );
+    assert_eq!(w.playing_cutscene(), Some(lamp::BATTERY_SCENE), "why it stays lit");
     finish(&mut w, &c);
     // the next power cut doesn't tell it again
     for _ in 0..70 * TICKS_PER_MINUTE {
@@ -220,8 +199,7 @@ fn the_lamp_burns_through_a_power_cut_and_tells_why_once() {
     // with the lamp off, a power cut has nothing to explain
     let mut w = day_of(&c, 6);
     open(&mut w, &c);
-    w.apply(&c, Command::SetFurnitureOn { uid, on: false })
-        .unwrap();
+    w.apply(&c, Command::SetFurnitureOn { uid, on: false }).unwrap();
     w.debug_fire_event(&c, "power_outage");
     assert!(!w.window_light_on(&c));
     assert!(!w.story().played.contains(lamp::BATTERY_SCENE));
@@ -231,8 +209,7 @@ fn the_lamp_burns_through_a_power_cut_and_tells_why_once() {
     sb.skip_prep(&c);
     finish(&mut sb, &c);
     if let Some(l) = sb.window_light(&c) {
-        sb.apply(&c, Command::SetFurnitureOn { uid: l, on: true })
-            .unwrap();
+        sb.apply(&c, Command::SetFurnitureOn { uid: l, on: true }).unwrap();
         sb.debug_fire_event(&c, "power_outage");
         assert!(!sb.window_light_on(&c));
     }
@@ -248,11 +225,7 @@ fn the_sale_changes_the_cafe_the_next_night() {
     assert_eq!(w.signed_night(), Some(22));
     assert!(w.signed_franchise());
     assert!(!w.sold_to_franchise(), "tonight it is still Café Nocturne");
-    assert_eq!(
-        w.lida_lamp(),
-        Some(lamp_uid),
-        "the lamp is still in the window"
-    );
+    assert_eq!(w.lida_lamp(), Some(lamp_uid), "the lamp is still in the window");
     // a save tonight keeps the night of the signature
     let text = w.save_to_string().unwrap();
     let back = World::load_from_str(&text).unwrap();
@@ -292,10 +265,7 @@ fn an_old_save_after_the_sale_catches_up_on_load() {
     let mut back = as_old_save(&mut w);
     back.rebuild_caches(&c);
     assert_eq!(back.signed_night(), Some(22));
-    assert!(
-        back.sold_to_franchise(),
-        "no second scene, it has been days"
-    );
+    assert!(back.sold_to_franchise(), "no second scene, it has been days");
     assert_eq!(back.lida_lamp(), None);
     // signed on the last morning (a save of the ending): nothing changes before her train
     let mut w = day_of(&c, 30);

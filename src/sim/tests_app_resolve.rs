@@ -480,10 +480,7 @@ fn a_thank_you_is_posted_once_a_night_for_the_whole_crew() {
     let before = snapshot(&w);
     assert!(post(&mut w, &names[0]).is_err(), "no mood farming");
     assert_eq!(snapshot(&w), before);
-    assert!(
-        post(&mut w, &names[1]).is_err(),
-        "one thank-you a night in total"
-    );
+    assert!(post(&mut w, &names[1]).is_err(), "one thank-you a night in total");
     assert_eq!(snapshot(&w), before);
     assert_eq!(w.thanked_tonight(), Some(names[0].as_str()));
     to_next_day(&mut w, &c);

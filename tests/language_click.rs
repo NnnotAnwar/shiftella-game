@@ -39,11 +39,7 @@ fn pick_by_click(card: usize) -> String {
         .env_remove("SHIFTELLA_LANG")
         .output()
         .expect("run the game");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     std::fs::read_to_string(&settings).unwrap_or_default()
 }
 
