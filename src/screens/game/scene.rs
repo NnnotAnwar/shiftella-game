@@ -18,6 +18,7 @@ use crate::cutscene::scene::{
 use crate::map::TILE;
 use crate::render::colors as pal;
 use crate::render::draw::{alpha, mix, radial};
+use crate::render::indoor_weather as inw;
 use crate::render::*;
 use sim::{AgentRef, AgentView, World};
 
@@ -112,6 +113,10 @@ pub struct WorldScene {
     /// The door is in the back wall, out onto the station side's sidewalk (0.3.11): its
     /// light and reflection go there (that sidewalk is the street's, `outside`).
     door_above: bool,
+    /// What the weather brought in through the door: who came in out of the rain or the
+    /// snow, and their wet footprints (`indoor_weather`). Stepped once per sim step.
+    pub trail: super::indoor_weather::WetTrail,
+    trail_step: u64,
 }
 
 impl Default for WorldScene {
@@ -168,7 +173,25 @@ impl WorldScene {
             door_x: None,
             wall_spots: (None, None),
             door_above: false,
+            trail: Default::default(),
+            trail_step: u64::MAX,
         }
+    }
+
+    /// The café's floor (world px): below the back wall's row, inside the walls. Outside it
+    /// is the street, the platform side and the doorway.
+    pub fn hall_rect(&self) -> Rect {
+        Rect::new(
+            0.5 * TILE,
+            0.9 * TILE,
+            (self.size.0 as f32 - 1.0) * TILE,
+            (self.cafe_h as f32 - 1.4) * TILE,
+        )
+    }
+
+    /// The trail's clock: game minutes from the sim steps the screen has run.
+    pub(crate) fn trail_minute(&self) -> f32 {
+        self.sim_steps as f32 / sim::TICKS_PER_MINUTE as f32
     }
 
     /// Café interior size in world px (without the sidewalk rows).
@@ -523,6 +546,21 @@ impl WorldScene {
         self.people.extend(world.guest_views());
         let tick = self.sim_steps;
         let a = alpha.clamp(0.0, 1.0);
+        // the weather brought in through the door: once per sim step, on the steps' own feet
+        if self.trail_step != tick {
+            self.trail_step = tick;
+            let hall = self.hall_rect();
+            let brought = super::indoor_weather::Brought::of(world.weather());
+            let now = self.trail_minute();
+            let feet = self.people.iter().map(|v| {
+                (
+                    akey(v.agent),
+                    vec2(v.feet.0, v.feet.1),
+                    v.seat_tile.is_some(),
+                )
+            });
+            self.trail.step(hall, feet, now, brought);
+        }
         for v in self.people.iter_mut() {
             let k = akey(v.agent);
             let cur = vec2(v.feet.0, v.feet.1);
@@ -648,6 +686,41 @@ impl WorldScene {
         if cs.is_some_and(|p| p.current_id() == "opening") && weather.intensity < 0.5 {
             weather = Weather::default();
         }
+        // the weather inside (`indoor_weather`): the storm's lightning through the windows,
+        // fog against the glass, the panes misting late in a full house
+        let sky = world.weather();
+        let flash = if sky == crate::content::Weather::Storm && !world.blackout() {
+            // automation: `SHIFTELLA_LIGHTNING=0.55` holds a flash for the screenshot
+            static HOLD: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+            HOLD.get_or_init(|| {
+                std::env::var("SHIFTELLA_LIGHTNING")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+            })
+            .unwrap_or_else(|| inw::lightning(t, 1.0))
+        } else {
+            0.0
+        };
+        let fog = if sky == crate::content::Weather::Fog {
+            1.0
+        } else {
+            0.0
+        };
+        let mist = if world.phase() == sim::Phase::Night {
+            let seats = super::hud::capacity(content, world).max(1) as f32;
+            inw::window_mist(
+                world.night_progress(),
+                world.guests_inside() as f32 / seats,
+                matches!(
+                    sky,
+                    crate::content::Weather::Snow | crate::content::Weather::Storm
+                ),
+                sky.is_wet(),
+            )
+        } else {
+            0.0
+        };
+        let trail_now = self.trail_minute();
         // stage lights: 1 = the café as the sim has it, 0 = dark and closed
         // the preparation half hour: the café lights come up over its first minutes
         let warm_up = if cs.is_none() && world.in_prep() {
@@ -809,6 +882,8 @@ impl WorldScene {
         weather.draw_rain(self.street, t);
         Snowfall::from_look(&look).draw(self.street, t);
         draw_falling_leaves(self.street, look.leaves * 0.7, 0.25 + weather.wind, t);
+        inw::draw_fog_haze(self.street, fog, t);
+        inw::draw_street_flash(self.street, flash);
         crate::profile::mark("world.street_weather");
         // the door's light on the station side's wet cobbles (before the people out there)
         if let Some(d) = self.door_x.filter(|_| self.door_above) {
@@ -835,6 +910,7 @@ impl WorldScene {
                     glances: false,
                 };
                 oq.push_person_life(look, *pose, Expression::Neutral, life);
+                self.push_weather_on(&mut oq, v, look, pose, sky, true, trail_now, t);
                 // a to-go cup carried off up the sidewalk
                 if v.to_go && v.holding.is_some() {
                     let feet = pose.feet;
@@ -869,6 +945,9 @@ impl WorldScene {
         for g in &self.glass {
             weather.draw_window_rain(*g, t);
             draw_window_season(*g, &look, t);
+            inw::draw_window_fog(*g, fog);
+            inw::draw_window_mist(*g, mist, t);
+            inw::draw_window_flash(*g, flash);
         }
         // «Lida's café, restored»: the back wall's photos and clock, the window frames
         let art = vis.restore;
@@ -934,6 +1013,10 @@ impl WorldScene {
                     );
                 }
             }
+        }
+        // wet (or slushy) footprints in from the door, drying
+        for (p, k) in self.trail.prints(trail_now) {
+            inw::draw_footprint(p.pos, p.dir, k, p.snow);
         }
         crate::profile::mark("world.dirt");
         // the sidewalk: wet reflections of the lamps and the door, puddles, rain rings
@@ -1132,6 +1215,7 @@ impl WorldScene {
             let cup_in_hand = gest.is_some_and(|g| g.in_hand)
                 && matches!(order.map(|o| o.kind), Some(OrderKind::Drink { .. }));
             q.push_person_life(look, *pose, Expression::Neutral, life);
+            self.push_weather_on(&mut q, v, look, pose, sky, false, trail_now, t);
             // to go (no free seat): the paper cup in hand once served; while they wait, a
             // small paper cup over their head says what they are waiting for
             if v.to_go && v.pose != sim::Pose::Sit {
@@ -1337,7 +1421,7 @@ impl WorldScene {
         lighting.begin(cam, ambient);
         lighting.set_time(t);
         lighting.window_rain = weather.intensity;
-        lighting.add_window_light(if blackout { 0.55 } else { 0.35 + 0.65 * level });
+        lighting.add_window_light(if blackout { 0.55 } else { 0.35 + 0.65 * level } + 2.2 * flash);
         if !blackout {
             // a soft warm fill over the whole interior: the café reads as a lit room against
             // the night street, the corners are dim but never murky
@@ -1640,6 +1724,109 @@ impl WorldScene {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// What the weather left on a person (`indoor_weather`): a guest's umbrella — open over
+    /// the head out in the rain, closed and dripping in hand or leaning by the chair inside —
+    /// and snow on the shoulders, melting once they're in.
+    #[allow(clippy::too_many_arguments)]
+    fn push_weather_on(
+        &self,
+        q: &mut RenderQueue,
+        v: &AgentView,
+        look: &PersonLook,
+        pose: &PersonPose,
+        sky: crate::content::Weather,
+        outside: bool,
+        now: f32,
+        t: f32,
+    ) {
+        let key = akey(v.agent);
+        let feet = pose.feet;
+        let k = look.height;
+        let sort = person_sort_key(pose);
+        let seed = key.1.wrapping_mul(2_654_435_761) ^ key.0 as u32;
+        let walking = matches!(pose.pose, Pose::Walk | Pose::Carry);
+        let bob = if walking {
+            let ph = (self.life_t + look.phase * 3.0) * std::f32::consts::TAU * 1.7;
+            ph.sin().abs() * 1.6
+        } else {
+            0.0
+        };
+        // snow: full on whoever is out in it, melting off those who came in
+        let snow = if outside && sky == crate::content::Weather::Snow {
+            1.0
+        } else {
+            self.trail.snow_on(key, now)
+        };
+        if snow > 0.02 {
+            let (f, p, h) = (pose.facing, pose.pose, look.height);
+            q.push_custom(sort + 0.015, move || {
+                inw::draw_snow_dusting(feet, f, p, h, bob, snow, seed)
+            });
+        }
+        let AgentRef::Guest(id) = v.agent else {
+            return;
+        };
+        if !super::indoor_weather::carries_umbrella(id)
+            || !(sky.is_wet() || self.trail.came_in_wet(key))
+        {
+            return;
+        }
+        let col = inw::umbrella_color(seed);
+        if outside {
+            if sky.is_wet() {
+                let head = emote_anchor(look, pose) + vec2(0.0, 6.0 * k);
+                let side = if pose.facing == Facing::Left {
+                    -1.0
+                } else {
+                    1.0
+                };
+                let hand = feet + vec2(side * 7.0, -36.0) * k;
+                q.push_custom(sort + 0.02, move || {
+                    inw::draw_open_umbrella(head, hand, col, t, seed)
+                });
+            }
+            return;
+        }
+        let drip = self.trail.drip(key, now);
+        if let Some((sx, sy)) = v.seat_tile.filter(|_| pose.pose == Pose::Sit) {
+            // leaning on the chair, on the side away from the table
+            let c = vec2(sx as f32 + 0.5, sy as f32 + 0.5) * TILE;
+            let side = match pose.facing {
+                Facing::Right => -1.0,
+                Facing::Left => 1.0,
+                _ => {
+                    if seed % 2 == 0 {
+                        1.0
+                    } else {
+                        -1.0
+                    }
+                }
+            };
+            let tip = c + vec2(side * 0.44 * TILE, 0.36 * TILE);
+            let top = tip + vec2(-side * 6.0, -36.0);
+            q.push_custom(sort - 0.01, move || {
+                inw::draw_furled_umbrella(top, tip, col, drip, t, seed)
+            });
+        } else {
+            // in hand like a walking stick
+            let side = match pose.facing {
+                Facing::Left => -1.0,
+                Facing::Up => -1.0,
+                _ => 1.0,
+            };
+            let top = feet + vec2(side * 10.0, -27.0 + bob) * k;
+            let tip = feet + vec2(side * 14.0, -1.0);
+            let key = if pose.facing == Facing::Up {
+                sort - 0.01
+            } else {
+                sort + 0.012
+            };
+            q.push_custom(key, move || {
+                inw::draw_furled_umbrella(top, tip, col, drip, t, seed)
+            });
         }
     }
 

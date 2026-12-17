@@ -769,7 +769,18 @@ fn resources(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         )
     };
     let q = loc.trf("ui.hud.queue", &[("n", &w.queue_len().to_string())]);
-    let weather = loc.tr(wv::weather_key(w.weather()));
+    // a cold night says so (snow, storm: guests want warm drinks and soup and sit away from
+    // the door — `handson.ron` → `cold_night`, the wishes' own weather conditions)
+    let cold = cx.content.handson.tuning.cold_night.is_cold(w.weather());
+    let weather_owned = if cold && w.phase() == Phase::Night {
+        loc.trf(
+            "ui.hud.weather_cold",
+            &[("weather", loc.tr(wv::weather_key(w.weather())))],
+        )
+    } else {
+        loc.tr_owned(wv::weather_key(w.weather()))
+    };
+    let weather = weather_owned.as_str();
     let m = |s: &str, st: &crate::ui::TextStyle| ui.fonts.measure(s, st);
     let (mw, rw, gw) = (
         m(&money, &money_st),
@@ -842,23 +853,48 @@ fn resources(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .draw_in(&q, Rect::new(x, rr.y + 44.0, qw, 16.0), &small, Align::Left);
     x += qw + 14.0;
     let wet = w.weather().is_wet();
+    let snow = w.weather() == crate::content::Weather::Snow;
     draw_icon(
-        if wet { Icon::Rain } else { Icon::Moon },
+        if snow {
+            Icon::Snowflake
+        } else if wet {
+            Icon::Rain
+        } else {
+            Icon::Moon
+        },
         vec2(x + 6.0, rr.y + 52.0),
         14.0,
         t.indigo_300,
     );
+    let weather_r = Rect::new(
+        x + 18.0,
+        rr.y + 44.0,
+        (rr.right() - 10.0 - x - 18.0).max(10.0),
+        16.0,
+    );
     ui.fonts.draw_in(
         weather,
-        Rect::new(
-            x + 18.0,
-            rr.y + 44.0,
-            (rr.right() - 10.0 - x - 18.0).max(10.0),
-            16.0,
-        ),
-        &small,
+        weather_r,
+        &small.color(if cold { t.indigo_300 } else { small.color }),
         Align::Left,
     );
+    // what the weather does to the night, on hover
+    let tip = if cold {
+        Some("ui.hud.weather_tip.cold")
+    } else if wet {
+        Some("ui.hud.weather_tip.wet")
+    } else if w.weather() == crate::content::Weather::Fog {
+        Some("ui.hud.weather_tip.fog")
+    } else {
+        None
+    };
+    if let Some(tip) = tip.filter(|_| w.phase() == Phase::Night) {
+        let resp = ui.interact(
+            ui.id("weather_tip"),
+            Rect::new(x - 4.0, rr.y + 42.0, weather_r.right() - x + 4.0, 20.0),
+        );
+        ui.tooltip(&resp, loc.tr(tip));
+    }
 }
 
 fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {

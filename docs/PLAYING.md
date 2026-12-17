@@ -331,6 +331,19 @@ to finish the story.
   (drag over it to shake it faster); click one of the two small ones to keep that instead.
   The journal keeps one per night — thirty slots in the story.
 
+* **The weather comes inside.** Guests who walk in out of the rain leave wet footprints from
+  the door that dry over the next half hour or so, and about half of them carry a closed,
+  dripping umbrella (open over their heads out on the platform side, leaning by the chair
+  once they sit). Out of the snow they come in with snow on their shoulders and hats that
+  melts away, and their footprints are slushy. Rain runs down the panes; on snow nights frost
+  creeps in from the corners; late in the night with a full house the windows mist up. On a
+  storm night lightning lights the windows (soft, never a white-out); on a foggy night the
+  platform side goes hazy and the streetlamps wear halos. All of it is cosmetic.
+* **Cold nights** (snow, storm) say so in the HUD's weather (*Snow · cold night*; hover the
+  weather for what it means): guests ask for warm drinks and soup (the wishes already follow
+  the weather) and, given the choice, sit away from the door's draught and next to anything
+  warm (`handson.ron` → `cold_night`; a piece tagged `warm` draws them).
+
 ## Karolina's own small life: the walk home and the back step
 
 * **The walk home** — after the morning summary Karolina locks the café and walks home through
@@ -790,7 +803,7 @@ the morning summary shows what went off.
 `SHIFTELLA_SCENE=equipment SHIFTELLA_EQUIP=prep|night|worn|closing` plays the appliances to a
 picture: the preparation (soup on, milk out, the cake baking, the machine warming up), the
 night (the pot bubbling, the oven's ding, a tray of shots), a worn machine being purged, and
-closing (the till counted, the trash run). `SHIFTELLA_ZOOM=2` follows Karolina closer.
+closing (the till counted, the trash run). `SHIFTELLA_ZOOM=2` follows Karolina closer (`SHIFTELLA_ZOOM_AT=x,y`: looks at that tile instead); `SHIFTELLA_LIGHTNING=0.55` holds a storm night's lightning flash.
 `SHIFTELLA_SCENE=walk_home|walk_home_rain|walk_home_snow|backstep|backstep_snow` shows the walk
 home (after the night's summary) or the back step; `SHIFTELLA_ROUTE=embankment|park|bakery|tram`
 picks the way, `SHIFTELLA_T=<seconds>` jumps into the scene, `SHIFTELLA_WEATHER=rain|downpour|fog|snow|clear`

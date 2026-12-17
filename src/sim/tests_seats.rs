@@ -192,7 +192,10 @@ fn the_crew_never_stands_on_a_taken_bar_stool() {
             }
         }
         assert!(bad.is_empty(), "{bad:#?}");
-        assert!(sat_ticks > 2000, "night {n}: the stools were used ({sat_ticks} ticks)");
+        assert!(
+            sat_ticks > 2000,
+            "night {n}: the stools were used ({sat_ticks} ticks)"
+        );
     }
 }
 
@@ -515,4 +518,84 @@ fn no_order_is_taken_before_the_party_is_in() {
         w.apply(&c, Command::PlayerTakeOrder { guest: leader })
             .unwrap();
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cold nights (`handson.ron` → `cold_night`): away from the door's draught
+// ---------------------------------------------------------------------------------------------
+
+/// The seats `n` solo wish guests take on story night 3 in `weather` (in arrival order), and
+/// each one's distance to the nearest door tile.
+fn solo_seats(c: &Content, weather: crate::content::Weather, n: usize) -> Vec<f32> {
+    let mut w = night(c, 3, Difficulty::Cozy);
+    w.weather = weather;
+    let doors = w.grid.door_tiles();
+    let before: Vec<Option<u32>> = w
+        .furniture
+        .iter()
+        .flat_map(|p| p.seat_by.iter().copied())
+        .collect();
+    assert!(before.iter().all(Option::is_none), "an empty café");
+    let mut out = Vec::new();
+    for _ in 0..n {
+        let pid = spawn(&mut w, c, "students", 1, true, &[]);
+        let gid = party(&w, pid).members[0];
+        let s = guests::seats(&w, c)
+            .into_iter()
+            .find(|s| {
+                w.furniture_by_uid(s.uid)
+                    .is_some_and(|p| p.seat_by.get(s.idx as usize) == Some(&Some(gid)))
+            })
+            .expect("seated");
+        let d = doors
+            .iter()
+            .map(|d| {
+                let (dx, dy) = ((d.0 - s.tile.0) as f32, (d.1 - s.tile.1) as f32);
+                (dx * dx + dy * dy).sqrt()
+            })
+            .fold(f32::INFINITY, f32::min);
+        out.push(d);
+    }
+    out
+}
+
+#[test]
+fn on_a_cold_night_guests_sit_away_from_the_door() {
+    use crate::content::Weather;
+    let c = content();
+    let t = &c.handson.tuning.cold_night;
+    assert!(t.is_cold(Weather::Snow) && t.is_cold(Weather::Storm));
+    assert!(!t.is_cold(Weather::Rain) && !t.is_cold(Weather::Clear));
+    let clear = solo_seats(&c, Weather::Clear, 6);
+    let snow = solo_seats(&c, Weather::Snow, 6);
+    let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
+    // nobody takes the seat in the draught while a warmer one is free
+    let near = |v: &[f32]| v.iter().filter(|d| **d < t.draught_tiles * 0.6).count();
+    assert!(
+        near(&snow) < near(&clear).max(1) && mean(&snow) > mean(&clear),
+        "clear {clear:?} vs snow {snow:?}"
+    );
+    // a rainy night seats them exactly as a clear one
+    assert_eq!(solo_seats(&c, Weather::Rain, 6), clear);
+}
+
+#[test]
+fn the_cold_bias_is_small_and_off_on_mild_nights() {
+    use crate::content::Weather;
+    let c = content();
+    let mut w = night(&c, 3, Difficulty::Cozy);
+    let all = guests::seats(&w, &c);
+    let refs: Vec<&guests::SeatInfo> = all.iter().collect();
+    w.weather = Weather::Fog;
+    assert!(guests::cold_seat_bias(&w, &c, &refs).is_empty());
+    w.weather = Weather::Storm;
+    let bias = guests::cold_seat_bias(&w, &c, &refs);
+    assert!(!bias.is_empty(), "the seats by the door feel the draught");
+    let t = &c.handson.tuning.cold_night;
+    // never more than the draught's penalty (or the warm bonus): a table (+3) still wins
+    // over no table, and the door's seats still take guests when nothing else is free
+    assert!(
+        bias.iter()
+            .all(|b| b.1 >= -t.door_penalty - 1e-4 && b.1 <= t.warm_bonus + 1e-4)
+    );
 }

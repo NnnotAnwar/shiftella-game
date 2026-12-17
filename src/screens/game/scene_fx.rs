@@ -87,6 +87,12 @@ pub fn season_of(world: &World, content: &Content) -> (SeasonLook, Season) {
     if world.storm().tonight && world.phase() == sim::Phase::Night {
         look.snowfall = look.snowfall.max(1.8);
     }
+    // a snow night outside the snowy weeks (the sandbox's winter): the snow falls and the
+    // panes frost in the corners all the same
+    if world.weather() == crate::content::Weather::Snow && world.phase() == sim::Phase::Night {
+        look.snowfall = look.snowfall.max(1.0);
+        look.frost = look.frost.max(0.6);
+    }
     let season = Season::from_id(&p.id).unwrap_or(match p.id.as_str() {
         "summer" | "spring" => Season::LateAutumn,
         _ => Season::LateAutumn,

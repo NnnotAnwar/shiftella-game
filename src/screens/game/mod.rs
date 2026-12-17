@@ -27,6 +27,7 @@ mod hands_hud;
 mod hands_ui;
 mod hands_view;
 mod hud;
+pub mod indoor_weather;
 mod journal_ui;
 mod moments_ui;
 mod panels;
@@ -1799,7 +1800,12 @@ impl GameScreen {
                     screen_height(),
                 ));
                 self.cam.zoom = base.zoom * z;
-                let want = vec2(k.pos.0, k.pos.1 - 40.0);
+                // (`SHIFTELLA_ZOOM_AT=x,y`: on that tile instead, e.g. the door)
+                let at = std::env::var("SHIFTELLA_ZOOM_AT").ok().and_then(|p| {
+                    let (x, y) = p.split_once(',')?;
+                    Some(vec2(x.trim().parse().ok()?, y.trim().parse().ok()?) * crate::map::TILE)
+                });
+                let want = at.unwrap_or(vec2(k.pos.0, k.pos.1 - 40.0));
                 self.cam.center = self.cam.center.lerp(want, (dt * 3.0).min(1.0));
             }
             // build mode keeps the hall above its panel (else the scene's own clamp)

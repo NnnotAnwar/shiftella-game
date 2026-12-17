@@ -299,6 +299,57 @@ pub(crate) fn seat_has_tag(w: &World, content: &Content, s: &SeatInfo, tag: &str
     })
 }
 
+/// A cold night's seat preferences (`handson.ron` → `cold_night`): per seat (uid, index)
+/// the score added — minus up to `door_penalty` by the door (fading over `draught_tiles`),
+/// plus `warm_bonus` beside a piece tagged warm. Empty on other nights (no change at all).
+pub(crate) fn cold_seat_bias(
+    w: &World,
+    content: &Content,
+    seats: &[&SeatInfo],
+) -> Vec<((u32, u8), f32)> {
+    let c = &content.handson.tuning.cold_night;
+    if !c.is_cold(w.weather) || seats.is_empty() {
+        return Vec::new();
+    }
+    let doors = w.grid.door_tiles();
+    let warm: Vec<(i32, i32)> = w
+        .furniture
+        .iter()
+        .filter_map(|p| {
+            let d = content.furniture_def(&p.def)?;
+            c.warm_tags
+                .iter()
+                .any(|t| d.has_tag(t))
+                .then(|| grid::footprint(d, p.x, p.y, p.rot))
+        })
+        .flatten()
+        .collect();
+    seats
+        .iter()
+        .map(|s| {
+            let mut b = 0.0;
+            let near_door = doors
+                .iter()
+                .map(|d| {
+                    let (dx, dy) = ((d.0 - s.tile.0) as f32, (d.1 - s.tile.1) as f32);
+                    (dx * dx + dy * dy).sqrt()
+                })
+                .fold(f32::INFINITY, f32::min);
+            if near_door.is_finite() && c.draught_tiles > 0.0 {
+                b -= c.door_penalty * (1.0 - near_door / c.draught_tiles).max(0.0);
+            }
+            if warm
+                .iter()
+                .any(|t| grid::chebyshev(*t, s.tile) <= c.warm_tiles)
+            {
+                b += c.warm_bonus;
+            }
+            ((s.uid, s.idx), b)
+        })
+        .filter(|x| x.1 != 0.0)
+        .collect()
+}
+
 /// Picks `n` free seats close together (prefers one table, then `prefer` tag).
 /// (furniture uid, seat index, seat tile).
 type SeatPick = (u32, u8, (i32, i32));
@@ -345,8 +396,13 @@ fn choose_seats(
     if free.len() < n {
         return None;
     }
+    // a cold night: away from the door's draught, near something warm
+    let cold = cold_seat_bias(w, content, &free);
     let score = |s: &SeatInfo| -> f32 {
         let mut v = s.comfort;
+        if let Some(b) = cold.iter().find(|b| b.0 == (s.uid, s.idx)) {
+            v += b.1;
+        }
         if s.table.is_some() {
             v += 3.0;
         }

@@ -43,6 +43,8 @@
 //!   ([`Season::blend`]); [`draw_outside_season`], [`draw_sign_season`], [`Snowfall`],
 //!   [`draw_falling_leaves`], [`draw_window_season`], [`draw_floor_season`] /
 //!   [`draw_doorstep_season`] (static layer), [`draw_breath`] (people outside).
+//! - Weather inside ([`indoor_weather`]): wet / slushy footprints, closed dripping umbrellas,
+//!   snow on shoulders, misted / lightning-lit / foggy panes, fog haze and lamp halos outside.
 //! - Festive: [`Garlands`] (`draw(progress)` / `lights` / `draw_glow` / `hang_spots`),
 //!   [`draw_advent_wreath`], furniture `spruce_tree`, `garland_box`, `advent_wreath`, `tip_jar`.
 //! - Decor themes (§11.2): [`DecorTheme`] → [`ThemeStyle`]; [`set_decor`] / [`with_decor`]
@@ -111,6 +113,7 @@ mod floor_fx;
 mod furniture;
 mod handson;
 mod helper_ring;
+pub mod indoor_weather;
 mod light;
 mod look;
 mod moments;

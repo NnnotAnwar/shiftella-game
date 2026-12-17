@@ -68,6 +68,9 @@
 //!   `offer=accepted` is a sale made on an earlier night (the franchise has moved in) unless
 //!   `SHIFTELLA_FLAGS` has `signed_last_morning` or `SHIFTELLA_SIGNED=tonight` (the night of the
 //!   signature: the café still its own, Šindelář comes for the lamp the next night).
+//! * `SHIFTELLA_WEATHER=rain|downpour|fog|storm|snow|clear` on `night` (and the walk home):
+//!   tonight's sky; `SHIFTELLA_LIGHTNING=0.55` holds a storm's flash; `SHIFTELLA_ZOOM_AT=x,y`
+//!   with `SHIFTELLA_ZOOM` looks at that tile.
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
 //! * `SHIFTELLA_COMBO=story_card,crew,photo,…` — opens several layers at once over the scene
@@ -645,6 +648,18 @@ impl SceneBuilder<'_> {
                 let mut g = story_at(n, m, &self.i18n, lang);
                 // (`SHIFTELLA_VAR=offer=accepted`: a night after the sale, NONSTOP 24 outside)
                 story_vars_from_env(&mut g, &content);
+                // `SHIFTELLA_WEATHER=rain|downpour|fog|storm|snow|clear`: tonight's sky
+                if let Some(w) = env("SHIFTELLA_WEATHER").and_then(|w| match w.as_str() {
+                    "rain" => Some(crate::content::Weather::Rain),
+                    "downpour" => Some(crate::content::Weather::Downpour),
+                    "fog" => Some(crate::content::Weather::Fog),
+                    "storm" => Some(crate::content::Weather::Storm),
+                    "snow" => Some(crate::content::Weather::Snow),
+                    "clear" => Some(crate::content::Weather::Clear),
+                    _ => None,
+                }) {
+                    g.world.weather = w;
+                }
                 g.panel = match name {
                     "crew" => Some(game::Panel::Crew),
                     "app" => Some(game::Panel::App),

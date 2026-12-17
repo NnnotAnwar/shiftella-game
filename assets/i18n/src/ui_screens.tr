@@ -54,6 +54,30 @@ en queue {n}
 uk черга {n}
 ru очередь {n}
 
+ui.hud.weather_cold
+cs {weather} · studená noc
+en {weather} · cold night
+uk {weather} · холодна ніч
+ru {weather} · холодная ночь
+
+ui.hud.weather_tip.cold
+cs Studená noc: hosté chtějí něco teplého — čaj, polévku — a sedají si dál od dveří.
+en Cold night: guests want something warm — tea, soup — and sit away from the door.
+uk Холодна ніч: гості хочуть чогось теплого — чаю, супу — і сідають подалі від дверей.
+ru Холодная ночь: гостям хочется тёплого — чая, супа — и садятся подальше от двери.
+
+ui.hud.weather_tip.wet
+cs Prší: promoklí hosté si řeknou o něco teplého a od dveří vedou mokré šlápoty.
+en Rain: soaked guests ask for something warm, and wet footprints lead in from the door.
+uk Дощ: змоклі гості просять чогось теплого, а від дверей тягнуться мокрі сліди.
+ru Дождь: промокшие гости просят тёплого, а от двери тянутся мокрые следы.
+
+ui.hud.weather_tip.fog
+cs Mlha: v mlze se hostům chce něčeho teplého.
+en Fog: on a foggy night guests want something warm.
+uk Туман: у туман гостям хочеться чогось теплого.
+ru Туман: в туман гостям хочется чего-нибудь тёплого.
+
 ui.hud.tonight
 cs {money} za noc
 en {money} tonight

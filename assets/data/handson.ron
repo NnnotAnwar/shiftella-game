@@ -179,6 +179,13 @@
     // after 22:00 makes guests × `patience` more patient and tip × `tips` more until then.
     // `crew_mood` per closing item by hand on the crew's mood next night. `habit_nights`
     // nights by hand (in total) make an item one of grandma's habits (shiftella.ron `habit`).
+    // cold nights (snow, storm): guests sit away from the door's draught and near anything
+    // tagged warm (sim::guests::cold_seat_bias); the HUD's weather says "cold night"
+    cold_night: (
+        weathers: [Snow, Storm],
+        draught_tiles: 5.0, door_penalty: 2.0,
+        warm_tags: ["warm"], warm_tiles: 1, warm_bonus: 1.5,
+    ),
     rituals: (
         patience_ticks: 120,
         perfect_min: 3,

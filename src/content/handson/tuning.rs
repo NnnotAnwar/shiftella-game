@@ -225,6 +225,49 @@ pub struct HandsonTuning {
     /// (`handson.ron` → `rituals`, `sim::rituals`).
     #[serde(default)]
     pub rituals: super::rituals::RitualTuning,
+    /// Cold nights: guests pick seats away from the door's draught and near something warm
+    /// (`handson.ron` → `cold_night`, `sim::guests::cold_seat_bias`).
+    #[serde(default)]
+    pub cold_night: ColdNight,
+}
+
+/// Cold nights (snow, storm): where guests like to sit. Added to a seat's score in the seat
+/// choice (a table is +3, comfort 1–5): a seat right by the door loses `door_penalty`, fading
+/// to nothing `draught_tiles` away; a seat within `warm_tiles` of a piece tagged with one of
+/// `warm_tags` gains `warm_bonus`. Nothing else changes — when only the door's seats are free,
+/// guests still take them.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ColdNight {
+    pub weathers: Vec<crate::content::Weather>,
+    pub draught_tiles: f32,
+    pub door_penalty: f32,
+    pub warm_tags: Vec<String>,
+    pub warm_tiles: i32,
+    pub warm_bonus: f32,
+}
+
+impl Default for ColdNight {
+    fn default() -> Self {
+        ColdNight {
+            weathers: vec![
+                crate::content::Weather::Snow,
+                crate::content::Weather::Storm,
+            ],
+            draught_tiles: 5.0,
+            door_penalty: 2.0,
+            warm_tags: vec!["warm".into()],
+            warm_tiles: 1,
+            warm_bonus: 1.5,
+        }
+    }
+}
+
+impl ColdNight {
+    /// Is it a cold night?
+    pub fn is_cold(&self, w: crate::content::Weather) -> bool {
+        self.weathers.contains(&w)
+    }
 }
 
 impl HandsonTuning {

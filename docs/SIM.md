@@ -1075,6 +1075,10 @@ night start); `Party.extra_seat` / `Party.rounds` and `NightSummary.payoff` are 
   piece fits the whole party, **every** free seat may start a group of seats within 4 steps
   (0.2.2: only the best-scored one did, so a party of three went on with a free cluster
   elsewhere) — a tight group wins, a seat beside a stranger at a small table counts 3 less.
+  **Cold nights** (`handson.ron` → `cold_night`, weathers Snow / Storm,
+  `guests::cold_seat_bias`): a seat loses up to `door_penalty` (2) by the door, fading to 0
+  `draught_tiles` (5) away, and gains `warm_bonus` (1.5) within `warm_tiles` of a piece tagged
+  `warm`; every other night the score is unchanged. Story Classic, 108 seeds: see the commit.
 * **To go (0.2.2, `sim::to_go`, data `purchases.ron` → `to_go`).** No seat, a plain party
   (never a regular, never a wish party) whose order has something in `categories` (Drink,
   Dessert) takes it to go with chance `chance` 0.9 (Classic `classic_chance` 0.65), rolled
