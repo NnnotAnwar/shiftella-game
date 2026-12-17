@@ -19,8 +19,11 @@ use sim::{AgentRef, RestoreCard, RestoreStatus, SimEvent};
 
 /// The panel width (the café stays visible around it).
 const W: f32 = 640.0;
-/// A project card's height (at the normal text size).
-const CARD_H: f32 = 104.0;
+/// A project card's height (at the normal text size): the title, three lines of the story
+/// (QA 2026-12-17: two lines cut the longer ones in every language) and the bottom row.
+const CARD_H: f32 = 120.0;
+/// The most lines a project's story gets on its card.
+const DESC_LINES: usize = 3;
 
 /// The icon of a project.
 pub fn look_icon(look: RestoreLook) -> Icon {
@@ -129,13 +132,15 @@ fn project_card(
             .color(if locked { t.text_dim } else { t.text }),
     );
     ui.fonts.draw_in(&name, title_r, &name_style, Align::Left);
-    // its line about grandma Lida (two lines; a larger text size gives way first)
+    // its line about grandma Lida (up to three lines of plain small text — it is prose, not
+    // a label; a larger text size gives way first)
     let desc = loc.tr_owned(&def.desc_key());
-    let dr = Rect::new(r.x + 12.0, r.y + 32.0, r.w - 24.0, r.h - 32.0 - 38.0);
+    let dr = Rect::new(r.x + 12.0, r.y + 32.0, r.w - 24.0, r.h - 32.0 - 36.0);
     let ds = ui
         .fonts
-        .fit_lines(&desc, dr, &t.micro().color(t.text_dim), 2);
-    ui.fonts.draw_wrapped(&desc, dr, &ds, Align::Left, Some(2));
+        .fit_lines(&desc, dr, &t.small().color(t.text_dim), DESC_LINES);
+    ui.fonts
+        .draw_wrapped(&desc, dr, &ds, Align::Left, Some(DESC_LINES));
     ui.tooltip(&resp, &desc);
     // the bottom row: how long and what it gives · the state or the one tap
     let row = Rect::new(r.x + 12.0, r.bottom() - 32.0, r.w - 24.0, 24.0);
