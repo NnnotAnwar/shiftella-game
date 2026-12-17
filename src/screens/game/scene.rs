@@ -756,6 +756,15 @@ impl WorldScene {
             None => self.train.unwrap_or(-1.0),
         };
         crate::profile::mark("world.bg");
+        // small round shapes get as many segments as their size on screen needs
+        // (`render::draw::set_detail_scale`; back to full detail at the end)
+        let fb_w = cam
+            .render_target
+            .as_ref()
+            .map_or(macroquad::miniquad::window::screen_size().0, |rt| {
+                rt.texture.width()
+            });
+        crate::render::draw::set_detail_scale(cam.zoom.x.abs() * fb_w * 0.5);
         draw_outside(self.street, t);
         crate::profile::mark("world.outside");
         draw_outside_season(self.street, &look, t);
@@ -1525,6 +1534,7 @@ impl WorldScene {
         crate::profile::mark("world.post_light");
         // hover ring + emotes on top of the light (not in cutscenes)
         if cs.is_some() {
+            crate::render::draw::set_detail_scale(f32::INFINITY);
             self.people = all_people;
             return;
         }
@@ -1544,6 +1554,7 @@ impl WorldScene {
             }
         }
         crate::profile::mark("world.markers_emotes");
+        crate::render::draw::set_detail_scale(f32::INFINITY);
         self.people = all_people;
     }
 

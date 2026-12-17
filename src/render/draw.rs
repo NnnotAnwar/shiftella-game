@@ -139,7 +139,10 @@ fn submit(m: &Mesh) {
 /// uses nothing but these brushes (no textures, no macroquad shapes).
 pub fn record(f: impl FnOnce()) -> Vec<Mesh> {
     let outer = RECORDING.with(|r| r.borrow_mut().replace(Vec::new()));
+    // (a recording is replayed at any zoom: always in full detail)
+    let detail = DETAIL.with(|d| d.replace(f32::INFINITY));
     f();
+    DETAIL.with(|d| d.set(detail));
     let out = RECORDING.with(|r| std::mem::replace(&mut *r.borrow_mut(), outer));
     out.unwrap_or_default()
 }
@@ -201,6 +204,95 @@ pub fn fan_pub(center: Vec2, rim: &[Vec2], y0: f32, y1: f32, top: Color, bottom:
     fan(center, rim, vgrad(y0, y1, top, bottom));
 }
 
+thread_local! {
+    /// `(cos, sin)` of `i / n × τ` for `i` in `0..n`, by `n` (the brushes' circles and
+    /// ellipses: the very values `a.cos()`, `a.sin()` gave, computed once).
+    static UNIT: RefCell<Vec<Vec<(f32, f32)>>> = const { RefCell::new(Vec::new()) };
+    /// `(cos, sin)` of the rounded-rect corners' points (see [`push_rrect`]), by the
+    /// steps per corner (index `steps - 1`).
+    static RRECT_CORNERS: [Vec<[(f32, f32); RRECT_STEPS + 1]>; RRECT_STEPS] =
+        std::array::from_fn(|k| rrect_corner_table(k + 1));
+    /// Screen pixels per world unit while the world is drawn ([`set_detail_scale`]).
+    static DETAIL: std::cell::Cell<f32> = const { std::cell::Cell::new(f32::INFINITY) };
+}
+
+/// The four corners' `(cos, sin)` in `steps` steps (only the first `steps + 1` entries of
+/// each are used).
+fn rrect_corner_table(steps: usize) -> Vec<[(f32, f32); RRECT_STEPS + 1]> {
+    [-90.0_f32, 0.0, 90.0, 180.0]
+        .into_iter()
+        .map(|start| {
+            let mut t = [(0.0, 0.0); RRECT_STEPS + 1];
+            for (i, cs) in t.iter_mut().enumerate().take(steps + 1) {
+                let a = (start + 90.0 * i as f32 / steps as f32).to_radians();
+                *cs = (a.cos(), a.sin());
+            }
+            t
+        })
+        .collect()
+}
+
+/// How finely small round shapes are cut while the world is drawn: `px_per_unit` screen
+/// pixels per world unit (`f32::INFINITY`, the default, = always the full detail; set it
+/// back after the world). A circle a few pixels across gets the segments it needs to stay
+/// within a fraction of a pixel of the full one — the same picture, a fraction of the
+/// vertices (snowflakes, dust motes, garland bulbs, buttons and eyes at the overview zoom).
+/// Shapes that are larger on screen are cut exactly as before.
+pub fn set_detail_scale(px_per_unit: f32) {
+    DETAIL.with(|d| d.set(px_per_unit));
+}
+
+/// Segments for an arc of `sweep` radians and world radius `r`, at most `full`: as few as
+/// keep the polygon within `tol` screen pixels of the true arc (see [`set_detail_scale`]),
+/// never fewer than `min`.
+fn lod_segments(r: f32, sweep: f32, full: usize, min: usize, tol: f32) -> usize {
+    let k = DETAIL.with(|d| d.get());
+    if !k.is_finite() {
+        return full;
+    }
+    let px = r * k;
+    if px <= tol {
+        return min.min(full);
+    }
+    // a chord over angle θ strays r·(1 − cos θ/2) from the arc
+    let theta = 2.0 * (1.0 - tol / px).acos();
+    let n = (sweep / theta).ceil();
+    if !n.is_finite() || n >= full as f32 {
+        return full;
+    }
+    (n as usize).clamp(min.min(full), full)
+}
+
+/// Pixels a small shape's outline may stray from the full one (sub-pixel: the MSAA
+/// coverage of an edge barely moves).
+const LOD_TOL: f32 = 0.1;
+/// Radial gradients fade to nothing at the rim: their outline may stray a little more.
+const LOD_TOL_RADIAL: f32 = 0.3;
+/// Radial gradients at least this large on screen (px) keep every segment: their colour
+/// is interpolated across the triangles, and the lamp pools must not shift a shade.
+const LOD_RADIAL_MAX_PX: f32 = 24.0;
+
+/// Runs `f` with the unit circle in `n` steps (see `UNIT`).
+fn with_unit<R>(n: usize, f: impl FnOnce(&[(f32, f32)]) -> R) -> R {
+    UNIT.with(|u| {
+        let mut u = u.borrow_mut();
+        if u.len() <= n {
+            u.resize_with(n + 1, Vec::new);
+        }
+        if u[n].len() != n {
+            u[n] = (0..n)
+                .map(|i| {
+                    let a = i as f32 / n as f32 * TAU;
+                    (a.cos(), a.sin())
+                })
+                .collect();
+        }
+        f(&u[n])
+    })
+}
+
+const RRECT_STEPS: usize = 5;
+
 fn with_points<R>(f: impl FnOnce(&mut Vec<Vec2>) -> R) -> R {
     POINTS.with(|p| {
         let mut p = p.borrow_mut();
@@ -211,30 +303,32 @@ fn with_points<R>(f: impl FnOnce(&mut Vec<Vec2>) -> R) -> R {
 
 fn push_rrect(pts: &mut Vec<Vec2>, x: f32, y: f32, w: f32, h: f32, r: f32) {
     let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
-    const STEPS: usize = 5;
     let corners = [
-        (vec2(x + w - r, y + r), -90.0_f32),
-        (vec2(x + w - r, y + h - r), 0.0),
-        (vec2(x + r, y + h - r), 90.0),
-        (vec2(x + r, y + r), 180.0),
+        vec2(x + w - r, y + r),
+        vec2(x + w - r, y + h - r),
+        vec2(x + r, y + h - r),
+        vec2(x + r, y + r),
     ];
-    for (c, start) in corners {
-        if r <= 0.01 {
-            pts.push(c);
-            continue;
+    let steps = lod_segments(r, std::f32::consts::FRAC_PI_2, RRECT_STEPS, 1, LOD_TOL);
+    RRECT_CORNERS.with(|t| {
+        for (c, unit) in corners.into_iter().zip(&t[steps - 1]) {
+            if r <= 0.01 {
+                pts.push(c);
+                continue;
+            }
+            for &(cos, sin) in &unit[..=steps] {
+                pts.push(c + vec2(cos, sin) * r);
+            }
         }
-        for i in 0..=STEPS {
-            let a = (start + 90.0 * i as f32 / STEPS as f32).to_radians();
-            pts.push(c + vec2(a.cos(), a.sin()) * r);
-        }
-    }
+    });
 }
 
 fn push_ellipse(pts: &mut Vec<Vec2>, c: Vec2, rx: f32, ry: f32, segs: usize) {
-    for i in 0..segs {
-        let a = i as f32 / segs as f32 * TAU;
-        pts.push(c + vec2(a.cos() * rx, a.sin() * ry));
-    }
+    with_unit(segs, |unit| {
+        for &(cos, sin) in unit {
+            pts.push(c + vec2(cos * rx, sin * ry));
+        }
+    });
 }
 
 fn segs_for(r: f32) -> usize {
@@ -318,7 +412,8 @@ pub fn ellipse_v(cx: f32, cy: f32, rx: f32, ry: f32, top: Color, bottom: Color) 
         return;
     }
     with_points(|pts| {
-        push_ellipse(pts, vec2(cx, cy), rx, ry, segs_for(rx.max(ry)));
+        let segs = lod_segments(rx.max(ry), TAU, segs_for(rx.max(ry)), 6, LOD_TOL);
+        push_ellipse(pts, vec2(cx, cy), rx, ry, segs);
         fan(vec2(cx, cy), pts, vgrad(cy - ry, cy + ry, top, bottom));
     });
 }
@@ -329,24 +424,31 @@ pub fn radial(cx: f32, cy: f32, rx: f32, ry: f32, inner: Color, outer: Color) {
     if rx <= 0.0 || ry <= 0.0 {
         return;
     }
-    let segs = segs_for(rx.max(ry)).max(24);
+    let full = segs_for(rx.max(ry)).max(24);
+    let r = rx.max(ry);
+    let segs = if r * DETAIL.with(|d| d.get()) < LOD_RADIAL_MAX_PX {
+        lod_segments(r, TAU, full, 8, LOD_TOL_RADIAL)
+    } else {
+        full
+    };
     let rings = [0.0_f32, 0.35, 0.7, 1.0];
     SCRATCH.with(|m| {
         let mut m = m.borrow_mut();
         m.vertices.clear();
         m.indices.clear();
         m.vertices.push(vtx(vec2(cx, cy), inner));
-        for &k in &rings[1..] {
-            // smoothstep(1→0): a soft falloff to the edge
-            let s = 1.0 - k;
-            let w = s * s * (3.0 - 2.0 * s);
-            let col = mix(outer, inner, w);
-            for i in 0..segs {
-                let a = i as f32 / segs as f32 * TAU;
-                m.vertices
-                    .push(vtx(vec2(cx + a.cos() * rx * k, cy + a.sin() * ry * k), col));
+        with_unit(segs, |unit| {
+            for &k in &rings[1..] {
+                // smoothstep(1→0): a soft falloff to the edge
+                let s = 1.0 - k;
+                let w = s * s * (3.0 - 2.0 * s);
+                let col = mix(outer, inner, w);
+                for &(cos, sin) in unit {
+                    m.vertices
+                        .push(vtx(vec2(cx + cos * rx * k, cy + sin * ry * k), col));
+                }
             }
-        }
+        });
         let s = segs as u16;
         for i in 0..s {
             m.indices.extend_from_slice(&[0, 1 + i, 1 + (i + 1) % s]);
@@ -433,13 +535,13 @@ pub fn capsule(a: Vec2, b: Vec2, r: f32, c: Color) {
     // Drawn as one convex shape so the transparency doesn't double.
     with_points(|pts| {
         let ang = n.y.atan2(n.x);
-        const HALF: usize = 8;
-        for i in 0..=HALF {
-            let t = ang + std::f32::consts::PI * i as f32 / HALF as f32;
+        let half = lod_segments(r, std::f32::consts::PI, 8, 2, LOD_TOL);
+        for i in 0..=half {
+            let t = ang + std::f32::consts::PI * i as f32 / half as f32;
             pts.push(a + vec2(t.cos(), t.sin()) * r);
         }
-        for i in 0..=HALF {
-            let t = ang + std::f32::consts::PI + std::f32::consts::PI * i as f32 / HALF as f32;
+        for i in 0..=half {
+            let t = ang + std::f32::consts::PI + std::f32::consts::PI * i as f32 / half as f32;
             pts.push(b + vec2(t.cos(), t.sin()) * r);
         }
         fan((a + b) / 2.0, pts, |_, _| c);
@@ -520,6 +622,51 @@ mod tests {
         assert_eq!(first.indices[72..78], [25, 26, 27, 27, 26, 28]);
         // recording is over: nothing is left switched on
         assert!(RECORDING.with(|r| r.borrow().is_none()));
+    }
+
+    #[test]
+    fn small_shapes_lose_segments_only_below_a_few_pixels() {
+        // full detail by default (static layers, recordings, menus, faces)
+        assert_eq!(lod_segments(1.0, TAU, 14, 6, LOD_TOL), 14);
+        set_detail_scale(0.6);
+        // a snowflake (1 unit ≈ 0.6 px) and a dust mote's glow: a handful of segments
+        assert_eq!(lod_segments(1.0, TAU, 14, 6, LOD_TOL), 6);
+        assert!(lod_segments(4.0, TAU, 24, 8, LOD_TOL_RADIAL) < 24);
+        // within `tol` of the true circle at every size it cuts
+        for r in [2.0_f32, 5.0, 9.0, 15.0] {
+            let n = lod_segments(r, TAU, 40, 6, LOD_TOL);
+            let stray = r * 0.6 * (1.0 - (std::f32::consts::PI / n as f32).cos());
+            assert!(stray <= LOD_TOL + 1e-4, "r {r}: {n} segments stray {stray}");
+        }
+        // large shapes keep every segment
+        assert_eq!(lod_segments(200.0, TAU, 40, 6, LOD_TOL), 40);
+        set_detail_scale(f32::INFINITY);
+        assert_eq!(lod_segments(1.0, TAU, 14, 6, LOD_TOL), 14);
+    }
+
+    #[test]
+    fn the_tables_give_the_very_points_the_formulas_gave() {
+        let mut pts = Vec::new();
+        push_rrect(&mut pts, 3.0, 4.0, 40.0, 20.0, 6.0);
+        let mut want = Vec::new();
+        for (c, start) in [
+            (vec2(37.0, 10.0), -90.0_f32),
+            (vec2(37.0, 18.0), 0.0),
+            (vec2(9.0, 18.0), 90.0),
+            (vec2(9.0, 10.0), 180.0),
+        ] {
+            for i in 0..=5 {
+                let a = (start + 90.0 * i as f32 / 5.0).to_radians();
+                want.push(c + vec2(a.cos(), a.sin()) * 6.0);
+            }
+        }
+        assert_eq!(pts, want);
+        let mut e = Vec::new();
+        push_ellipse(&mut e, vec2(1.0, 2.0), 7.0, 3.0, 17);
+        for (i, p) in e.iter().enumerate() {
+            let a = i as f32 / 17.0 * TAU;
+            assert_eq!(*p, vec2(1.0, 2.0) + vec2(a.cos() * 7.0, a.sin() * 3.0));
+        }
     }
 
     #[test]
