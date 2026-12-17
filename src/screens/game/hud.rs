@@ -1190,6 +1190,10 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // tonight's jar…): then the bubble hangs below the head (QA 2026-12-17: with the door on
     // the platform side, a platform guest's line could sit under the chips at the top)
     let sh = ui.screen().h;
+    // keep it on screen (a guest at the edge of the view); clamped first, so the HUD blocks
+    // it is checked against are the ones over where it is drawn
+    let sw = ui.screen().w;
+    r.x = r.x.clamp(8.0, (sw - r.w - 8.0).max(8.0));
     let top = g
         .anchors
         .iter()
@@ -1200,12 +1204,11 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .filter(|a| a.1.x < r.right() && a.1.right() > r.x)
         .map(|a| a.1.bottom())
         .fold(0.0, f32::max);
-    // keep it on screen (a guest at the edge of the view)
-    let sw = ui.screen().w;
-    r.x = r.x.clamp(8.0, (sw - r.w - 8.0).max(8.0));
     let below = r.y < top + 6.0;
     if below {
-        r.y = anchor.y + 70.0;
+        // (a head itself under the HUD — zoomed in, a guest at the top of the view: the
+        // bubble still clears the cards and chips instead of lying over the money card)
+        r.y = (anchor.y + 70.0).max(top + 6.0);
     }
     // never under the toasts (drawn after it): it steps aside (QA 2026-12-17: a regular's
     // line on the street was covered by a thank-you toast)
