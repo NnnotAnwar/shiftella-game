@@ -426,8 +426,9 @@ fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let side = |name: &str| g.anchors.iter().rev().find(|a| a.0 == name).map(|a| a.1);
     let left = side("hud.clock").map_or(364.0, |r| r.right() + 12.0);
     let right = side("hud.money").map_or(s.w - 364.0, |r| r.x - 12.0);
-    // (narrower than 220 pt only at a large UI scale and text size together)
-    let w = (right - left).clamp(140.0, 460.0);
+    // (narrower than 220 pt only at a large UI scale and text size together; as wide as
+    // 720 pt where the room is, so a whole log line fits on one line)
+    let w = (right - left).clamp(140.0, 720.0);
     let mut er = anchored(s, Anchor::Top, vec2(w, 32.0), 12.0);
     if er.x < left && er.right() <= right {
         er.x = left.min(right - w);
@@ -459,15 +460,19 @@ fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         let st = t.number().size(12.0).color(t.text_disabled);
         x += ui.fonts.draw(&time, x, ui.fonts.baseline_in(er, &st), &st) + 8.0;
     }
-    // a long line (a train announcement in Russian) shrinks a little; if it still doesn't
-    // fit (a large UI scale / text size) it glides slowly to its end and back instead of
-    // being cut; the tooltip has it whole
+    // a long line (a train announcement in Russian) shrinks a little, then wraps onto two
+    // lines; only if even that doesn't fit (a large UI scale / text size) it glides slowly
+    // to its end and back. Never cut mid-word; the tooltip has it whole.
     let text_w = er.right() - 44.0 - x;
-    let st = t.body_medium();
+    // (a tighter line box: two lines sit inside the 32 pt card with room to breathe)
+    let st = t.body_medium().line_height(1.2);
     let small = ui.fonts.fit_width(&text, text_w, &st);
     let box_r = Rect::new(x, er.y + 1.0, text_w, er.h - 2.0);
     let over = ui.fonts.measure(&text, &small) - text_w;
-    if over > 0.5 {
+    let two_lines = over > 0.5
+        && small.line_h() * 2.0 <= box_r.h + 1.0
+        && ui.fonts.wrap(&text, text_w, &small).len() <= 2;
+    if over > 0.5 && !two_lines {
         const SPEED: f32 = 28.0; // pt per second
         const REST: f32 = 1.6; // s at each end
         let run = over / SPEED;
@@ -491,9 +496,10 @@ fn ticker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         ui.pop_clip();
     } else {
+        // one line, or two at the smaller size
         ui.fonts.draw_fit(&text, box_r, &st, Align::Left, 0.85);
     }
-    let long = ui.fonts.measure(&text, &t.body_medium().size(11.0)) > text_w;
+    let long = over > 0.5;
     draw::vline(er.right() - 40.0, er.y + 8.0, er.bottom() - 8.0, t.divider);
     ui.keycap(
         vec2(er.right() - 30.0, er.center_y()),
