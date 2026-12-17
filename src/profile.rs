@@ -13,6 +13,13 @@
 //!
 //! Sections nest: `world` contains `lighting`, `ui` contains `photos`; `frame` is everything
 //! from the top of the loop to `next_frame()`.
+//!
+//! Finer: `SHIFTELLA_PROFILE_MARKS=1` makes every [`mark`] flush the GL batch and print a
+//! per-mark table (CPU ms, vertices, draw calls, allocations a frame) at exit — the flushes
+//! cost draw calls, so read frame times from a run without it. For an exact framebuffer
+//! size on a Retina Mac: `SHIFTELLA_HIGH_DPI=0 SHIFTELLA_WINDOW=1280x720` (1280×720 px) or
+//! `SHIFTELLA_WINDOW=960x540` (1920×1080 px at 2×). Compare screenshots with
+//! `cargo run --release --example png_diff -- a.png b.png [diff.png]`.
 
 use std::cell::RefCell;
 use std::io::Write;

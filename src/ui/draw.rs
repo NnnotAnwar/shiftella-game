@@ -311,9 +311,7 @@ thread_local! {
 
 impl Buf {
     fn new(cap: usize, uv_scale: f32) -> Self {
-        let (mut v, mut i) = BUF_POOL
-            .with(|p| p.borrow_mut().pop())
-            .unwrap_or_default();
+        let (mut v, mut i) = BUF_POOL.with(|p| p.borrow_mut().pop()).unwrap_or_default();
         v.clear();
         i.clear();
         v.reserve(cap);

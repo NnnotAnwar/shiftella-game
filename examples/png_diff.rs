@@ -41,8 +41,10 @@ fn main() {
     let mut bb = (usize::MAX, usize::MAX, 0usize, 0usize);
     for (i, (pa, pb)) in a
         .bytes
-        .chunks_exact(4)
-        .zip(b.bytes.chunks_exact(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.bytes.as_chunks::<4>().0)
         .enumerate()
     {
         let d = (0..3).map(|c| pa[c].abs_diff(pb[c])).max().unwrap_or(0);
@@ -59,7 +61,7 @@ fn main() {
             if d > 8 {
                 big += 1;
             }
-            o[0] = 255u8.min(80 + d.saturating_mul(8));
+            o[0] = d.saturating_mul(8).saturating_add(80);
         }
     }
     let n = (a.width as usize * a.height as usize).max(1);
@@ -72,6 +74,9 @@ fn main() {
     }
     println!();
     if let Some(p) = args.get(2) {
+        // (`export_png` writes the rows bottom-up, as GL reads them: flip them first)
+        let row = w * 4;
+        let out: Vec<u8> = out.chunks(row).rev().flatten().copied().collect();
         Image {
             bytes: out,
             width: a.width,

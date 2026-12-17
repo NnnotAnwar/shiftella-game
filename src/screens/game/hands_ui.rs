@@ -106,21 +106,20 @@ impl FaceSlots {
     }
 
     /// Gives every guest in `wanted` a slot, keeping the ones they hold; a new guest takes
-    /// a free slot, else one whose guest is not wanted now (its face is baked again).
+    /// its own slot (`guest % 32`: the key, and so the avatar's colour, it always had) if
+    /// that is free or its guest is not wanted now, else another such slot (its face is
+    /// baked again).
     fn assign(&mut self, wanted: &[u32]) {
         for &g in wanted {
             if self.of(g).is_some() {
                 continue;
             }
-            let free = self
-                .held
-                .iter()
-                .position(|h| h.is_none())
-                .or_else(|| {
-                    self.held
-                        .iter()
-                        .position(|h| h.is_some_and(|h| !wanted.contains(&h)))
-                });
+            let usable = |h: &Option<u32>| h.is_none_or(|h| !wanted.contains(&h));
+            let own = g as usize % FACE_SLOTS;
+            let free = Some(own)
+                .filter(|&i| usable(&self.held[i]))
+                .or_else(|| self.held.iter().position(|h| h.is_none()))
+                .or_else(|| self.held.iter().position(usable));
             if let Some(i) = free {
                 self.held[i] = Some(g);
             }
@@ -1395,5 +1394,19 @@ mod face_slot_tests {
         assert_eq!(s.of(100), Some(0));
         assert_eq!(s.of(0), None);
         assert_eq!(s.of(5), Some(5));
+    }
+
+    #[test]
+    fn a_guest_takes_its_own_slot_when_it_can() {
+        // (the slot, and so the avatar's colour, a guest always had: `guest % 32`)
+        let mut s = FaceSlots::default();
+        s.assign(&[7, 40]);
+        assert_eq!((s.of(7), s.of(40)), (Some(7), Some(8)));
+        // 39 % 32 = 7 is held by a guest still on the rail: the first free slot
+        s.assign(&[7, 40, 39]);
+        assert_eq!((s.of(7), s.of(40), s.of(39)), (Some(7), Some(8), Some(0)));
+        // 7 has left: 71 takes slot 7 back from it
+        s.assign(&[40, 39, 71]);
+        assert_eq!((s.of(71), s.of(7)), (Some(7), None));
     }
 }

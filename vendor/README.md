@@ -37,8 +37,9 @@ frame, until the atlas grew again.
    ~30 % of the main thread on a busy night. Orphaning gives the driver a fresh store and a
    plain copy (a busy night's main-thread CPU per frame went from ~9.5 to ~6 ms with this
    alone). Same data, same draws, identical pixels.
-5. `miniquad::stats` — relaxed atomic counters (buffer updates, bytes, vertices, draw calls)
-   read by the game's frame profiler (`SHIFTELLA_PROFILE`, `src/profile.rs`).
+5. `miniquad::stats` — relaxed atomic counters (buffer updates, bytes, vertices, draw calls,
+   texture binds in `GlCache::bind_texture`, clears in `clear`; `read_binds()`) read by the
+   game's frame profiler (`SHIFTELLA_PROFILE`, `src/profile.rs`).
 
 ### Windows: DPI and fullscreen (`src/native/windows.rs`, `src/lib.rs`)
 
