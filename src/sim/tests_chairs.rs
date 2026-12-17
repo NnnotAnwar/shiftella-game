@@ -278,10 +278,11 @@ fn a_seat_only_reached_over_another_chair_is_not_offered() {
 fn a_chair_that_would_be_the_only_way_in_is_refused() {
     let c = content();
     let mut w = night(&c, 3);
-    // grandma's door: (1,15) and (2,15); a table inside the first leaves the second
-    place(&mut w, &c, "table_round", (1, 14)).unwrap();
+    // grandma's door: (22,0) and (23,0) in the back wall; a table inside the first leaves
+    // the second
+    place(&mut w, &c, "table_round", (22, 1)).unwrap();
     assert_eq!(
-        place(&mut w, &c, "chair", (2, 14)),
+        place(&mut w, &c, "chair", (23, 1)),
         Err(CommandError::BlocksPath)
     );
 }
