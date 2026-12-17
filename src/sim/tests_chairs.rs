@@ -348,6 +348,65 @@ fn a_bucket_never_lands_where_someone_stands_or_walks_to() {
     assert_ne!(w2.buckets.last().map(|b| b.0), Some(t));
 }
 
+/// Cause 6c (chaos find, screen seed 90155, story Cozy night 6): a leak's bucket went on the
+/// floor tile in front of a gap in the bar's stool row. The check only asked whether every
+/// seat could still be reached at all — over other chairs counted — so the stool behind the
+/// gap was left reachable only over the guests on the stools either side, and its guest
+/// walked out over one of them. A bucket never walls a seat in behind other chairs now.
+#[test]
+fn a_bucket_never_walls_a_stool_in_behind_the_other_stools() {
+    let c = content();
+    let mut w = night(&c, 6);
+    // a gap in the stool row: the stool at (17, 9) goes to the hall; the stool at (18, 9) is
+    // then reached off the chairs only over the gap's floor, (17, 9) from (17, 8)
+    let i = w
+        .furniture
+        .iter()
+        .position(|p| p.def == "stool" && (p.x, p.y) == (17, 9))
+        .expect("a stool at (17, 9)");
+    let d = c.furniture_def("stool").unwrap().clone();
+    let old = w.furniture[i].clone();
+    super::commands::occupy(&mut w, &d, &old, false);
+    w.furniture[i].x = 8;
+    w.furniture[i].y = 4;
+    let moved = w.furniture[i].clone();
+    super::commands::occupy(&mut w, &d, &moved, true);
+    let k = w.grid.idx(18, 8).unwrap();
+    w.grid.blocked[k] = true;
+    w.grid.rebuild(&w.furniture, &c);
+    let seat_tiles: Vec<(i32, i32)> = guests::seats(&w, &c).iter().map(|s| s.tile).collect();
+    let open = |w: &World, s: (i32, i32)| {
+        let free = grid::guest_reachable_off_seats(&w.grid, w.grid.entrance());
+        [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .any(|(dx, dy)| w.grid.idx(s.0 + dx, s.1 + dy).is_some_and(|i| free[i]))
+    };
+    assert!(open(&w, (18, 9)), "the stool behind the gap is reached off the chairs");
+    // a bucket on (17, 8) would wall it in: the leak lands all over the hall, many times
+    let mut hit = 0;
+    for _ in 0..600 {
+        let mut probe = w.clone();
+        let before: Vec<bool> = seat_tiles.iter().map(|s| open(&probe, *s)).collect();
+        let n = probe.buckets.len();
+        staff::block_random_tile(&mut probe, &c);
+        w.rng = probe.rng.clone();
+        if probe.buckets.len() == n {
+            continue;
+        }
+        let b = probe.buckets[n].0;
+        if grid::manhattan(b, (17, 8)) <= 1 {
+            hit += 1;
+        }
+        for (s, was) in seat_tiles.iter().zip(&before) {
+            assert!(
+                !was || open(&probe, *s),
+                "the bucket at {b:?} walled the seat at {s:?} in behind other chairs"
+            );
+        }
+    }
+    assert!(hit > 0, "the leak never came near the gap");
+}
+
 /// Cause 6b: an item's pick-up spot (and a walk's goal) fell back to the piece's own tile
 /// when nothing beside it was free — she walked into it. No spot now: the act is dropped.
 #[test]

@@ -2183,17 +2183,27 @@ pub(crate) fn block_random_tile(w: &mut World, content: &Content) {
     else {
         return;
     };
+    let open = |w: &World, reach: &[bool], s: (i32, i32)| {
+        [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .any(|(dx, dy)| w.grid.idx(s.0 + dx, s.1 + dy).is_some_and(|i| reach[i]))
+    };
+    // the seats a guest walks to without crossing another chair, before the bucket
+    let free = grid::guest_reachable_off_seats(&w.grid, entrance);
+    let free_before: Vec<bool> = seat_tiles.iter().map(|s| open(w, &free, *s)).collect();
     if let Some(i) = w.grid.idx(t.0, t.1) {
         w.grid.blocked[i] = true;
     }
     w.grid.rebuild(&w.furniture, content);
-    // never cut the café in two
+    // never cut the café in two, nor wall a seat in behind other chairs (a bucket in a gap
+    // of the bar's stool row left the stool behind it reached only over the stools either
+    // side — over their guests, once they sit)
     let reach = grid::reachable(&w.grid, entrance);
-    let ok = seat_tiles.iter().all(|s| {
-        [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
-            .iter()
-            .any(|(dx, dy)| w.grid.idx(s.0 + dx, s.1 + dy).is_some_and(|i| reach[i]))
-    });
+    let free = grid::guest_reachable_off_seats(&w.grid, entrance);
+    let ok = seat_tiles
+        .iter()
+        .zip(&free_before)
+        .all(|(s, was)| open(w, &reach, *s) && (!was || open(w, &free, *s)));
     if !ok {
         if let Some(i) = w.grid.idx(t.0, t.1) {
             w.grid.blocked[i] = false;
