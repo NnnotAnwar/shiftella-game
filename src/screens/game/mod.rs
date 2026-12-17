@@ -317,6 +317,9 @@ pub struct GameScreen {
     pub times: FrameTimes,
     /// Screen rects of HUD pieces this frame, by name (tutorial arrows point at them).
     pub anchors: Vec<(&'static str, Rect)>,
+    /// Where the speech bubble was drawn last frame: the floats keep clear of it (it is drawn
+    /// after them and would cover a «Just right · Good»).
+    pub bubble_rect: Option<Rect>,
     /// Karolina's hands-on loop: order card, mini-game, rail, coins, … (see `hands`).
     pub hands: hands::Hands,
     /// Settings: relaxed mini-games (copied from the settings each frame).
@@ -424,6 +427,7 @@ impl GameScreen {
             battery_click: None,
             times: FrameTimes::default(),
             anchors: Vec::new(),
+            bubble_rect: None,
             automation: std::env::var("SHIFTELLA_SHOT").is_ok(),
             reading: Default::default(),
             hands: hands::Hands::default(),
@@ -1907,6 +1911,8 @@ impl GameScreen {
             // the floats over the café first: every card and panel covers them
             profile::mark("ui.pre");
             hands_ui::floats(self, ui, cx);
+            // (set again by `hud::bubble` when it draws this frame)
+            self.bubble_rect = None;
             profile::mark("ui.floats");
             signature_ui::board(self, ui, cx);
             hud::draw(self, ui, cx);

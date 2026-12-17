@@ -1251,6 +1251,7 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if let Some(stack) = ui.toast_stack_rect() {
         r = bubble_clear_of(r, stack);
     }
+    g.bubble_rect = Some(r);
     ui.glass(r, &Glass::tooltip().radius(10.0));
     // tail (towards the head, above or below; kept on the bubble when it stepped aside)
     let tx = anchor

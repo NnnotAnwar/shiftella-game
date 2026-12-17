@@ -295,6 +295,11 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 None => break,
             }
         }
+        // the speech bubble is drawn over the floats: a float under it rises above it
+        // instead (below it when there is no room up there)
+        if let Some(b) = g.bubble_rect {
+            r = float_clear_of(r, b);
+        }
         placed.push(r);
         fill_rrect(r, h / 2.0, with_a(t.ink, 0.55 * fade));
         let col = with_a(Color::from_hex(0xffd88a), fade);
@@ -305,6 +310,21 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             &st.color(col),
         );
     }
+}
+
+/// A float `r` moved off the speech bubble `b` (drawn over it): just above it, or just below
+/// when there is no room above. Untouched when they don't meet.
+pub(crate) fn float_clear_of(mut r: Rect, b: Rect) -> Rect {
+    const GAP: f32 = 4.0;
+    if !b.overlaps(&r.grow(GAP / 2.0)) {
+        return r;
+    }
+    r.y = if b.y - r.h - GAP >= GAP {
+        b.y - r.h - GAP
+    } else {
+        b.bottom() + GAP
+    };
+    r
 }
 
 fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
@@ -1408,5 +1428,25 @@ mod face_slot_tests {
         // 7 has left: 71 takes slot 7 back from it
         s.assign(&[40, 39, 71]);
         assert_eq!((s.of(71), s.of(7)), (Some(7), None));
+    }
+}
+
+#[cfg(test)]
+mod float_tests {
+    use super::*;
+
+    /// QA 2026-12-17: a guest's line covered «Just right · Good» over the served guest.
+    #[test]
+    fn a_float_rises_above_the_bubble() {
+        let bubble = Rect::new(100.0, 200.0, 200.0, 60.0);
+        let f = float_clear_of(Rect::new(150.0, 230.0, 120.0, 22.0), bubble);
+        assert!(!f.overlaps(&bubble) && f.bottom() <= bubble.y);
+        // no room above: below it
+        let top = Rect::new(100.0, 10.0, 200.0, 60.0);
+        let f = float_clear_of(Rect::new(150.0, 30.0, 120.0, 22.0), top);
+        assert!(!f.overlaps(&top) && f.y >= top.bottom());
+        // clear of it: untouched
+        let r = Rect::new(400.0, 230.0, 120.0, 22.0);
+        assert_eq!(float_clear_of(r, bubble).y, r.y);
     }
 }
