@@ -125,14 +125,14 @@
     regulars: (
         count: (3, 4),
         from_night: 2,
-        visit_chance: 0.45,
+        visit_chance: 0.4,
         trust_chance: 0.25,
-        by_hand: 4.0,
-        match_bonus: 4.0,
+        by_hand: 3.0,
+        match_bonus: 2.0,
         served: 1.0,
         happy: 2.0,
         unhappy: 3.0,
-        tiers: (25.0, 60.0),
+        tiers: (30.0, 75.0),
         lines: 4,
     ),
 )

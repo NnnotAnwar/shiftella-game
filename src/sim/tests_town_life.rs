@@ -182,7 +182,10 @@ fn happenings_come_about_one_night_in_four_by_the_rules() {
             }
         }
         // (a long quiet stretch only when nothing fits)
-        assert!(longest_quiet <= 12, "seed {seed}: {longest_quiet} quiet nights in a row");
+        assert!(
+            longest_quiet <= 12,
+            "seed {seed}: {longest_quiet} quiet nights in a row"
+        );
     }
     let share = busy as f32 / nights as f32;
     assert!(
@@ -224,7 +227,11 @@ fn the_town_has_its_own_regulars() {
         let a = endless(&c, seed);
         let b = endless(&c, seed);
         let r = a.town_regulars();
-        assert!((3..=4).contains(&r.len()), "seed {seed}: {} regulars", r.len());
+        assert!(
+            (3..=4).contains(&r.len()),
+            "seed {seed}: {} regulars",
+            r.len()
+        );
         assert_eq!(r, b.town_regulars(), "deterministic per seed");
         let mut names = std::collections::HashSet::new();
         for x in r {
@@ -274,16 +281,25 @@ fn a_long_endless_run_stays_lively_and_bounded() {
         assert!(st.last.len() <= d.happenings.len());
         assert!(st.visits.len() <= st.regulars.len());
     }
-    assert!((20..=45).contains(&tonight), "{tonight} happenings in 105 nights");
+    assert!(
+        (20..=45).contains(&tonight),
+        "{tonight} happenings in 105 nights"
+    );
     assert!(met * 3 >= tonight, "only {met} of {tonight} happenings met");
     assert_eq!(milestones, vec![10, 25, 50, 100]);
     assert!(arrived >= 40, "the town's regulars came {arrived} times");
     assert!(
         w.town_regulars().iter().any(|r| r.tier() >= 1),
         "nobody grew familiar: {:?}",
-        w.town_regulars().iter().map(|r| r.trust).collect::<Vec<_>>()
+        w.town_regulars()
+            .iter()
+            .map(|r| r.trust)
+            .collect::<Vec<_>>()
     );
-    assert!(late_stories >= 10, "strangers' stories after night 40: {late_stories}");
+    assert!(
+        late_stories >= 10,
+        "strangers' stories after night 40: {late_stories}"
+    );
     assert!(town_lines >= 60, "{town_lines} town lines in the mornings");
     // the journal shows them (and stays capped)
     let kinds: Vec<HighlightKind> = w.journal().iter().map(|e| e.highlight.kind).collect();
@@ -372,6 +388,8 @@ fn an_endless_happening_brings_its_people() {
         }
     }
     assert!(total >= 10, "only {total} served-goal happenings");
-    assert!(more * 4 >= total * 3, "{more} of {total} brought 3+ parties");
+    assert!(
+        more * 4 >= total * 3,
+        "{more} of {total} brought 3+ parties"
+    );
 }
-

@@ -1211,7 +1211,7 @@ polaroid. Town life adds three light layers (all text in `assets/i18n/src/town_l
   walks in is led by them (look seed + persona replaced) — never an extra guest, the arrivals
   and money are untouched; they carry no stranger's story. Trust: `served` / `by_hand` (+
   `match_bonus` for a good match) / `happy` / −`unhappy`; tiers `new` (first visit), `back`,
-  `familiar` (≥ 25), `friend` (≥ 60): a hello line by tier when they sit down
+  `familiar` (≥ 30), `friend` (≥ 75): a hello line by tier when they sit down
   (`town.regular.hello.<tier>.<n>`), a morning line, and once a `TownRegular` polaroid.
 * **Milestones** — nights 10, 25, 50, 100, then every `milestone_every`: at `milestone_at`
   (05:40) the crew's emotes and a toast, the `Milestone` polaroid (score 95 — it wins the

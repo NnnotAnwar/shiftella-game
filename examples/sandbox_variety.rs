@@ -15,7 +15,11 @@ use shiftella_game::sim::{Difficulty, SandboxSetup, SimEvent, World};
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let challenge = args.iter().any(|a| a == "--challenge");
-    let pos: Vec<&String> = args.iter().skip(1).filter(|a| !a.starts_with("--")).collect();
+    let pos: Vec<&String> = args
+        .iter()
+        .skip(1)
+        .filter(|a| !a.starts_with("--"))
+        .collect();
     let nights: u32 = pos.first().and_then(|s| s.parse().ok()).unwrap_or(60);
     let seed: u64 = pos.get(1).and_then(|s| s.parse().ok()).unwrap_or(7);
     let difficulty = match pos.get(2).map(|s| s.as_str()) {

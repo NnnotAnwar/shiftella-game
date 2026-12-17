@@ -494,8 +494,14 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
     let mut y = r.y;
     let hap = g.world.happening_on(night);
     let milestone = g.world.is_milestone_night(night);
+    // (the cards grow with their hint: a Russian one or a large text size never gets cut)
+    let hint_st = t.small().color(t.text);
     if let Some(h) = hap {
-        let card = Rect::new(r.x, y, r.w, 94.0);
+        let hint = loc.tr_owned(&h.hint_key());
+        let hh = ui
+            .fonts
+            .wrapped_height(&hint, r.w - 24.0, &hint_st, Some(3));
+        let card = Rect::new(r.x, y, r.w, 54.0 + hh);
         g.anchors.push(("day.happening", card));
         fill_rrect(card, 10.0, with_a(t.amber, 0.12));
         draw_icon(
@@ -512,18 +518,14 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
             0.8,
         );
         ui.fonts.draw_wrapped(
-            loc.tr(&h.hint_key()),
-            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, 40.0),
-            &t.small().color(t.text),
+            &hint,
+            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, hh),
+            &hint_st,
             Align::Left,
-            Some(2),
+            Some(3),
         );
-        draw_icon(
-            Icon::Star,
-            vec2(card.x + 18.0, card.y + 80.0),
-            10.0,
-            t.amber,
-        );
+        let gy = card.y + 32.0 + hh;
+        draw_icon(Icon::Star, vec2(card.x + 18.0, gy + 8.0), 10.0, t.amber);
         ui.fonts.draw_fit(
             &loc.trf(
                 "town.goal.target",
@@ -532,15 +534,23 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
                     ("n", &h.goal.count().to_string()),
                 ],
             ),
-            Rect::new(card.x + 28.0, card.y + 72.0, card.w - 36.0, 16.0),
+            Rect::new(card.x + 28.0, gy, card.w - 36.0, 16.0),
             &t.small_medium().color(t.amber),
             Align::Left,
             0.8,
         );
-        y += 102.0;
+        y += card.h + 8.0;
     }
     if milestone {
-        let card = Rect::new(r.x, y, r.w, 62.0);
+        let n = night.to_string();
+        let hint = loc.trf(
+            "town.plan.milestone_hint",
+            &[("n", &n), ("cafe", g.world.cafe_name())],
+        );
+        let hh = ui
+            .fonts
+            .wrapped_height(&hint, r.w - 24.0, &hint_st, Some(3));
+        let card = Rect::new(r.x, y, r.w, 34.0 + hh);
         g.anchors.push(("day.milestone", card));
         fill_rrect(card, 10.0, with_a(t.violet, 0.14));
         draw_icon(
@@ -549,7 +559,6 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
             14.0,
             t.violet_400,
         );
-        let n = night.to_string();
         ui.fonts.draw_fit(
             &loc.trf("town.plan.milestone", &[("n", &n)]),
             Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
@@ -558,16 +567,13 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
             0.8,
         );
         ui.fonts.draw_wrapped(
-            &loc.trf(
-                "town.plan.milestone_hint",
-                &[("n", &n), ("cafe", g.world.cafe_name())],
-            ),
-            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, 32.0),
-            &t.small().color(t.text),
+            &hint,
+            Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, hh),
+            &hint_st,
             Align::Left,
-            Some(2),
+            Some(3),
         );
-        y += 70.0;
+        y += card.h + 8.0;
     }
     if let Some(h) = g.world.happening_on(night + 1) {
         draw_icon(Icon::Calendar, vec2(r.x + 7.0, y + 8.0), 11.0, t.indigo_300);
@@ -902,11 +908,7 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             };
             draw_icon(icon, vec2(c.x + 7.0, y + 8.0), 11.0, color);
             ui.fonts.draw_fit(
-                &wv::tr_args(
-                    &loc,
-                    &l.key,
-                    &super::journal_ui::sys_args(&loc, &l.args),
-                ),
+                &wv::tr_args(&loc, &l.key, &super::journal_ui::sys_args(&loc, &l.args)),
                 Rect::new(c.x + 18.0, y, c.w - 18.0, 16.0),
                 &t.small().color(t.text),
                 Align::Left,

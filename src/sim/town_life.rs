@@ -405,8 +405,7 @@ fn eligible(w: &World, content: &Content, h: &HappeningDef, night: u32) -> bool 
         && (h.seasons.is_empty() || h.seasons.contains(&season))
         && (h.phases.is_empty() || phase.is_some_and(|p| h.phases.iter().any(|x| x == p)))
         && (h.weekdays.is_empty() || h.weekdays.contains(&weekday))
-        && w
-            .town_life
+        && w.town_life
             .last
             .get(&h.id)
             .is_none_or(|l| night >= l + h.gap.max(1))
@@ -775,14 +774,12 @@ pub(crate) fn observe(w: &mut World, e: &SimEvent) {
             party,
             satisfaction,
             served,
-        } => {
-            if w.town_life.visits.iter().any(|v| v.party == *party) {
-                w.town_life.inbox.push(Fact::Left {
-                    party: *party,
-                    satisfaction: *satisfaction,
-                    served: *served,
-                });
-            }
+        } if w.town_life.visits.iter().any(|v| v.party == *party) => {
+            w.town_life.inbox.push(Fact::Left {
+                party: *party,
+                satisfaction: *satisfaction,
+                served: *served,
+            });
         }
         _ => {}
     }
@@ -792,7 +789,9 @@ pub(crate) fn observe(w: &mut World, e: &SimEvent) {
 fn arrive(w: &mut World, party: u32, archetype: &str) {
     let st = &w.town_life;
     let Some(i) = st.due.iter().copied().find(|i| {
-        st.regulars.get(*i).is_some_and(|r| r.archetype == archetype)
+        st.regulars
+            .get(*i)
+            .is_some_and(|r| r.archetype == archetype)
             && !st.visits.iter().any(|v| v.regular == *i)
     }) else {
         return;
@@ -1072,10 +1071,7 @@ fn milestone(w: &mut World, content: &Content) {
         ));
     }
     w.emit(SimEvent::MilestoneNight { night });
-    w.log_key(
-        "town.log.milestone",
-        vec![("n".into(), night.to_string())],
-    );
+    w.log_key("town.log.milestone", vec![("n".into(), night.to_string())]);
     let args = vec![
         ("n".into(), night.to_string()),
         ("cafe".into(), w.cafe_name.clone()),
