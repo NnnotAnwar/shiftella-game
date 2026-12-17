@@ -127,43 +127,51 @@ pub(super) fn crew_out(w: &World) -> Vec<u32> {
             .filter(|g| !g.gone && g.pose == Pose::Sit)
             .map(|g| g.tile()),
     );
-    let mut seen = vec![false; w.grid.tiles.len()];
-    let start = w.grid.entrance();
-    let mut stack = vec![start];
-    if let Some(i) = w.grid.idx(start.0, start.1) {
-        seen[i] = true;
-    }
-    while let Some((x, y)) = stack.pop() {
-        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-            let t = (x + dx, y + dy);
-            if let Some(i) = w.grid.idx(t.0, t.1)
-                && !seen[i]
-                && w.grid.walkable(t.0, t.1)
-                && !held.contains(&t)
-            {
-                seen[i] = true;
-                stack.push(t);
+    // the crew walks the staff floor too; guests only the guests' floor (behind the bar
+    // isn't their way out, even when a stool stands at its edge)
+    let flood = |guest: bool| {
+        let mut seen = vec![false; w.grid.tiles.len()];
+        let start = w.grid.entrance();
+        let mut stack = vec![start];
+        if let Some(i) = w.grid.idx(start.0, start.1) {
+            seen[i] = true;
+        }
+        while let Some((x, y)) = stack.pop() {
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let t = (x + dx, y + dy);
+                if let Some(i) = w.grid.idx(t.0, t.1)
+                    && !seen[i]
+                    && w.grid.walkable(t.0, t.1)
+                    && (!guest || w.grid.guest_ok(t.0, t.1))
+                    && !held.contains(&t)
+                {
+                    seen[i] = true;
+                    stack.push(t);
+                }
             }
         }
-    }
-    let out = |t: (i32, i32)| w.grid.idx(t.0, t.1).is_some_and(|i| seen[i]);
+        seen
+    };
+    let crew = flood(false);
+    let out = |seen: &[bool], t: (i32, i32)| w.grid.idx(t.0, t.1).is_some_and(|i| seen[i]);
     let mut ids: Vec<u32> = w
         .staff
         .iter()
-        .filter(|s| s.present() && out(s.tile()))
+        .filter(|s| s.present() && out(&crew, s.tile()))
         .map(|s| s.id)
         .collect();
+    let guests = flood(true);
     ids.extend(
         w.guests
             .iter()
             .filter(|g| !g.gone)
             .filter(|g| {
                 let t = g.tile();
-                out(t)
+                out(&guests, t)
                     || g.seat.is_some()
                         && [(1, 0), (-1, 0), (0, 1), (0, -1)]
                             .iter()
-                            .any(|(dx, dy)| out((t.0 + dx, t.1 + dy)))
+                            .any(|(dx, dy)| out(&guests, (t.0 + dx, t.1 + dy)))
             })
             .map(|g| g.id),
     );

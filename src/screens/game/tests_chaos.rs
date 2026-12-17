@@ -138,6 +138,12 @@ impl<'a> Chaos<'a> {
     fn note(&mut self, what: String) {
         let w = &self.g.world;
         let line = format!("n{} {:?} {} {what}", w.night(), w.phase(), w.clock_label());
+        // `CHAOS_LOG=1`: every action as it happens (with the tick, to line up with
+        // `CHAOS_TRACE`)
+        static LOG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *LOG.get_or_init(|| std::env::var("CHAOS_LOG").is_ok()) {
+            eprintln!("[act] t{} {line}", w.tick);
+        }
         self.log.push_back(line);
         if self.log.len() > 16 {
             self.log.pop_front();

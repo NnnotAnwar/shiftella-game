@@ -943,55 +943,74 @@ fn a_party_leaving_the_bar_never_walks_over_a_stranger_on_the_next_stool() {
 
 /// Cause 9 (chaos find, screen seed 90155, story Cozy night 6): in a layout where one seat
 /// was already reached only over another (so the "every seat off the chairs" rule was off), a
-/// piece put down at night in front of a guest on a bar stool left her way out only over the
-/// guests on the stools either side — and she walked out over one of them. A night build
-/// never walls a guest in behind taken chairs; one elsewhere still goes.
+/// piece moved at night in front of a guest on a bar stool left her way out only over the
+/// guests on the stools either side — the staff floor behind her stool isn't a guest's way —
+/// and she walked out over one of them. A night build never walls a guest in behind taken
+/// chairs; one elsewhere still goes.
 #[test]
 fn a_night_build_never_walls_a_bar_guest_in_behind_the_others() {
     let c = content();
-    let mut w = night(&c, 6);
-    // an old layout: the stool at (16, 9) is reached only over the stool at (17, 9)
-    for t in [(16, 8), (15, 9)] {
-        let k = w.grid.idx(t.0, t.1).unwrap();
-        w.grid.blocked[k] = true;
-    }
-    w.grid.rebuild(&w.furniture, &c);
-    assert!(!super::commands::seat_access_ok(&w, &c), "the old layout");
-    // guests on the stools (17, 9), (18, 9) and (19, 9)
-    let tiles = [(17, 9), (18, 9), (19, 9)];
-    let pid = guests::spawn_party(&mut w, &c, "students", 3, None, 1.0, 1.0, &[], None, true)
-        .expect("spawned");
-    let members = w.parties.iter().find(|p| p.id == pid).unwrap().members.clone();
-    for gid in &members {
-        let g = w.guests.iter().find(|g| g.id == *gid).unwrap();
-        if let Some((u, k)) = g.seat
-            && let Some(p) = w.furniture.iter_mut().find(|p| p.uid == u)
-        {
-            p.seat_by[k as usize] = None;
+    for open_counter in [false, true] {
+        let mut w = night(&c, 6);
+        // an old layout: the stool at (16, 9) is reached only over the stool at (17, 9)
+        for t in [(16, 8), (15, 9)] {
+            let k = w.grid.idx(t.0, t.1).unwrap();
+            w.grid.blocked[k] = true;
         }
+        if open_counter {
+            // the counter behind the middle stool gone: the staff floor behind it is open
+            let i = w
+                .furniture
+                .iter()
+                .position(|p| (p.x, p.y) == (18, 10))
+                .expect("a counter at (18, 10)");
+            let d = c.furniture_def(&w.furniture[i].def).unwrap().clone();
+            let old = w.furniture.remove(i);
+            super::commands::occupy(&mut w, &d, &old, false);
+        }
+        w.grid.rebuild(&w.furniture, &c);
+        assert!(!super::commands::seat_access_ok(&w, &c), "the old layout");
+        if open_counter {
+            assert!(w.grid.walkable(18, 10) && !w.grid.guest_ok(18, 10));
+        }
+        // guests on the stools (17, 9), (18, 9) and (19, 9)
+        let tiles = [(17, 9), (18, 9), (19, 9)];
+        let pid =
+            guests::spawn_party(&mut w, &c, "students", 3, None, 1.0, 1.0, &[], None, true)
+                .expect("spawned");
+        let members = w.parties.iter().find(|p| p.id == pid).unwrap().members.clone();
+        for gid in &members {
+            let g = w.guests.iter().find(|g| g.id == *gid).unwrap();
+            if let Some((u, k)) = g.seat
+                && let Some(p) = w.furniture.iter_mut().find(|p| p.uid == u)
+            {
+                p.seat_by[k as usize] = None;
+            }
+        }
+        for (gid, t) in members.iter().zip(tiles) {
+            let p = w
+                .furniture
+                .iter_mut()
+                .find(|p| p.def == "stool" && (p.x, p.y) == t)
+                .unwrap();
+            p.seat_by[0] = Some(*gid);
+            let seat = (p.uid, 0u8);
+            let g = w.guests.iter_mut().find(|g| g.id == *gid).unwrap();
+            g.seat = Some(seat);
+            g.pos = grid::tile_center(t);
+            g.path.clear();
+            g.goal = Some(t);
+            g.pose = Pose::Sit;
+        }
+        w.refresh_taken();
+        // a table in front of the middle guest: her only way off the stool
+        assert_eq!(
+            place(&mut w, &c, "table_round", (18, 8)),
+            Err(CommandError::BlocksPath),
+            "open counter {open_counter}"
+        );
+        assert!(w.grid.walkable(18, 8), "nothing put there");
+        // a table out of everyone's way still goes
+        assert_eq!(place(&mut w, &c, "table_round", (5, 12)), Ok(()));
     }
-    for (gid, t) in members.iter().zip(tiles) {
-        let p = w
-            .furniture
-            .iter_mut()
-            .find(|p| p.def == "stool" && (p.x, p.y) == t)
-            .unwrap();
-        p.seat_by[0] = Some(*gid);
-        let seat = (p.uid, 0u8);
-        let g = w.guests.iter_mut().find(|g| g.id == *gid).unwrap();
-        g.seat = Some(seat);
-        g.pos = grid::tile_center(t);
-        g.path.clear();
-        g.goal = Some(t);
-        g.pose = Pose::Sit;
-    }
-    w.refresh_taken();
-    // a table in front of the middle guest: her only way off the stool
-    assert_eq!(
-        place(&mut w, &c, "table_round", (18, 8)),
-        Err(CommandError::BlocksPath)
-    );
-    assert!(w.grid.walkable(18, 8), "nothing put there");
-    // a table out of everyone's way still goes
-    assert_eq!(place(&mut w, &c, "table_round", (5, 12)), Ok(()));
 }
