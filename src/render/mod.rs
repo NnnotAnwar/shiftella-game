@@ -103,6 +103,7 @@ pub mod dawn;
 pub mod draw;
 mod equipment;
 pub mod exterior;
+pub mod facade;
 pub mod faces;
 mod festive;
 mod floor_fx;

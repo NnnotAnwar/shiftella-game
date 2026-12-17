@@ -12,6 +12,7 @@ use crate::render::draw::{
     alpha, ellipse, glow, hash, hash01, mix, poly, quad, rect_h, rect_v, rrect, rrect_v, shade,
     soft_shadow,
 };
+use crate::render::facade::{self, FacadeLight};
 use crate::render::{PersonLook, Weather, draw_steam};
 
 /// Size of the painted stage.
@@ -570,7 +571,41 @@ impl Backdrop {
                 );
             }
             draw_rectangle(wx - 4.0, 496.0, 62.0, 4.0, Color::from_hex(0x3a2e58));
+            // a hood moulding over it and its shadow
+            rect_v(
+                wx - 6.0,
+                431.0,
+                66.0,
+                5.0,
+                Color::from_hex(0x3e3262),
+                Color::from_hex(0x2a2246),
+            );
+            rect_v(
+                wx - 4.0,
+                436.0,
+                62.0,
+                4.0,
+                alpha(Color::from_hex(0x0e0a1a), 0.4),
+                alpha(Color::from_hex(0x0e0a1a), 0.0),
+            );
         }
+        // the bakery's faded lettering over the shutter
+        rrect_v(
+            410.0,
+            578.0,
+            190.0,
+            18.0,
+            2.0,
+            Color::from_hex(0x2e2644),
+            Color::from_hex(0x241d38),
+        );
+        self.text(
+            "PEKAŘSTVÍ",
+            vec2(505.0, 592.0),
+            12.0,
+            alpha(Color::from_hex(0xc9b98a), 0.35),
+            true,
+        );
         // shuttered bakery
         rrect_v(
             410.0,
@@ -600,18 +635,36 @@ impl Backdrop {
             Color::from_hex(0x261f40),
             Color::from_hex(0x18132b),
         );
-        for (wx, wy) in [(1500.0, 430.0), (1500.0, 520.0), (1500.0, 600.0)] {
-            rrect_v(
-                wx,
-                wy,
-                60.0,
-                80.0,
-                3.0,
-                Color::from_hex(0x15112a),
-                Color::from_hex(0x100d20),
+        let fl = FacadeLight {
+            key: Color::from_hex(0x2c2650),
+            sky_hi: Color::from_hex(0x1c1736),
+            sky_lo: Color::from_hex(0x100d20),
+            night: 1.0,
+            sun: 0.0,
+            snow: 0.0,
+        };
+        let wall = Color::from_hex(0x221c3a);
+        facade::cornice(
+            CAFE_X1 - 10.0,
+            400.0,
+            STAGE.x - CAFE_X1 + 80.0,
+            wall,
+            &fl,
+            7.0,
+        );
+        for (i, wy) in [430.0f32, 530.0].into_iter().enumerate() {
+            // one window still up late: a lamp behind a curtain, dimmed for the menu
+            facade::window(
+                Rect::new(1500.0, wy, 60.0, 74.0),
+                wall,
+                &fl,
+                if i == 0 { 0.3 } else { 0.0 },
+                if i == 0 { 2 } else { 61 },
+                t,
             );
-            draw_rectangle(wx - 4.0, wy + 80.0, 68.0, 4.0, Color::from_hex(0x3a2e58));
         }
+        // its ground floor: the tobacconist's, shut for the night
+        facade::shop_front(1478.0, 150.0, GROUND, 120.0, &fl, 2, 0.0);
         glow(
             1530.0,
             460.0,
@@ -1345,6 +1398,26 @@ impl Backdrop {
             Color::from_hex(0x4a3e6a),
             Color::from_hex(0x2a2140),
         );
+        // the wet slabs mirror the shop window, the door and the street lamp
+        facade::wet_reflection(
+            WIN.center().x,
+            WIN.w * 0.9,
+            GROUND + 2.0,
+            42.0,
+            pal::AMBER,
+            0.32,
+            t,
+        );
+        facade::wet_reflection(
+            DOOR.center().x,
+            DOOR.w * 0.7,
+            GROUND + 2.0,
+            42.0,
+            pal::AMBER,
+            0.24,
+            t,
+        );
+        facade::wet_reflection(560.0, 36.0, GROUND + 2.0, 42.0, pal::AMBER, 0.4, t);
         // cobbles in perspective rows
         let mut y = GROUND + 52.0;
         let mut row = 0u32;
@@ -1444,6 +1517,8 @@ impl Backdrop {
                 alpha(pal::LAVENDER_RIM, 0.4 * (1.0 - ph)),
             );
         }
+        // a manhole in the road breathing steam into the rain
+        facade::manhole_steam(1330.0, GROUND + 80.0, t, 0.65, Color::from_hex(0x3a3366));
     }
 
     fn lamp_post(&self, t: f32) {

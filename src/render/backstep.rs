@@ -10,6 +10,7 @@ use macroquad::prelude::*;
 use super::cat::{CatLook, CatPose, draw_cat_ex};
 use super::colors as c;
 use super::draw::*;
+use super::facade::{self, FacadeLight};
 use super::look::{Facing, PersonLook, PersonPose, Pose};
 use super::outside::Weather as Rain;
 use super::person::{draw_cup, draw_person};
@@ -65,20 +66,98 @@ pub fn draw_backstep(view: Rect, f: &BackstepFrame) {
             draw_circle(x, y, 0.6 + hash01(i) * 0.8, alpha(WHITE, 0.6 * tw));
         }
     }
-    // far roofs and the station canopy
-    for i in 0..14u32 {
-        let x = view.x - 20.0 + i as f32 * 70.0;
-        let h = 30.0 + hash01(i) * 50.0;
-        let col = mix(
-            Color::from_hex(0x1d1636),
-            Color::from_hex(0x2a2048),
-            hash01(i + 5),
+    // the backs of the tenements across the yards: cornices, windows with sills and hoods,
+    // a few still lit (curtains, a plant, a lamp), drainpipes, a balcony, chimneys; snow on
+    // every ledge in winter. Fixed to the world, not the view, so they don't swim.
+    let fl = FacadeLight {
+        key: Color::from_hex(0x2c2650),
+        sky_hi: Color::from_hex(0x2a2250),
+        sky_lo: Color::from_hex(0x15112a),
+        night: 1.0,
+        sun: 0.0,
+        snow: f.season.snow_cover,
+    };
+    let mut hx = (view.x / 190.0).floor() * 190.0 - 190.0;
+    while hx < view.right() + 20.0 {
+        let k = (hx / 190.0) as i32 as u32 ^ 0x5bd1;
+        let w = 176.0 + hash01(k) * 30.0;
+        let h = 100.0 + hash01(k * 3 + 1) * 70.0;
+        let top = 214.0 - h;
+        let wall = mix(
+            Color::from_hex(0x261d44),
+            Color::from_hex(0x32285a),
+            hash01(k + 5),
         );
-        rect_v(x, 200.0 - h, 66.0, h + 20.0, col, col);
-        if hash01(i + 9) > 0.5 {
-            draw_rectangle(x + 20.0, 210.0 - h, 5.0, 6.0, alpha(c::AMBER, 0.7));
+        rect_v(hx, top, w, h + 4.0, wall, shade(wall, 0.85));
+        // the roof and a chimney
+        let roof = shade(wall, 0.7);
+        poly(
+            &[
+                vec2(hx - 2.0, top - 6.0),
+                vec2(hx + w + 2.0, top - 6.0),
+                vec2(hx + w - 14.0, top - 24.0),
+                vec2(hx + 14.0, top - 24.0),
+            ],
+            roof,
+        );
+        let cx = hx + 24.0 + hash01(k * 7) * (w - 50.0);
+        draw_rectangle(cx, top - 36.0, 9.0, 16.0, roof);
+        facade::snow_cap(cx - 1.0, top - 36.0, 11.0, 3.0, fl.snow);
+        if fl.snow > 0.0 {
+            poly(
+                &[
+                    vec2(hx + 12.0, top - 24.0),
+                    vec2(hx + w - 12.0, top - 24.0),
+                    vec2(hx + w - 6.0, top - 17.0),
+                    vec2(hx + 6.0, top - 17.0),
+                ],
+                alpha(Color::from_hex(0xdcd6f2), 0.9 * fl.snow),
+            );
         }
+        facade::cornice(hx, top, w, wall, &fl, 5.0);
+        let cols = 4;
+        let rows = ((h - 30.0) / 34.0) as u32;
+        for r in 0..rows {
+            for cc in 0..cols {
+                let wx = hx + 16.0 + cc as f32 * (w - 32.0) / (cols - 1) as f32 - 6.0;
+                let wy = top + 14.0 + r as f32 * 34.0;
+                let seed = k * 41 + r * 7 + cc;
+                let on = hash01(seed) > 0.74;
+                facade::window(
+                    Rect::new(wx, wy, 12.0, 18.0),
+                    wall,
+                    &fl,
+                    if on { 0.85 } else { 0.0 },
+                    seed,
+                    f.t,
+                );
+                if on {
+                    glow(wx + 6.0, wy + 9.0, 20.0, alpha(c::AMBER, 0.12));
+                }
+            }
+            if r == 1 && hash01(k * 13) > 0.5 {
+                facade::balcony(
+                    hx + w * 0.5 - 20.0,
+                    top + 14.0 + 34.0 + 20.0,
+                    40.0,
+                    wall,
+                    &fl,
+                    k,
+                );
+            }
+        }
+        facade::drainpipe(hx + w - 5.0, top + 2.0, 214.0, &fl, f.rain.min(1.0));
+        hx += 190.0;
     }
+    // the night air between the yards pushes them back behind the café's wall
+    rect_v(
+        view.x,
+        20.0,
+        view.w,
+        200.0,
+        alpha(Color::from_hex(0x1a1436), 0.1),
+        alpha(Color::from_hex(0x2a2050), 0.38),
+    );
     // a night train gliding past behind the fence every so often
     let cycle = 16.0;
     let ph = (f.t + 6.0) % cycle;
@@ -142,16 +221,24 @@ pub fn draw_backstep(view: Rect, f: &BackstepFrame) {
         y += 11.0;
         row += 1;
     }
+    // the coping along the wall's top (snow lies on it in winter)
+    rect_v(
+        view.x,
+        wall_top - 3.0,
+        view.w,
+        5.0,
+        Color::from_hex(0x6a5a8e),
+        Color::from_hex(0x4a3c6a),
+    );
+    facade::snow_cap(view.x, wall_top - 3.0, view.w, 4.0, f.season.snow_cover);
     // the drainpipe
     let pipe_x = view.x + view.w * 0.82;
-    rect_v(
-        pipe_x - 5.0,
-        wall_top - 20.0,
-        10.0,
-        YARD_Y - wall_top + 20.0,
-        Color::from_hex(0x6a6488),
-        Color::from_hex(0x4a4468),
-    );
+    let wall_fl = FacadeLight {
+        key: Color::from_hex(0x4a3c72),
+        snow: f.season.snow_cover,
+        ..fl
+    };
+    facade::drainpipe(pipe_x, wall_top - 20.0, YARD_Y, &wall_fl, f.rain.min(1.0));
     // the door, ajar: warm light from the kitchen
     let d = Rect::new(door_x, 196.0, 76.0, STEP_Y - 196.0);
     rect_v(

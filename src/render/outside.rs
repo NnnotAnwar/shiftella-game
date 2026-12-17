@@ -429,6 +429,25 @@ pub fn draw_outside(rect_world: Rect, t: f32) {
         Color::from_hex(0x4a4566),
     );
 
+    // a manhole in the road now and then, breathing steam into the night (never in front of
+    // the café's door)
+    let step = 11.0 * TILE;
+    let mut mx = (r.x / step).ceil() * step + 5.5 * TILE;
+    while mx < r.x + r.w {
+        let by_lamp = lamp_xs(r).any(|lx| (lx - mx).abs() < 1.5 * TILE);
+        if !by_lamp && !(19.0 * TILE..27.0 * TILE).contains(&mx) {
+            let my = b.street.0 + (b.street.1 - b.street.0) * 0.62;
+            let iron = Color::from_hex(0x221e30);
+            ellipse(mx, my, 15.0, 11.0, shade(iron, 0.8));
+            ellipse(mx, my - 0.5, 12.5, 9.0, iron);
+            for k in 0..3 {
+                let dy = -4.0 + k as f32 * 4.0;
+                draw_line(mx - 8.0, my + dy, mx + 8.0, my + dy, 0.8, shade(iron, 1.5));
+            }
+            super::facade::steam_puffs(mx, my - 4.0, t, 0.7, Color::from_hex(0x3a3366));
+        }
+        mx += step;
+    }
     // ── pavement: cobbles (static: recorded once, see `draw_pavement`)
     let (wy0, wy1) = b.sidewalk;
     draw_pavement_cached(r, wy0, wy1);

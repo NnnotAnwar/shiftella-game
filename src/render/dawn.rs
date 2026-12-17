@@ -11,6 +11,7 @@ use macroquad::prelude::*;
 
 use super::colors as c;
 use super::draw::*;
+use super::facade::{self, FacadeLight};
 use super::look::{Accessory, Facing, PersonLook, PersonPose, Pose, TopStyle};
 use super::outside::{Weather as Rain, world_text};
 use super::person::draw_person;
@@ -157,6 +158,8 @@ pub fn draw_dawn(view: Rect, f: &DawnFrame) {
     let left = view.x;
     draw_sky(view, f, &sk);
     draw_skyline(view, f, &sk);
+    // a delivery drone heading home over the roofs now and then
+    facade::drone_pass(view.x - 40.0, view.right() + 40.0, -30.0, f.t, 19.0, 5);
     match f.route {
         Some(DawnRoute::Embankment) => draw_river(view, f, &sk),
         Some(DawnRoute::Park) => draw_park_back(view, f, &sk),
@@ -178,6 +181,24 @@ pub fn draw_dawn(view: Rect, f: &DawnFrame) {
     draw_near_back(view, f, &sk);
     draw_cafe(view, f, &sk);
     draw_home(view, f, &sk);
+    if matches!(f.route, None | Some(DawnRoute::Bakery)) {
+        // the tram's wire hangs from rosettes on the house walls along the street
+        facade::tram_wire(
+            view.x - 20.0,
+            view.right() + 20.0,
+            158.0,
+            300.0,
+            118.0,
+            &facade_light(f, &sk),
+        );
+        // the first tram of the morning rolls past behind her on the bakery way
+        if f.route == Some(DawnRoute::Bakery) {
+            let u = (f.t - 8.0) / 6.0;
+            if (0.0..=1.0).contains(&u) {
+                draw_tram(view.x + u * (view.w + 420.0), f, &sk);
+            }
+        }
+    }
     if f.route == Some(DawnRoute::Tram) {
         draw_tram_stop(view, f, &sk, TRAM_STOP_X);
         draw_tram_stop(view, f, &sk, tram_home_stop(f.route));
@@ -187,6 +208,7 @@ pub fn draw_dawn(view: Rect, f: &DawnFrame) {
         draw_wires(view, f, &sk);
     }
     draw_pavement(view, f, &sk);
+    draw_reflections(view, f, &sk);
     draw_lamps(view, f, &sk);
     draw_pigeons(view, f, &sk);
     draw_footprints(f);
@@ -932,95 +954,150 @@ fn draw_houses(view: Rect, f: &DawnFrame, sk: &Sky, from: f32, to: f32) {
 fn draw_house(x: f32, w: f32, h: f32, base: Color, k: u32, f: &DawnFrame, sk: &Sky) {
     let top = PAVE_Y - h;
     let col = lit(base, sk, 1.0);
+    let fl = facade_light(f, sk);
     rect_v(x, top, w, h, mix(col, sk.key, 0.12), shade(col, 0.78));
-    // cornice and roof
-    let cor = shade(col, 0.72);
-    rect_v(x - 3.0, top - 6.0, w + 6.0, 7.0, mix(cor, sk.key, 0.2), cor);
+    // a soft rim of the sky down the house's left edge, a shadow at the party wall
+    rect_h(
+        x,
+        top,
+        6.0,
+        h,
+        alpha(mix(sk.key, c::LAVENDER_RIM, 0.4), 0.25),
+        alpha(sk.key, 0.0),
+    );
+    rect_h(
+        x + w - 8.0,
+        top,
+        8.0,
+        h,
+        alpha(shade(col, 0.5), 0.0),
+        alpha(shade(col, 0.5), 0.5),
+    );
+    // the roof behind the cornice
     let roof = lit(Color::from_hex(0x6a4a5a), sk, 0.8);
     poly_v(
         &[
-            vec2(x - 3.0, top - 6.0),
-            vec2(x + w + 3.0, top - 6.0),
-            vec2(x + w - 18.0, top - 30.0),
-            vec2(x + 18.0, top - 30.0),
+            vec2(x - 3.0, top - 8.0),
+            vec2(x + w + 3.0, top - 8.0),
+            vec2(x + w - 18.0, top - 32.0),
+            vec2(x + 18.0, top - 32.0),
         ],
         mix(roof, sk.key, 0.15),
         roof,
     );
-    // a chimney
+    // the sunrise catching the roof's ridge
+    draw_line(
+        x + 18.0,
+        top - 32.0,
+        x + w - 18.0,
+        top - 32.0,
+        1.5,
+        alpha(Color::from_hex(0xffc9a0), 0.5 * fl.sun),
+    );
+    // a chimney (with a cap of snow in winter)
     let cx = x + 30.0 + hash01(k * 3) * (w - 60.0);
-    rect_v(cx, top - 44.0, 10.0, 20.0, roof, shade(roof, 0.8));
+    rect_v(cx, top - 46.0, 10.0, 20.0, roof, shade(roof, 0.8));
+    draw_rectangle(cx - 2.0, top - 48.0, 14.0, 3.0, shade(roof, 0.7));
+    facade::snow_cap(cx - 2.0, top - 48.0, 14.0, 3.0, fl.snow);
     if f.season.snow_cover > 0.0 {
         let s = f.season.snow_cover;
         poly(
             &[
-                vec2(x + 16.0, top - 30.0),
-                vec2(x + w - 16.0, top - 30.0),
-                vec2(x + w - 10.0, top - 22.0),
-                vec2(x + 10.0, top - 22.0),
+                vec2(x + 16.0, top - 32.0),
+                vec2(x + w - 16.0, top - 32.0),
+                vec2(x + w - 8.0, top - 22.0),
+                vec2(x + 8.0, top - 22.0),
             ],
             alpha(Color::from_hex(0xe6e2f6), s),
         );
     }
-    // windows: 2–3 floors above a ground floor
+    facade::cornice(x, top, w, col, &fl, 7.0);
+    // windows: 2–3 floors above a ground floor; one house in three has a balcony
     let cols = ((w - 20.0) / 34.0).floor().max(2.0) as u32;
     let gap = (w - 20.0) / cols as f32;
     let rows = (((h - 74.0) / 44.0).floor() as u32).clamp(2, 3);
+    let balcony_col = (hash01(k * 19 + 4) > 0.62).then(|| hash(k * 23) % cols);
     for row in 0..rows {
         for cc in 0..cols {
             let wx = x + 10.0 + cc as f32 * gap + (gap - 16.0) / 2.0;
-            let wy = top + 18.0 + row as f32 * 44.0;
+            let wy = top + 20.0 + row as f32 * 44.0;
             let on = hash01(k * 97 + row * 13 + cc) > 0.72;
-            let frame = shade(col, 0.6);
-            rect_v(wx - 2.0, wy - 2.0, 20.0, 28.0, frame, frame);
-            if on {
-                let a = 0.9 - f.light * 0.35;
-                rect_v(
-                    wx,
-                    wy,
-                    16.0,
-                    24.0,
-                    alpha(c::AMBER, a),
-                    alpha(c::AMBER_DEEP, a),
-                );
-                glow(wx + 8.0, wy + 12.0, 22.0, alpha(c::AMBER, 0.18 * a));
-            } else {
-                rect_v(
-                    wx,
-                    wy,
-                    16.0,
-                    24.0,
-                    mix(sk.horizon, sk.mid, 0.4),
-                    mix(sk.mid, sk.top, 0.6),
-                );
-                draw_line(wx + 8.0, wy, wx + 8.0, wy + 24.0, 1.0, frame);
-            }
-            // geraniums on some sills
-            if hash01(k * 41 + row * 3 + cc) > 0.8 {
-                rect_v(
-                    wx - 2.0,
-                    wy + 25.0,
-                    20.0,
-                    4.0,
-                    lit(c::POT, sk, 1.0),
-                    lit(c::POT, sk, 0.8),
-                );
-                for j in 0..4 {
-                    ellipse(
-                        wx + 1.0 + j as f32 * 5.0,
-                        wy + 24.0,
-                        2.6,
-                        2.2,
-                        lit(Color::from_hex(0xd9485a), sk, 1.0),
-                    );
-                }
+            let seed = k * 131 + row * 17 + cc;
+            facade::window(
+                Rect::new(wx, wy, 16.0, 24.0),
+                col,
+                &fl,
+                if on { 0.9 } else { 0.0 },
+                seed,
+                f.t,
+            );
+            if row == rows - 1 && balcony_col == Some(cc) {
+                facade::balcony(wx - 10.0, wy + 26.0, 36.0, col, &fl, seed);
             }
         }
     }
-    // the ground floor: a gate
+    // between the flats and the ground floor
+    let gf = PAVE_Y - 62.0;
+    facade::string_course(x, gf, w, col, &fl);
+    // the drainpipe at the party wall
+    facade::drainpipe(
+        x + w - 6.0,
+        top + 2.0,
+        PAVE_Y,
+        &fl,
+        f.season.wet.max(f.rain.min(1.0)),
+    );
+    // the ground floor: a shop in some houses (the early ones lit), an arched gate in all
     let gx = x + w * 0.5 - 14.0;
+    let shop = hash01(k * 29 + 7) > 0.45 && w > 150.0;
+    let gx = if shop { x + w - 46.0 } else { gx };
+    if shop {
+        let open = if hash01(k * 37) > 0.6 {
+            1.0 - f.light * 0.5
+        } else {
+            0.0
+        };
+        facade::shop_front(x + 8.0, w - 64.0, PAVE_Y, 56.0, &fl, k * 7 + 1, open);
+    }
     let gate = lit(Color::from_hex(0x4a3a4e), sk, 0.9);
+    // the gate's recess, then the leaf
+    rrect_top(
+        gx - 3.0,
+        PAVE_Y - 55.0,
+        34.0,
+        55.0,
+        14.0,
+        shade(col, 0.55),
+        shade(col, 0.45),
+    );
     rrect_top(gx, PAVE_Y - 52.0, 28.0, 52.0, 12.0, gate, shade(gate, 0.75));
+    draw_line(
+        gx + 14.0,
+        PAVE_Y - 44.0,
+        gx + 14.0,
+        PAVE_Y,
+        1.0,
+        shade(gate, 0.6),
+    );
+    ellipse(
+        gx + 14.0,
+        PAVE_Y - 40.0,
+        8.0,
+        5.0,
+        alpha(mix(sk.horizon, c::AMBER, 0.3 * (1.0 - f.light)), 0.6),
+    );
+}
+
+/// How the façades are lit on the walk (the blue hour → sunrise).
+fn facade_light(f: &DawnFrame, sk: &Sky) -> FacadeLight {
+    FacadeLight {
+        key: sk.key,
+        sky_hi: mix(sk.horizon, sk.mid, 0.4),
+        sky_lo: mix(sk.mid, sk.top, 0.6),
+        night: 1.0 - 0.6 * f.light,
+        sun: smooth(0.35, 1.0, f.light),
+        snow: f.season.snow_cover,
+    }
 }
 
 /// The corner bakery: a striped awning, a warm window with loaves, a pretzel sign, steam.
@@ -1532,26 +1609,80 @@ fn draw_cafe(view: Rect, f: &DawnFrame, sk: &Sky) {
         mix(wall, sk.key, 0.1),
         shade(wall, 0.75),
     );
-    rect_v(
-        -60.0,
-        top - 8.0,
-        w + 66.0,
-        9.0,
-        lit(c::WALL_CAP_EDGE, sk, 1.0),
-        lit(c::WALL_CAP, sk, 1.0),
-    );
-    // upper floor windows: dark (the flat over the café is empty)
-    for i in 0..5 {
-        let wx = 10.0 + i as f32 * 82.0;
+    // (the street side of the café's house: its front door is round the corner on the
+    // left, facing the platform, under the sign; here the side window — grandma's lamp
+    // still burning in the corner bay — and the side door Karolina locks at dawn)
+    let fl = facade_light(f, sk);
+    facade::cornice(-60.0, top, w + 60.0, wall, &fl, 8.0);
+    // the corner: quoins up the house's edge, the street's name plate on them
+    let stone = tint_light(wall, 0.12);
+    for q in 0..9 {
+        let qy = top + 4.0 + q as f32 * 26.0;
+        let qw = if q % 2 == 0 { 22.0 } else { 14.0 };
         rect_v(
-            wx,
-            top + 22.0,
-            26.0,
-            36.0,
-            mix(sk.horizon, sk.mid, 0.5),
-            mix(sk.mid, sk.top, 0.6),
+            -6.0,
+            qy,
+            qw,
+            22.0,
+            mix(stone, sk.key, 0.15),
+            shade(stone, 0.85),
         );
     }
+    rect_h(
+        -6.0,
+        top,
+        8.0,
+        h,
+        alpha(mix(sk.key, c::LAVENDER_RIM, 0.5), 0.35),
+        alpha(sk.key, 0.0),
+    );
+    let plate = Rect::new(CAFE_DOOR_X + 46.0, top + 118.0, 62.0, 15.0);
+    rrect_v(
+        plate.x,
+        plate.y,
+        plate.w,
+        plate.h,
+        2.0,
+        Color::from_hex(0xb83a3e),
+        Color::from_hex(0x9a2f34),
+    );
+    rrect_v(
+        plate.x + 1.5,
+        plate.y + 1.5,
+        plate.w - 3.0,
+        plate.h - 3.0,
+        1.5,
+        Color::from_hex(0xf6f1e6),
+        Color::from_hex(0xe4dccb),
+    );
+    world_text(
+        "Partyzánská",
+        vec2(plate.center().x, plate.y + 10.5),
+        7.0,
+        Color::from_hex(0x2a2440),
+        true,
+    );
+    // upper floor windows: dark (the flat over the café is empty), curtains drawn
+    for i in 0..5 {
+        let wx = 10.0 + i as f32 * 82.0;
+        facade::window_ex(
+            Rect::new(wx, top + 22.0, 26.0, 36.0),
+            wall,
+            &fl,
+            0.0,
+            4400 + i,
+            f.t,
+            i == 1,
+        );
+    }
+    facade::string_course(-60.0, top + 84.0, w + 60.0, wall, &fl);
+    facade::drainpipe(
+        w - 8.0,
+        top + 2.0,
+        PAVE_Y,
+        &fl,
+        f.season.wet.max(f.rain.min(1.0)),
+    );
     // the big café window: lamps off, chairs up on the tables, one lamp still glowing
     let win = Rect::new(24.0, PAVE_Y - 150.0, 176.0, 120.0);
     rect_v(
@@ -1570,9 +1701,50 @@ fn draw_cafe(view: Rect, f: &DawnFrame, sk: &Sky) {
         Color::from_hex(0x3a2a4e),
         Color::from_hex(0x2a1f3a),
     );
-    glow(win.x + 40.0, win.y + 40.0, 60.0, alpha(c::AMBER, 0.35));
+    // grandma's lamp in the corner bay, the one light left on: its glow, the cone on the
+    // floor, the pole and the lit shade
+    let lx = win.x + 34.0;
+    let shade_y = win.y + 38.0;
+    glow(lx, shade_y, 70.0, alpha(c::AMBER, 0.38));
+    quad(
+        [
+            vec2(lx - 8.0, shade_y + 6.0),
+            vec2(lx + 8.0, shade_y + 6.0),
+            vec2(lx + 34.0, win.bottom()),
+            vec2(lx - 34.0, win.bottom()),
+        ],
+        [
+            alpha(c::AMBER, 0.28),
+            alpha(c::AMBER, 0.28),
+            alpha(c::AMBER, 0.0),
+            alpha(c::AMBER, 0.0),
+        ],
+    );
+    draw_line(
+        lx,
+        shade_y + 6.0,
+        lx,
+        win.bottom() - 2.0,
+        1.6,
+        Color::from_hex(0x8a6234),
+    );
+    ellipse(lx, win.bottom() - 2.0, 6.0, 1.6, Color::from_hex(0x8a6234));
+    quad(
+        [
+            vec2(lx - 6.0, shade_y - 6.0),
+            vec2(lx + 6.0, shade_y - 6.0),
+            vec2(lx + 10.0, shade_y + 6.0),
+            vec2(lx - 10.0, shade_y + 6.0),
+        ],
+        [
+            Color::from_hex(0xfff6e0),
+            Color::from_hex(0xfff6e0),
+            Color::from_hex(0xffc46b),
+            Color::from_hex(0xffc46b),
+        ],
+    );
     for j in 0..3 {
-        let tx = win.x + 30.0 + j as f32 * 56.0;
+        let tx = win.x + 70.0 + j as f32 * 44.0;
         let ty = win.bottom() - 30.0;
         let s = Color::from_hex(0x1f1730);
         rect_v(tx - 16.0, ty, 32.0, 4.0, s, s);
@@ -1739,13 +1911,32 @@ fn draw_home(view: Rect, f: &DawnFrame, sk: &Sky) {
             alpha(Color::from_hex(0xe6e2f6), f.season.snow_cover),
         );
     }
+    let fl = facade_light(f, sk);
+    facade::cornice(x, top, w, col, &fl, 8.0);
+    facade::drainpipe(
+        x + 8.0,
+        top + 2.0,
+        PAVE_Y,
+        &fl,
+        f.season.wet.max(f.rain.min(1.0)),
+    );
+    facade::drainpipe(
+        x + w - 8.0,
+        top + 2.0,
+        PAVE_Y,
+        &fl,
+        f.season.wet.max(f.rain.min(1.0)),
+    );
+    facade::string_course(x, PAVE_Y - 122.0, w, col, &fl);
     // windows; hers (second floor, over the door) lights up when she's in
     for row in 0..3u32 {
         for cc in 0..7u32 {
             let wx = x + 30.0 + cc as f32 * 66.0;
             let wy = top + 20.0 + row as f32 * 50.0;
-            let frame = shade(col, 0.6);
-            rect_v(wx - 2.0, wy - 2.0, 24.0, 32.0, frame, frame);
+            if row == 2 && (2..=3).contains(&cc) {
+                // the front door's fanlight and porch take this floor's middle
+                continue;
+            }
             let hers = row == 1 && cc == 3;
             let lit_k = if hers {
                 f.window_lit
@@ -1754,31 +1945,20 @@ fn draw_home(view: Rect, f: &DawnFrame, sk: &Sky) {
             } else {
                 0.0
             };
-            rect_v(
-                wx,
-                wy,
-                20.0,
-                28.0,
-                mix(sk.horizon, sk.mid, 0.4),
-                mix(sk.mid, sk.top, 0.6),
+            facade::window_ex(
+                Rect::new(wx, wy, 20.0, 28.0),
+                col,
+                &fl,
+                lit_k,
+                if hers { 0 } else { 900 + row * 11 + cc },
+                f.t,
+                !hers && hash01(row * 5 + cc * 3 + 2) > 0.7,
             );
-            if lit_k > 0.0 {
-                rect_v(
-                    wx,
-                    wy,
-                    20.0,
-                    28.0,
-                    alpha(c::AMBER, lit_k),
-                    alpha(c::AMBER_DEEP, lit_k),
-                );
-                glow(wx + 10.0, wy + 14.0, 30.0, alpha(c::AMBER, 0.25 * lit_k));
-            }
-            draw_line(wx + 10.0, wy, wx + 10.0, wy + 28.0, 1.0, frame);
             if hers {
                 // her flower box (grandma's geraniums)
                 rect_v(
                     wx - 4.0,
-                    wy + 29.0,
+                    wy + 33.0,
                     28.0,
                     5.0,
                     lit(c::POT, sk, 1.0),
@@ -1787,12 +1967,13 @@ fn draw_home(view: Rect, f: &DawnFrame, sk: &Sky) {
                 for j in 0..5 {
                     ellipse(
                         wx - 1.0 + j as f32 * 5.5,
-                        wy + 28.0,
+                        wy + 32.0,
                         2.8,
                         2.4,
                         lit(Color::from_hex(0xd9485a), sk, 1.0),
                     );
                 }
+                facade::snow_cap(wx - 4.0, wy + 30.0, 28.0, 2.5, fl.snow * 0.6);
             }
         }
     }
@@ -1992,6 +2173,55 @@ fn draw_pavement(view: Rect, f: &DawnFrame, sk: &Sky) {
             let x = view.x + hash01(i * 2) * view.w;
             let y = PAVE_Y + 6.0 + hash01(i * 2 + 1) * (VIEW_H - PAVE_Y);
             ellipse(x, y, 14.0, 2.5, alpha(WHITE, 0.25 * s));
+        }
+    }
+}
+
+/// The wet street mirrors its lights (the lamps, grandma's window, the open shops) and a
+/// manhole breathes steam into the cold morning.
+fn draw_reflections(view: Rect, f: &DawnFrame, sk: &Sky) {
+    let wet = f.season.wet.max((f.rain * 0.8).min(1.0)) * (1.0 - f.season.snow_cover);
+    if wet > 0.15 {
+        let on = 1.0 - smooth(0.55, 0.95, f.light);
+        let step = 520.0;
+        let start = (view.x / step).floor() as i32;
+        for i in start..start + (view.w / step) as i32 + 2 {
+            let x = i as f32 * step + 470.0;
+            if x > home_x(f.route) - 230.0 || on <= 0.0 {
+                continue;
+            }
+            facade::wet_reflection(x, 30.0, PAVE_Y + 6.0, 96.0, c::AMBER, 0.8 * on * wet, f.t);
+        }
+        if view.x < 260.0 {
+            // grandma's lamp in the café's corner bay, and the door's lamp
+            facade::wet_reflection(58.0, 70.0, PAVE_Y + 6.0, 90.0, c::AMBER, 0.7 * wet, f.t);
+            let door_on = 1.0 - smooth(0.6, 1.0, f.light);
+            facade::wet_reflection(
+                CAFE_DOOR_X,
+                24.0,
+                PAVE_Y + 6.0,
+                60.0,
+                c::AMBER,
+                0.6 * door_on * wet,
+                f.t,
+            );
+        }
+        // the sky's band of light, broken by the stones
+        facade::wet_reflection(
+            view.x + view.w * 0.7,
+            view.w * 0.5,
+            PAVE_Y + 10.0,
+            60.0,
+            mix(sk.horizon, Color::from_hex(0xffc9a0), f.light),
+            0.18 * wet * (0.4 + f.light),
+            f.t * 0.5,
+        );
+    }
+    // steam from a manhole in the road (heavier when it's cold)
+    let steam = (0.45 + 0.55 * f.season.breath).min(1.0);
+    for x in [760.0, 1640.0, 2480.0] {
+        if x > view.x - 60.0 && x < view.right() + 60.0 && x < home_x(f.route) - 120.0 {
+            facade::manhole_steam(x, GROUND_Y + 30.0, f.t, steam, sk.key);
         }
     }
 }
