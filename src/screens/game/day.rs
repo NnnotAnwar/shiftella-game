@@ -6,7 +6,7 @@ use super::world_view::{self as wv, sim};
 use super::{Ctx, GameScreen};
 use crate::i18n::{format_decimal, format_money, format_money_delta};
 use crate::ui::draw::{fill_rrect, hline, with_a};
-use crate::ui::{Align, Button, Glass, Icon, RectExt, Ui, draw_icon};
+use crate::ui::{Align, Button, Glass, Icon, RectExt, TextStyle, Ui, draw_icon};
 use sim::Mode;
 
 pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
@@ -460,11 +460,15 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // "What the café gave you tonight": a heading + one row per line (the purchases' lines,
     // then the rituals done by hand)
     let gave = sm.payoff.len() + sm.rituals.len();
-    let pay_h = if gave == 0 {
-        0.0
-    } else {
-        24.0 + 18.0 * gave as f32
-    } + if sm.challenge.is_empty() {
+    // a line too long for one row (Russian, a large text size) wraps onto a second one
+    // instead of being cut
+    let gave_h: f32 = sm
+        .payoff
+        .iter()
+        .chain(&sm.rituals)
+        .map(|l| payoff_row_h(ui, &payoff_text(&loc, l)))
+        .sum();
+    let pay_h = if gave == 0 { 0.0 } else { 24.0 + gave_h } + if sm.challenge.is_empty() {
         0.0
     } else {
         24.0 + 18.0 * sm.challenge.len() as f32
@@ -661,14 +665,7 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 (Icon::Sparkle, t.amber)
             };
             draw_icon(icon, vec2(c.x + 7.0, y + 8.0), 11.0, color);
-            ui.fonts.draw_fit(
-                &payoff_text(&loc, l),
-                Rect::new(c.x + 18.0, y, c.w - 18.0, 16.0),
-                &t.small().color(t.text),
-                Align::Left,
-                0.8,
-            );
-            y += 18.0;
+            y += payoff_row(ui, &payoff_text(&loc, l), c.x + 18.0, y);
         }
         // the rituals by hand: a hand, grandma's habits a feather
         for l in &sm.rituals {
@@ -678,14 +675,7 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 (Icon::Hand, t.amber)
             };
             draw_icon(icon, vec2(c.x + 7.0, y + 8.0), 11.0, color);
-            ui.fonts.draw_fit(
-                &payoff_text(&loc, l),
-                Rect::new(c.x + 18.0, y, c.w - 18.0, 16.0),
-                &t.small().color(t.text),
-                Align::Left,
-                0.8,
-            );
-            y += 18.0;
+            y += payoff_row(ui, &payoff_text(&loc, l), c.x + 18.0, y);
         }
     }
     // sandbox «Challenge»: the season goal, the rivals' toll, a strike
@@ -765,6 +755,45 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 
 /// One "What the café gave you tonight" line in words: `@key` args are translated (piece and
 /// level names), `money` is formatted.
+/// Width of a summary payoff row's text (the summary column minus its icon).
+const PAYOFF_W: f32 = 440.0 - 44.0 - 18.0;
+
+/// The style of a summary payoff row (a tighter line box for the wrapped ones).
+fn payoff_style(ui: &Ui) -> TextStyle {
+    ui.theme.small().color(ui.theme.text).line_height(1.3)
+}
+
+/// Height of a summary payoff row: one line (up to 10 % smaller if needed), or two at the
+/// full size when even that doesn't fit (a line never ends up smaller than its neighbours).
+fn payoff_row_h(ui: &Ui, text: &str) -> f32 {
+    let st = payoff_style(ui);
+    if ui.fonts.measure(text, &st.size(st.size * 0.9)) <= PAYOFF_W {
+        18.0
+    } else {
+        st.line_h() * 2.0 + 4.0
+    }
+}
+
+/// Draws a summary payoff row at `(x, y)`; returns its height.
+fn payoff_row(ui: &mut Ui, text: &str, x: f32, y: f32) -> f32 {
+    let st = payoff_style(ui);
+    let h = payoff_row_h(ui, text);
+    if h <= 18.0 {
+        let st = ui.fonts.fit_width(text, PAYOFF_W, &st);
+        ui.fonts
+            .draw_in(text, Rect::new(x, y, PAYOFF_W, 16.0), &st, Align::Left);
+    } else {
+        ui.fonts.draw_wrapped(
+            text,
+            Rect::new(x, y, PAYOFF_W, h),
+            &st,
+            Align::Left,
+            Some(2),
+        );
+    }
+    h
+}
+
 pub fn payoff_text(loc: &crate::settings::Locale, l: &sim::purchases::PayoffLine) -> String {
     let args: Vec<(String, String)> = l
         .args
