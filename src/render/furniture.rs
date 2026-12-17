@@ -2270,10 +2270,15 @@ fn draw_seat(
             if part == SeatPart::FrontBack {
                 return;
             }
-            draw_seat_down(o, w, d, fabric, window_seat, seed, arm, throw);
+            // (a window seat turned another way keeps its bare bench: no back in its sitters' way)
+            let back = facing == Facing::Down;
+            draw_seat_down(o, w, d, fabric, window_seat, back, seed, arm, throw);
         }
     }
 }
+
+/// How far a window seat's padded back rises over its seat (a sofa's: 34).
+pub(crate) const WINDOW_SEAT_BACK_H: f32 = 22.0;
 
 /// The seat facing the camera (and every window seat): the backrest behind the sitters.
 #[allow(clippy::too_many_arguments)]
@@ -2283,6 +2288,7 @@ fn draw_seat_down(
     d: f32,
     fabric: Color,
     window_seat: bool,
+    back: bool,
     seed: u32,
     arm: f32,
     throw: impl Fn(f32, f32, f32, f32),
@@ -2290,10 +2296,16 @@ fn draw_seat_down(
     let (x, y0) = (o.x + 4.0, o.y + 10.0);
     let (sw, sd) = (w - 8.0, d - 16.0);
     let seat_h = 18.0;
-    let back_h = if window_seat { 0.0 } else { 34.0 };
+    // a window seat has a low padded back (QA 2026-12-17: with none, its sitters stood out
+    // against the bare floor and read as people standing in front of a bench)
+    let back_h = if window_seat {
+        WINDOW_SEAT_BACK_H
+    } else {
+        34.0
+    };
     soft_shadow(x + sw / 2.0 + 3.0, y0 + sd * 0.7, sw * 0.6, sd * 0.6, 0.45);
     // backrest
-    if back_h > 0.0 {
+    if back {
         box3(
             x,
             y0,
