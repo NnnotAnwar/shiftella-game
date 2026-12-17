@@ -156,6 +156,9 @@ pub(crate) struct ToastState {
     pub bottom_inset: f32,
     /// Extra distance from the right edge (e.g. left of the day planning panel).
     pub right_inset: f32,
+    /// Where the stack was drawn last frame (the toasts on screen, none: `None`), for what
+    /// should keep out of its way (a guest's speech bubble).
+    stack: Option<Rect>,
 }
 
 const WIDTH: f32 = 320.0;
@@ -202,6 +205,11 @@ impl Ui {
     /// Keep the stack left of a side panel (`v` = its width from the right screen edge).
     pub fn set_toast_right_inset(&mut self, v: f32) {
         self.toasts.right_inset = v.max(0.0);
+    }
+
+    /// The area the toast stack covered last frame (`None` when no toast showed).
+    pub fn toast_stack_rect(&self) -> Option<Rect> {
+        self.toasts.stack
     }
 
     /// Lift the bottom-anchored stack (e.g. while the build panel is open).
@@ -295,6 +303,7 @@ impl Ui {
             ToastAnchor::BottomCenter => (screen.w - WIDTH) / 2.0,
             _ => screen.w - WIDTH - margin - self.toasts.right_inset,
         };
+        let mut stack: Option<Rect> = None;
         for i in 0..n {
             let h = heights[i];
             let (id, kind, mut enter, leave, y) = {
@@ -315,6 +324,9 @@ impl Ui {
             let alpha = (enter * (1.0 - leave_k)).clamp(0.0, 1.0);
             let slide = (1.0 - enter) * 28.0 + leave_k * 28.0;
             let r = Rect::new(x_base + slide, y, WIDTH, h);
+            if alpha > 0.05 {
+                stack = Some(stack.map_or(r, |s| s.combine_with(r)));
+            }
             self.push_id(("toast", id.0));
             self.region(r);
             let hovered = self.hovering(r);
@@ -335,6 +347,7 @@ impl Ui {
                 self.toasts.live[i].leave.get_or_insert(0.0);
             }
         }
+        self.toasts.stack = stack;
         events
     }
 

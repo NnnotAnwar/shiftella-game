@@ -1051,23 +1051,31 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if below {
         r.y = anchor.y + 70.0;
     }
+    // never under the toasts (drawn after it): it steps aside (QA 2026-12-17: a regular's
+    // line on the street was covered by a thank-you toast)
+    if let Some(stack) = ui.toast_stack_rect() {
+        r = bubble_clear_of(r, stack);
+    }
     ui.glass(r, &Glass::tooltip().radius(10.0));
-    // tail (towards the head, above or below)
+    // tail (towards the head, above or below; kept on the bubble when it stepped aside)
+    let tx = anchor
+        .x
+        .clamp(r.x + 14.0, (r.right() - 14.0).max(r.x + 14.0));
     if below {
         draw::fill_convex(
             &[
-                vec2(anchor.x - 7.0, r.y + 1.0),
-                vec2(anchor.x, r.y - 9.0),
-                vec2(anchor.x + 7.0, r.y + 1.0),
+                vec2(tx - 7.0, r.y + 1.0),
+                vec2(tx, r.y - 9.0),
+                vec2(tx + 7.0, r.y + 1.0),
             ],
             Paint::Solid(t.glass_top),
         );
     } else {
         draw::fill_convex(
             &[
-                vec2(anchor.x - 7.0, r.bottom() - 1.0),
-                vec2(anchor.x + 7.0, r.bottom() - 1.0),
-                vec2(anchor.x, r.bottom() + 9.0),
+                vec2(tx - 7.0, r.bottom() - 1.0),
+                vec2(tx + 7.0, r.bottom() - 1.0),
+                vec2(tx, r.bottom() + 9.0),
             ],
             Paint::Solid(t.glass_bottom),
         );
@@ -1100,4 +1108,44 @@ fn is_regular(w: &sim::World, guest: u32) -> bool {
         .find(|x| x.id == guest)
         .and_then(|gs| w.parties().iter().find(|p| p.id == gs.party))
         .is_some_and(|p| p.regular.is_some())
+}
+
+/// A speech bubble `r` moved off the toast stack `stack`: beside it (to its left) when there
+/// is room, else just above it. Untouched when they don't meet.
+pub(crate) fn bubble_clear_of(mut r: Rect, stack: Rect) -> Rect {
+    const GAP: f32 = 8.0;
+    if !r.overlaps(&stack.grow(GAP / 2.0)) {
+        return r;
+    }
+    let left = stack.x - GAP - r.w;
+    if left >= GAP {
+        r.x = left;
+    } else {
+        r.y = stack.y - GAP - r.h;
+    }
+    r
+}
+
+#[cfg(test)]
+mod bubble_tests {
+    use super::*;
+
+    /// QA 2026-12-17: a regular's line on the street, under the toast stack.
+    #[test]
+    fn a_bubble_steps_aside_from_the_toasts() {
+        let stack = Rect::new(1268.0, 740.0, 320.0, 140.0);
+        // over the stack: to its left, at the same height
+        let r = bubble_clear_of(Rect::new(1180.0, 760.0, 240.0, 40.0), stack);
+        assert!(!r.overlaps(&stack));
+        assert_eq!(r.y, 760.0);
+        assert!(r.right() <= stack.x);
+        // clear of it: untouched
+        let far = Rect::new(400.0, 300.0, 240.0, 40.0);
+        assert_eq!(bubble_clear_of(far, stack), far);
+        // no room to the left: above it
+        let narrow = Rect::new(60.0, 600.0, 320.0, 140.0);
+        let r = bubble_clear_of(Rect::new(40.0, 650.0, 260.0, 40.0), narrow);
+        assert!(!r.overlaps(&narrow));
+        assert!(r.bottom() <= narrow.y);
+    }
 }
