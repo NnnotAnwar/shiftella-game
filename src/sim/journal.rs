@@ -368,6 +368,58 @@ pub(crate) fn keep(w: &mut World, content: &Content, index: usize) -> Result<(),
         date,
         highlight: h,
     });
+    fold_old(w, content);
     w.emit(SimEvent::JournalUpdated { night });
     Ok(())
+}
+
+/// Sandbox / Challenge never end, so the journal can't keep every night: the last
+/// `sandbox_recent` polaroids stay, plus the `sandbox_keepsakes` best older ones (highest
+/// score, the earlier night on a tie — the first 3:33 guest, the first snow); the rest are
+/// folded away and only counted. Photo-mode prints go with their nights (the journal shows
+/// them beside the night's polaroid). The story (30 nights) keeps everything.
+pub(crate) fn fold_old(w: &mut World, content: &Content) {
+    if w.mode == Mode::Story {
+        return;
+    }
+    let jf = &content.handson.journal;
+    let recent = jf.sandbox_recent.max(1) as usize;
+    let keepsakes = jf.sandbox_keepsakes as usize;
+    let j = &mut w.sys.journal;
+    if j.entries.len() > recent + keepsakes {
+        let old = j.entries.len() - recent;
+        let mut by_score: Vec<usize> = (0..old).collect();
+        by_score.sort_by(|a, b| {
+            let (a, b) = (&j.entries[*a], &j.entries[*b]);
+            b.highlight
+                .score
+                .cmp(&a.highlight.score)
+                .then(a.night.cmp(&b.night))
+        });
+        let mut keep = vec![true; j.entries.len()];
+        for i in by_score.into_iter().skip(keepsakes) {
+            keep[i] = false;
+        }
+        let before = j.entries.len();
+        let mut k = keep.into_iter();
+        j.entries.retain(|_| k.next().unwrap_or(true));
+        j.folded += (before - j.entries.len()) as u32;
+    }
+    // prints of nights the journal no longer shows (older than its first recent night and
+    // not a keepsake's)
+    let Some(first_recent) = j
+        .entries
+        .len()
+        .checked_sub(recent)
+        .and_then(|i| j.entries.get(i))
+        .map(|e| e.night)
+    else {
+        return;
+    };
+    let kept: std::collections::BTreeSet<u32> = j.entries.iter().map(|e| e.night).collect();
+    let before = w.sig.photos.len();
+    w.sig
+        .photos
+        .retain(|p| p.night >= first_recent || kept.contains(&p.night));
+    j.folded_photos += (before - w.sig.photos.len()) as u32;
 }

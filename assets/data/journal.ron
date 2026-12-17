@@ -12,6 +12,10 @@
     full_house_share: 0.9,
     beautiful_latte_quality: 0.95,
     cat_level_min: 4,
+    // sandbox / Challenge only (the story keeps all 30): the last 60 polaroids in full, plus the
+    // 30 best older ones as keepsakes; the rest are folded away (counted in the save)
+    sandbox_recent: 60,
+    sandbox_keepsakes: 30,
     rules: [
         (kind: Guest333, score: 90, repeat_score: 40),
         (kind: FirstSnow, score: 85),

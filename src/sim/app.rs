@@ -9,6 +9,9 @@ use super::types::*;
 use super::world::*;
 use crate::content::{BotKind, Content};
 
+/// Payroll weeks kept in the app (`AppState::payroll`).
+pub const PAYROLL_WEEKS: usize = 12;
+
 pub(crate) fn week_of(night: u32) -> u32 {
     (night.max(1) - 1) / 7 + 1
 }
@@ -1028,6 +1031,13 @@ fn payroll(w: &mut World, content: &Content) {
         total_hours: hours,
         total,
     });
+    // the last 12 weeks (the story has 5; an endless sandbox added one every week for ever)
+    if w.app.payroll.len() > PAYROLL_WEEKS {
+        let drop = w.app.payroll.len() - PAYROLL_WEEKS;
+        w.app.payroll.drain(0..drop);
+        let first = w.app.payroll[0].week;
+        w.sys.tool.payroll_sent.retain(|wk| *wk >= first);
+    }
     let ctx = EffectCtx::default();
     bot_with(
         w,

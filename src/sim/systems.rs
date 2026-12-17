@@ -401,6 +401,11 @@ pub struct JournalState {
     /// door they'd be a dark figure at the edge of the frame; an arc beat on arrival, too.
     /// (guest id, kind, sub-caption)
     pub on_seat: Vec<(u32, HighlightKind, Option<String>)>,
+    /// Sandbox / Challenge: kept polaroids folded away to keep the journal (and the save)
+    /// bounded (`journal.ron` → `sandbox_recent` / `sandbox_keepsakes`). The story never folds.
+    pub folded: u32,
+    /// Photo-mode prints folded away with their nights.
+    pub folded_photos: u32,
 }
 
 // ---------------------------------------------------------------------------------------------

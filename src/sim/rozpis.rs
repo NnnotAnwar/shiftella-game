@@ -3,7 +3,7 @@
 //! days, `WorksWith`), the pref-aware auto-fill, shared shifts, and requests that come from
 //! preferences and life events.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::app::{self, week_of};
 use super::rng::{Rng, hash_str};
@@ -101,6 +101,27 @@ pub(crate) fn sync_prefs(w: &mut World, content: &Content) {
     for (id, p) in add {
         w.sys.rozpis.prefs.insert(id, p);
     }
+    // nobody keeps the records of people who are gone (every hire card's candidates got
+    // preferences, so an endless sandbox piled them up night after night), nor last weeks'
+    // one-week preferences and bonuses (only this week's count)
+    let people: BTreeSet<u32> = w
+        .staff
+        .iter()
+        .map(|s| s.id)
+        .chain(w.candidates.iter().map(|c| c.staff.id))
+        .collect();
+    let week = week_of(w.night).saturating_sub(1);
+    let r = &mut w.sys.rozpis;
+    r.prefs.retain(|id, _| people.contains(id));
+    r.declines.retain(|id, _| people.contains(id));
+    r.temp.retain(|id, v| {
+        v.retain(|(_, wk)| *wk >= week);
+        people.contains(id) && !v.is_empty()
+    });
+    r.bonus.retain(|id, v| {
+        v.retain(|(_, wk)| *wk >= week);
+        people.contains(id) && !v.is_empty()
+    });
 }
 
 /// A person's preferences this week (their own + life-event ones).

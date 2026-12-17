@@ -144,6 +144,22 @@ pub struct JournalFile {
     pub scenes: Vec<String>,
     /// Moments with a warm caption (`journal.caption.moment.<id>`).
     pub moments: Vec<String>,
+    /// Sandbox / Challenge (endless): the last this many kept polaroids stay in full. The
+    /// story (30 nights) keeps every one.
+    #[serde(default = "default_sandbox_recent")]
+    pub sandbox_recent: u32,
+    /// Sandbox / Challenge: older polaroids kept as keepsakes (the best scores, the first
+    /// time on a tie); the rest are folded away (only counted).
+    #[serde(default = "default_sandbox_keepsakes")]
+    pub sandbox_keepsakes: u32,
+}
+
+fn default_sandbox_recent() -> u32 {
+    60
+}
+
+fn default_sandbox_keepsakes() -> u32 {
+    30
 }
 
 impl JournalFile {

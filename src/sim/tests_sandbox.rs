@@ -820,3 +820,192 @@ fn three_hundred_nights_stay_sane() {
         );
     }
 }
+
+/// Sandbox / Challenge journal limits shrunk so a short run crosses them.
+fn small_journal(recent: u32, keepsakes: u32) -> Content {
+    let mut c = content();
+    c.handson.journal.sandbox_recent = recent;
+    c.handson.journal.sandbox_keepsakes = keepsakes;
+    c
+}
+
+/// After the night: a photo-mode print of the night waiting for the morning pick (the bot
+/// never opens photo mode).
+fn add_print(w: &mut World) {
+    if let Some((night, list)) = w.sys.journal.pending.as_ref()
+        && let Some(h) = list.first()
+    {
+        let snap = h.snap.clone();
+        let night = *night;
+        w.sig.photos.push(super::signature::NightPhoto {
+            night,
+            minute: 60,
+            date: None,
+            caption: 1,
+            snap,
+        });
+    }
+}
+
+/// The open bug from 0.2.2: an endless sandbox kept every night's polaroid (and print) for
+/// ever, so the save, the memory and the journal's pages grew without end. Now the last
+/// `sandbox_recent` stay, plus `sandbox_keepsakes` of the best older ones; the rest are counted.
+#[test]
+fn the_sandbox_journal_stays_bounded() {
+    let (recent, keepsakes) = (6u32, 4u32);
+    let c = small_journal(recent, keepsakes);
+    let cap = (recent + keepsakes) as usize;
+    for variant in ["default", "challenge"] {
+        let mut w = World::new_sandbox(&c, setup(&c, 7, Difficulty::Cozy, variant));
+        let mut b = bot_for(7, Difficulty::Cozy);
+        let mut played = 0u32;
+        let mut sizes = Vec::new();
+        for _ in 0..28 {
+            if w.is_closed() {
+                break;
+            }
+            b.run_night(&mut w, &c);
+            add_print(&mut w);
+            played += 1;
+            let j = &w.sys.journal;
+            assert!(j.entries.len() <= cap, "{variant}: {} kept", j.entries.len());
+            // nothing lost without a count: every past night is kept or folded
+            let nights: Vec<u32> = j.entries.iter().map(|e| e.night).collect();
+            assert!(nights.windows(2).all(|p| p[0] < p[1]), "{variant}: {nights:?}");
+            if played > 1 {
+                assert_eq!(
+                    j.entries.len() as u32 + j.folded,
+                    played - 1,
+                    "{variant}: kept + folded = picked mornings"
+                );
+            }
+            // the newest `recent` nights are all there
+            if nights.len() >= recent as usize {
+                let tail = &nights[nights.len() - recent as usize..];
+                assert!(tail.windows(2).all(|p| p[1] == p[0] + 1), "{variant}: {tail:?}");
+            }
+            // prints only of nights the journal shows (or the one still waiting)
+            let waiting = j.pending.as_ref().map(|p| p.0);
+            for p in w.photos() {
+                assert!(
+                    nights.contains(&p.night) || Some(p.night) == waiting,
+                    "{variant}: a print of folded night {}",
+                    p.night
+                );
+            }
+            sizes.push(ron_len(&w.sys.journal) + ron_len(&w.sig));
+        }
+        assert!(played >= 20, "{variant}: {played} nights");
+        let j = &w.sys.journal;
+        assert_eq!(j.entries.len(), cap, "{variant}");
+        assert!(j.folded > 0 && j.folded_photos > 0, "{variant}");
+        // the journal's share of the save levels off instead of growing a night at a time
+        let late = &sizes[sizes.len() - 5..];
+        let top = *late.iter().max().unwrap() as f32;
+        let low = *late.iter().min().unwrap() as f32;
+        assert!(top < low * 1.5, "{variant}: {late:?}");
+        // a save round trip keeps the counters
+        let back = World::load_from_str(&w.save_to_string().unwrap()).unwrap();
+        assert_eq!(back.sys.journal, w.sys.journal);
+    }
+}
+
+/// The story (30 nights) keeps every polaroid, whatever the sandbox limits.
+#[test]
+fn the_story_journal_keeps_every_night() {
+    let c = small_journal(3, 1);
+    let mut w = World::new_story_seeded(&c, Difficulty::Cozy, 5);
+    let mut b = bot_for(5, Difficulty::Cozy);
+    for _ in 0..9 {
+        b.run_night(&mut w, &c);
+        add_print(&mut w);
+    }
+    b.run_night(&mut w, &c);
+    let nights: Vec<u32> = w.journal().iter().map(|e| e.night).collect();
+    assert_eq!(nights, (1..=9).collect::<Vec<_>>());
+    assert_eq!(w.photos().len(), 9);
+    assert_eq!((w.sys.journal.folded, w.sys.journal.folded_photos), (0, 0));
+}
+
+/// A save from before the limits (no counters, more polaroids than the limits) still loads
+/// and is folded at its next morning.
+#[test]
+fn an_old_sandbox_save_with_a_long_journal_loads_and_folds() {
+    let c = content();
+    let mut w = World::new_sandbox(&c, setup(&c, 9, Difficulty::Cozy, "default"));
+    let mut b = bot_for(9, Difficulty::Cozy);
+    b.run_night(&mut w, &c);
+    b.run_night(&mut w, &c);
+    let one = w.journal()[0].clone();
+    // an old endless café: 120 nights in the journal
+    let jf = &c.handson.journal;
+    let many = (jf.sandbox_recent + jf.sandbox_keepsakes + 30) as usize;
+    w.sys.journal.entries = (1..=many as u32)
+        .map(|n| {
+            let mut e = one.clone();
+            e.night = n;
+            e.highlight.night = n;
+            e.highlight.score = n % 97;
+            e
+        })
+        .collect();
+    w.night = many as u32 + 1;
+    let save = w.save_to_string().unwrap();
+    let old = save.replace(",folded:0,folded_photos:0", "");
+    assert_ne!(old, save, "the counters are in the save");
+    let mut back = World::load_from_str(&old).expect("an old save loads");
+    assert_eq!(back.journal().len(), many);
+    super::journal::fold_old(&mut back, &c);
+    let cap = (jf.sandbox_recent + jf.sandbox_keepsakes) as usize;
+    assert_eq!(back.journal().len(), cap);
+    assert_eq!(back.sys.journal.folded as usize, many - cap);
+    // the keepsakes: the best older scores
+    let keep: Vec<u32> = back.journal()[..jf.sandbox_keepsakes as usize]
+        .iter()
+        .map(|e| e.highlight.score)
+        .collect();
+    let old_n = many as u32 - jf.sandbox_recent;
+    assert_eq!(keep, (old_n - jf.sandbox_keepsakes + 1..=old_n).collect::<Vec<_>>());
+}
+
+/// The rest of what an endless sandbox piled up night after night: the preferences of every
+/// candidate ever on a hire card (and of people long gone), last weeks' one-week preferences
+/// and bonuses, and every payroll week.
+#[test]
+fn sandbox_records_of_gone_people_and_old_weeks_do_not_pile_up() {
+    let c = content();
+    let mut w = World::new_sandbox(&c, setup(&c, 3, Difficulty::Cozy, "default"));
+    let mut b = bot_for(3, Difficulty::Cozy);
+    let weeks = super::app::PAYROLL_WEEKS as u32 + 3;
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..weeks * 7 {
+        if w.is_closed() {
+            break;
+        }
+        b.run_night(&mut w, &c);
+        seen.extend(w.candidates.iter().map(|c| c.staff.id));
+        let people: Vec<u32> = w
+            .staff
+            .iter()
+            .map(|s| s.id)
+            .chain(w.candidates.iter().map(|c| c.staff.id))
+            .collect();
+        let r = &w.sys.rozpis;
+        for id in r.prefs.keys().chain(r.temp.keys()).chain(r.bonus.keys()) {
+            assert!(people.contains(id), "night {}: prefs of gone {id}", w.night);
+        }
+        let week = super::app::week_of(w.night);
+        for (_, wk) in r.temp.values().flatten() {
+            assert!(*wk + 1 >= week, "night {}: week {wk} pref", w.night);
+        }
+        for (_, wk) in r.bonus.values().flatten() {
+            assert!(*wk + 1 >= week, "night {}: week {wk} bonus", w.night);
+        }
+        assert!(w.app.payroll.len() <= super::app::PAYROLL_WEEKS);
+    }
+    assert!(w.night > weeks * 7, "played {} nights", w.night);
+    assert!(seen.len() > 20, "the hire card changed {} times", seen.len());
+    assert_eq!(w.app.payroll.len(), super::app::PAYROLL_WEEKS);
+    let first = w.app.payroll[0].week;
+    assert!(w.sys.tool.payroll_sent.iter().all(|wk| *wk >= first));
+}
