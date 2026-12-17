@@ -1119,3 +1119,81 @@ fn karolinas_tray_never_goes_over_a_bar_guest_when_the_way_behind_the_bar_closes
     }
     assert!(served, "the coffee reached her from the hall side");
 }
+
+/// Cause 11 (chaos find, screen seed 120000): a counter was moved onto the corner of the
+/// diagonal step Karolina was taking (she was still in the tile before it, off its centre);
+/// the step went on through the new piece. A step that would cut through a tile that is no
+/// longer walkable stops (`blocked`), and the walker plans again from where she stands.
+#[test]
+fn a_diagonal_step_never_cuts_through_a_piece_put_on_its_corner() {
+    let c = content();
+    let mut w = night(&c, 6);
+    let (a, b, corner) = ((5, 12), (6, 13), (6, 12));
+    for t in [a, b, corner, (5, 13)] {
+        assert!(w.grid.walkable(t.0, t.1), "{t:?} open floor");
+    }
+    // she is in `a`, near its upper right corner, heading for `b`'s centre
+    let mut pos = (5.95 * TILE, 12.2 * TILE);
+    assert_eq!(grid::px_to_tile(pos), a);
+    let k = w.grid.idx(corner.0, corner.1).unwrap();
+    w.grid.blocked[k] = true;
+    w.grid.rebuild(&w.furniture, &c);
+    let mut path = vec![b];
+    let mut blocked = false;
+    for _ in 0..200 {
+        let (_, arrived, stop) = guests::step_along(&w.grid, &mut pos, &mut path, 0.05, false);
+        assert_ne!(grid::px_to_tile(pos), corner, "walked into the piece");
+        if stop {
+            blocked = true;
+            break;
+        }
+        if arrived {
+            break;
+        }
+    }
+    assert!(blocked, "the step stops at the corner");
+    // planned again from her tile, the way round the corner is clean
+    let way = grid::find_path(&w.grid, a, b, false).expect("a way");
+    let mut path = way;
+    for _ in 0..400 {
+        let (_, arrived, stop) = guests::step_along(&w.grid, &mut pos, &mut path, 0.05, false);
+        assert!(!stop, "the new way is clear");
+        assert_ne!(grid::px_to_tile(pos), corner, "walked into the piece");
+        if arrived {
+            break;
+        }
+    }
+    assert_eq!(grid::px_to_tile(pos), b);
+}
+
+/// Cause 12 (chaos find, screen seed 120250): a scene left Mirek on a tile walled in by a
+/// table, the register and the wall; the hand-off kept him there (any walkable tile was
+/// fine for a guest with a goal) and he stood there with no way to his seat until the stuck
+/// safety moved him. The hand-off picks the nearest tile the guests' floor goes on from.
+#[test]
+fn a_scene_never_hands_a_regular_off_onto_a_walled_in_tile() {
+    let c = content();
+    let mut w = night(&c, 6);
+    let pid = guests::spawn_party(&mut w, &c, "students", 1, None, 1.0, 1.0, &[], None, false)
+        .expect("spawned");
+    w.parties.iter_mut().find(|p| p.id == pid).unwrap().regular = Some("mirek".into());
+    let gid = w.parties.iter().find(|p| p.id == pid).unwrap().members[0];
+    assert!(w.guests.iter().find(|g| g.id == gid).unwrap().goal.is_some());
+    // a floor tile in the hall, walled in all round
+    let spot = (5, 12);
+    for t in [(4, 12), (6, 12), (5, 11), (5, 13)] {
+        let k = w.grid.idx(t.0, t.1).unwrap();
+        w.grid.blocked[k] = true;
+    }
+    w.grid.rebuild(&w.furniture, &c);
+    assert!(w.grid.walkable(spot.0, spot.1));
+    guests::scene_handoff(&mut w, "mirek", spot);
+    let g = w.guests.iter().find(|g| g.id == gid).unwrap();
+    assert_ne!(g.tile(), spot, "left in the walled-in spot");
+    assert!(!g.path.is_empty(), "on his way to his seat");
+    // and a free spot is kept as it is
+    let open = (9, 12);
+    guests::scene_handoff(&mut w, "mirek", open);
+    let g = w.guests.iter().find(|g| g.id == gid).unwrap();
+    assert_eq!(g.tile(), open);
+}

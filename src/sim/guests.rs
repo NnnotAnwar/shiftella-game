@@ -1224,10 +1224,25 @@ pub(crate) fn scene_handoff(w: &mut World, regular: &str, tile: (i32, i32)) {
     // left on a seat (the scene sat them down) or beside the floor: a guest with somewhere to
     // go gets up and goes; one with nowhere to go stands on the floor beside it, never on a
     // chair (0.2.7: Mrs Vera stayed standing on a chair after her scene)
-    let floor = |t: (i32, i32)| {
-        w.grid.walkable(t.0, t.1) && w.grid.guest_ok(t.0, t.1) && !w.grid.is_seat(t.0, t.1)
+    // …and from where the guests' floor goes on: a spot walled in by the furniture (chaos
+    // find, screen seed 120250: the scene ended on a tile boxed in by a table, the register
+    // and the wall — Mirek stood there with no way to his seat until the stuck safety moved
+    // him) is never kept
+    let reach = grid::guest_reachable_off_seats(&w.grid, w.grid.entrance());
+    let open = |t: (i32, i32)| {
+        [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .any(|(dx, dy)| w.grid.idx(t.0 + dx, t.1 + dy).is_some_and(|k| reach[k]))
     };
-    let tile = if floor(tile) || w.guests[i].goal.is_some() && w.grid.walkable(tile.0, tile.1) {
+    let floor = |t: (i32, i32)| {
+        w.grid.walkable(t.0, t.1)
+            && w.grid.guest_ok(t.0, t.1)
+            && !w.grid.is_seat(t.0, t.1)
+            && open(t)
+    };
+    let tile = if floor(tile)
+        || w.guests[i].goal.is_some() && w.grid.walkable(tile.0, tile.1) && open(tile)
+    {
         tile
     } else {
         let near = (1..=3).find_map(|r| {
@@ -2418,18 +2433,33 @@ pub(crate) fn step_along(
             break;
         };
         let is_last = path.len() == 1;
-        let pass = if guest {
-            grid.guest_ok(next.0, next.1) || grid.walkable(next.0, next.1)
-        } else {
-            grid.walkable(next.0, next.1)
+        let pass_at = |t: (i32, i32)| {
+            if guest {
+                grid.guest_ok(t.0, t.1) || grid.walkable(t.0, t.1)
+            } else {
+                grid.walkable(t.0, t.1)
+            }
         };
-        if !pass && !is_last {
+        if !pass_at(next) && !is_last {
             return ((pos.0 - start.0, pos.1 - start.1), false, true);
         }
         let c = grid::tile_center(next);
         let dx = c.0 - pos.0;
         let dy = c.1 - pos.1;
         let d = (dx * dx + dy * dy).sqrt();
+        // a step that would cut through a tile that is neither here nor the next one — a
+        // diagonal's corner where a piece was just put down (chaos find, screen seed 120000:
+        // a counter moved onto the corner of Karolina's diagonal step, she walked through
+        // it) — stops: the walker plans again from where she stands
+        let to = if d <= budget {
+            c
+        } else {
+            (pos.0 + dx / d * budget, pos.1 + dy / d * budget)
+        };
+        let via = grid::px_to_tile(to);
+        if via != next && via != grid::px_to_tile(*pos) && !pass_at(via) {
+            return ((pos.0 - start.0, pos.1 - start.1), false, true);
+        }
         if d <= budget {
             *pos = c;
             budget -= d;
