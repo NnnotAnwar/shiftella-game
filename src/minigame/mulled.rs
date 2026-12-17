@@ -62,6 +62,11 @@ pub(crate) fn spice_key(id: &str) -> String {
 }
 
 impl Mulled {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        false
+    }
+
     pub fn new(rng: &mut Rng, set: MulledSet, common: Common) -> Mulled {
         let mut tray: Vec<&'static str> = set.tray().to_vec();
         for i in (1..tray.len()).rev() {

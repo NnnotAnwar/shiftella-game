@@ -214,7 +214,7 @@ fn is_station(g: &GameScreen, content: &Content, uid: u32, tag: &str) -> bool {
 
 /// A passenger train (one that stops: regional, express, night) arrives at minute `m`
 /// tonight. The phantom has its own scene; the freight passes without a chime.
-fn train_due(g: &GameScreen, content: &Content, m: i32) -> bool {
+pub(super) fn train_due(g: &GameScreen, content: &Content, m: i32) -> bool {
     if g.world.storm().cancelled_at.is_some() {
         return false;
     }

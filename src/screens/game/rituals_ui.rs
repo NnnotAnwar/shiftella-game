@@ -73,6 +73,8 @@ pub struct RitualUi {
     pub staged: bool,
     /// The card last frame (UI px).
     pub card: Option<Rect>,
+    /// "Tap instead of hold": Space latched over a holding gesture.
+    pub hold_latch: crate::minigame::HoldLatch,
     /// Screenshot scenes (`SHIFTELLA_HABITS_SCROLL=1`): the app's checklists scrolled down to
     /// grandma's habits.
     pub show_habits: bool,
@@ -573,6 +575,13 @@ pub fn frame(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) {
         input.released = ui.mouse_released();
         input.hold = kd(KeyCode::Space);
         input.hold_pressed = ui.take_key(KeyCode::Space);
+        if cx.settings.tap_to_hold {
+            let active = o.gesture.holds_space();
+            input.hold = g
+                .rituals
+                .hold_latch
+                .step(active, input.hold_pressed, input.hold);
+        }
         input.left = ui.take_key(KeyCode::Left);
         input.right = ui.take_key(KeyCode::Right);
         input.up = ui.take_key(KeyCode::Up);

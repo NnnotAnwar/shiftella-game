@@ -109,6 +109,11 @@ fn wrap(a: f32) -> f32 {
 }
 
 impl Pour {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        true
+    }
+
     pub fn new(
         rng: &mut Rng,
         mut tu: PourTuning,

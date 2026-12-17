@@ -1213,7 +1213,12 @@ impl CutscenePlayer {
         self.cam.from = (self.cam.center, self.cam.zoom);
         self.cam.to_center = center;
         self.cam.to_zoom = zoom;
-        self.cam.dur = (1.1 + dist * 0.06 + dz * 0.8).min(2.6);
+        // calm motion (Settings → Accessibility): a cut, not a glide
+        self.cam.dur = if crate::ui::motion::calm() {
+            0.001
+        } else {
+            (1.1 + dist * 0.06 + dz * 0.8).min(2.6)
+        };
         self.cam.t = 0.0;
         self.cam.follow = follow;
     }

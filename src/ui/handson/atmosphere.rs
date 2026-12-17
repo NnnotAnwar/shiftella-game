@@ -188,7 +188,8 @@ pub fn atmosphere_meter(
 pub fn candle(c: Vec2, level: f32, flare: f32, time: f64) {
     let body = Rect::new(c.x - 4.0, c.y + 1.0, 8.0, 11.0);
     let s = 0.55 + level * 0.14 + flare * 0.25;
-    let flick = ((time * 9.0).sin() * 0.5 + (time * 13.7).sin() * 0.3) as f32;
+    let flick =
+        crate::ui::motion::amount() * ((time * 9.0).sin() * 0.5 + (time * 13.7).sin() * 0.3) as f32;
     let tip = vec2(c.x + flick * 0.6, c.y - 3.0 - 11.0 * s);
     let base = vec2(c.x, c.y - 1.0);
     draw::glow_circle(

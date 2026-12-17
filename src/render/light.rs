@@ -443,7 +443,8 @@ impl Lighting {
     }
 
     fn flicker_k(&self, l: &Light, i: usize) -> f32 {
-        if l.flicker <= 0.0 {
+        // calm motion (Settings → Accessibility): lamps burn steady
+        if l.flicker <= 0.0 || crate::ui::motion::calm() {
             return 1.0;
         }
         let seed = (l.pos.x as i32 as u32).wrapping_mul(7) ^ (l.pos.y as i32 as u32) ^ i as u32;

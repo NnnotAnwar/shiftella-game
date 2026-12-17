@@ -507,8 +507,33 @@ If you paused yourself, nothing changes.
   the warm floor, and a dirt blot gets a dashed **"mop here" ring**. The order marks were already
   shapes (**!** waiting, a **tick** when Karolina is on it, a cup with a heart for the usual, a
   glass of water), as are the wish bubble (a thought bubble with taste icons), the emotes and the
-  night moments (an icon per kind). Off brings back the plain look.
+  night moments (an icon per kind). The crew strip's status dots differ by shape too (a dot on the
+  floor, a ring still to come, a cross when sick). Off brings back the plain look.
+* **Calm motion** (off by default) — one switch for what moves on its own: story-scene camera
+  moves and the night's camera hints **cut** instead of gliding; markers, arrows, wish bubbles and
+  the continue arrow stop **bobbing**; glows and rings (an order waiting, a moment, a tip coin, the
+  coach's highlight, the "new" glow) hold a **steady** middle brightness instead of pulsing; lamps,
+  candles and the holo sign stop **flickering**; the mini-games leave out their **sparkle bursts**
+  and the stage's edge flash (the soft ring and the chime still mark a good moment). People still
+  walk, the train still passes — only the decoration is still.
 * **Relaxed mini-games** — wider sweet spots, a quality floor and a Done button.
+* **Tap instead of hold** (off by default) — in the mini-games and the ritual gestures, one tap of
+  **Space** starts a hold (steaming, pouring, stirring, the needle, the cord, a slide) and the next
+  tap lets go; the footer says "Tap Space again to let go" while it is latched. The milk also
+  froths to its foam line on **one steady hold** — no re-pressing for air. (Relaxed and Carefree
+  froth on a steady hold too.) Nothing in the games asks for rapid clicking: the strokes are
+  untimed, the rest are single taps.
+
+**Playable muted.** Every sound that tells you something has something to see as well: the
+**door bell** — the party appears at the door and a dashed "walking in" ticket lands on the rail;
+an **order ready** at a station — a small "Latte · ready" float over whoever made it; the
+**station chime** a minute before a passenger train — its marker on the clock's timeline lifts a
+small train in an amber glow until it's in (and the train crosses the window); an **event alert**
+— its toast or card; a **new star** in a mini-game — the star pops on the bar.
+
+**Keyboard.** **Esc** closes the top layer — a story page, a card, the book, an open panel, then
+the pause menu; each panel's own key toggles it (Settings → Controls lists and rebinds them). A
+tab taller than the Settings panel scrolls with the wheel.
 
 **No money pressure — the Carefree difficulty.** New story offers three presets: **Cozy**
 (recommended), **Carefree** and **Classic**. Carefree plays exactly like Cozy, except that grandma's
@@ -520,7 +545,7 @@ Window» as on Cozy. The day card says "covered" next to the next instalment.
 
 Click Karolina or a helper in the café (or press **C**) to open their card on the left. The
 strip of faces on top is the whole crew — Karolina first, then the helpers (a green dot: on
-the floor, amber: still to come, red: sick) and **Hire** with the number of candidates.
+the floor, an amber ring: still to come, a red cross: sick — shapes with the colour-blind markers on) and **Hire** with the number of candidates.
 **Arrows** step through it, **Esc** closes the card.
 
 * **Karolina's card** is about you: what she is doing **now** and what is queued **next**

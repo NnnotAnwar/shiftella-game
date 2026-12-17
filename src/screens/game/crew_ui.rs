@@ -1498,16 +1498,29 @@ fn strip(
             };
             let name = wv::staff_name(loc, s);
             ui.avatar(c, 26.0, &name, None, selected);
+            // 0 on the floor, 1 still to come, 2 sick / gone
             let dot = match s.status {
-                StaffStatus::OnDuty => Some(t.emerald_400),
-                StaffStatus::Expected { .. } => Some(t.amber),
-                StaffStatus::Sick | StaffStatus::WalkedOut => Some(t.red_400),
+                StaffStatus::OnDuty => Some((t.emerald_400, 0)),
+                StaffStatus::Expected { .. } => Some((t.amber, 1)),
+                StaffStatus::Sick | StaffStatus::WalkedOut => Some((t.red_400, 2)),
                 _ => None,
             };
-            if let Some(col) = dot.filter(|_| g.world.phase() == Phase::Night) {
+            if let Some((col, kind)) = dot.filter(|_| g.world.phase() == Phase::Night) {
                 let p = c + vec2(9.0, 9.0);
                 fill_circle(p, 4.5, t.ink);
-                fill_circle(p, 3.2, col);
+                // colour-blind markers: a shape each — a dot on the floor, a ring still to
+                // come, a cross when sick or gone (the three colours read alike for some)
+                match kind {
+                    1 if crate::render::marker_shapes() => {
+                        crate::ui::draw::stroke_circle(p, 2.6, 1.3, col)
+                    }
+                    2 if crate::render::marker_shapes() => {
+                        let d = 2.3;
+                        crate::ui::draw::line(p - vec2(d, d), p + vec2(d, d), 1.5, col);
+                        crate::ui::draw::line(p + vec2(-d, d), p + vec2(d, -d), 1.5, col);
+                    }
+                    _ => fill_circle(p, 3.2, col),
+                }
             }
             let doing = g
                 .world

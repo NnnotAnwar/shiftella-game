@@ -186,6 +186,13 @@ pub struct Settings {
     /// World markers that differ by colour also differ by shape (on by default: the extra
     /// glyphs are small and read as part of the art).
     pub colorblind_markers: bool,
+    /// Calm motion (`crate::ui::motion`): camera cuts instead of glides, no bobbing,
+    /// pulsing or flicker, no sparkles. Off by default.
+    pub calm_motion: bool,
+    /// Mini-games and ritual gestures: a tap of Space starts a hold and the next tap ends
+    /// it (no holding a key down), and the milk froths to its line on one steady hold (no
+    /// re-pressing). Off by default.
+    pub tap_to_hold: bool,
     /// Settings → Controls (only the changed actions are stored).
     pub keys: keys::KeyBindings,
     /// Mini-game guide cards already read ("Got it"): game kinds and steps
@@ -213,6 +220,8 @@ impl Default for Settings {
             relaxed_minigames: false,
             text_size: TextSize::Normal,
             colorblind_markers: true,
+            calm_motion: false,
+            tap_to_hold: false,
             keys: keys::KeyBindings::default(),
             minigame_guides: Default::default(),
             ritual_hints: Default::default(),
@@ -329,13 +338,14 @@ impl Settings {
     }
 
     /// Applies the display options that live outside the settings screen: UI scale, text
-    /// size, colour-blind markers and the key bindings (cheap: the app calls it every frame).
+    /// size, colour-blind markers, calm motion and the key bindings (cheap: the app calls it every frame).
     pub fn apply_ui(&self, ui: &mut crate::ui::Ui) {
         if (ui.scale() - self.ui_scale).abs() > 0.001 {
             ui.set_scale(self.ui_scale);
         }
         ui.set_text_scale(self.text_size.scale());
         crate::render::set_marker_shapes(self.colorblind_markers);
+        crate::ui::motion::set_calm(self.calm_motion);
         keys::install(&self.keys);
     }
 
@@ -383,6 +393,8 @@ mod tests {
             relaxed_minigames: true,
             text_size: TextSize::Larger,
             colorblind_markers: false,
+            calm_motion: true,
+            tap_to_hold: true,
             keys: {
                 let mut k = keys::KeyBindings::default();
                 k.set(keys::Action::Crew, macroquad::prelude::KeyCode::N);
@@ -437,6 +449,10 @@ mod tests {
             .unwrap();
         assert_eq!(s.text_size, TextSize::Normal);
         assert!(s.colorblind_markers);
+        assert!(
+            !s.calm_motion && !s.tap_to_hold,
+            "motion and holds stay as they were"
+        );
         assert!(s.keys.is_default());
         let t = Settings::from_ron(r#"(text_size: Larger, keys: {"pause": "P"})"#).unwrap();
         assert_eq!(t.text_size.scale(), 1.3);
@@ -484,6 +500,28 @@ mod tests {
             "{again}"
         );
         assert_eq!(Settings::from_ron(&again).unwrap(), s);
+    }
+
+    #[test]
+    fn calm_motion_and_tap_to_hold_save_and_load() {
+        // a 0.3.10 file has neither: both off, and it loads unchanged otherwise
+        let old = Settings::from_ron("(language: Some(Uk), text_size: Large)").unwrap();
+        assert!(!old.calm_motion && !old.tap_to_hold);
+        assert_eq!(old.text_size, TextSize::Large);
+        let on = Settings {
+            calm_motion: true,
+            tap_to_hold: true,
+            ..old.clone()
+        };
+        let text = on.to_ron();
+        assert!(text.contains("calm_motion: true") && text.contains("tap_to_hold: true"));
+        assert_eq!(Settings::from_ron(&text).unwrap(), on);
+        // through a file as well
+        let dir = std::env::temp_dir().join(format!("shiftella-access-{}", std::process::id()));
+        let path = dir.join("settings.ron");
+        on.save_to(&path).unwrap();
+        assert_eq!(Settings::load_from(&path), Some(on));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

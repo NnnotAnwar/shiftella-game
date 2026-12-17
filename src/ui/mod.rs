@@ -73,6 +73,7 @@ pub mod handson;
 pub mod icons;
 pub mod id;
 pub mod layout;
+pub mod motion;
 pub mod phone;
 pub mod text;
 pub mod theme;

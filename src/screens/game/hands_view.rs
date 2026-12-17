@@ -206,7 +206,7 @@ pub fn ritual_marks(g: &GameScreen, content: &Content) -> Vec<RitualMark> {
 pub fn ritual_rect(m: &RitualMark, t: f32) -> Rect {
     let s = crate::render::world_icon_scale();
     let bob = if m.mark == sim::ChecklistMark::Open && !m.locked {
-        (t * 2.0).sin() * 1.5
+        crate::ui::motion::wave(t * 2.0) * 1.5
     } else {
         0.0
     };
@@ -532,7 +532,7 @@ pub fn draw_world(
     // hover rings on things she can act on
     if let Some(h) = hover {
         let ring = |c: Vec2, rx: f32| {
-            let pulse = 0.5 + 0.5 * (t * 3.0).sin();
+            let pulse = crate::ui::motion::pulse(t * 3.0);
             draw_ellipse_lines(
                 c.x,
                 c.y,
@@ -873,7 +873,7 @@ pub fn draw_world(
         let c = vec2(p.x as f32 + 0.5, p.y as f32) * TILE - vec2(0.0, 30.0);
         let held = g.hands.wash.map_or(0.0, |h| h.held);
         let left = g.world.sink_dishes();
-        let pulse = 0.5 + 0.5 * (t * 4.0).sin();
+        let pulse = crate::ui::motion::pulse(t * 4.0);
         draw_circle(c.x, c.y, 13.0, Color::new(0.11, 0.1, 0.24, 0.85));
         draw_circle_lines(c.x, c.y, 13.0, 1.4, Color::new(0.65, 0.7, 1.0, 0.5));
         let frac = (held * 2.0 % 1.0).clamp(0.0, 1.0);

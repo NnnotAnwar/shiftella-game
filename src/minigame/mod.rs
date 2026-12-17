@@ -792,6 +792,9 @@ pub struct MiniGameParams {
     /// The Carefree difficulty: Relaxed's forgiveness (tolerance ×1.6, quality floor 0.5)
     /// without its flow (the games still end by themselves, no Done button).
     pub forgiving: bool,
+    /// Settings → "Tap instead of hold": a Space tap starts a hold and the next ends it
+    /// ([`HoldLatch`]), and the milk reaches its foam on one steady hold.
+    pub tap_hold: bool,
 }
 
 impl MiniGameParams {
@@ -815,6 +818,10 @@ impl MiniGameParams {
     }
     pub fn practised(mut self, on: bool) -> Self {
         self.practised = on;
+        self
+    }
+    pub fn tap_hold(mut self, on: bool) -> Self {
+        self.tap_hold = on;
         self
     }
     pub fn forgiving(mut self, on: bool) -> Self {
@@ -924,6 +931,7 @@ pub struct MiniGameText {
 
 /// Every key the mini-games use (all present in `minigame.tr`).
 pub const TEXT_KEYS: &[&str] = &[
+    "minigame.tap_hold.on",
     "minigame.milk_froth.title",
     "minigame.latte_art.title",
     "minigame.pour_over.title",
@@ -1198,6 +1206,30 @@ pub struct MgInput {
     pub back: bool,
 }
 
+/// Settings → "Tap instead of hold": Space latches. While a game (or a ritual gesture) is
+/// in a step that is played by holding — steaming the milk, pouring, stirring, the needle —
+/// one tap starts the hold and the next tap lets go; outside such a step Space is a plain
+/// tap again and the latch lets go by itself (never a hold carried into the next step).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HoldLatch {
+    pub held: bool,
+}
+
+impl HoldLatch {
+    /// One frame: `active` — the game holds Space now; `tapped` — Space went down this
+    /// frame; `key_down` — Space is down. Returns the hold the game sees.
+    pub fn step(&mut self, active: bool, tapped: bool, key_down: bool) -> bool {
+        if !active {
+            self.held = false;
+            return key_down;
+        }
+        if tapped {
+            self.held = !self.held;
+        }
+        self.held
+    }
+}
+
 /// Tiny deterministic RNG (splitmix64).
 #[derive(Clone, Debug)]
 pub(crate) struct Rng(u64);
@@ -1251,6 +1283,9 @@ pub(crate) struct Common {
     pub practised: bool,
     /// Wide windows (Relaxed or Carefree): what the bands and gauges show.
     pub wide: bool,
+    /// No repeated presses needed (Relaxed, Carefree or "Tap instead of hold"): the milk
+    /// froths to its line on one steady hold.
+    pub steady: bool,
 }
 
 enum Game {
@@ -1400,6 +1435,9 @@ pub struct MiniGame {
     /// The Space / click that closed the guide or picked the pattern is still held: the game
     /// does not see it until it is let go (no accidental first steam or pour).
     latch: bool,
+    /// "Tap instead of hold" (`MiniGameParams::tap_hold`) and its latched Space.
+    tap_hold: bool,
+    hold_latch: HoldLatch,
     skip_req: Cell<bool>,
     done_req: Cell<bool>,
     help_req: Cell<bool>,
@@ -1418,6 +1456,7 @@ impl MiniGame {
             relaxed: params.relaxed,
             practised: params.practised,
             wide: params.relaxed || params.forgiving,
+            steady: params.relaxed || params.forgiving || params.tap_hold,
         };
         let mut chooser = None;
         let game = match kind {
@@ -1513,6 +1552,8 @@ impl MiniGame {
             pulses: Vec::new(),
             star_pop: None,
             latch: false,
+            tap_hold: params.tap_hold,
+            hold_latch: HoldLatch::default(),
             skip_req: Cell::new(false),
             done_req: Cell::new(false),
             help_req: Cell::new(false),
@@ -1795,6 +1836,18 @@ impl MiniGame {
             return MiniGameStatus::Running;
         }
         self.game_t += dt;
+        // "Tap instead of hold": while the game is in a holding step, Space latches
+        let latched;
+        let input = if self.tap_hold {
+            let active = each!(&self.game, g => g.holds_space());
+            latched = MgInput {
+                hold: self.hold_latch.step(active, input.hold_pressed, input.hold),
+                ..*input
+            };
+            &latched
+        } else {
+            input
+        };
         // the press that closed the guide / picked the pattern is not a game input
         let masked;
         let input = if self.latch {
@@ -1907,6 +1960,7 @@ impl MiniGame {
                 relaxed: self.relaxed,
                 practised: self.practised,
                 wide: self.wide,
+                steady: self.wide || self.tap_hold,
             };
             let milk = self.variation.latte_milk.unwrap_or(LatteMilk::Dairy);
             self.game = Game::Latte(latte::Latte::new(shape, milk, self.variation.touch, common));
@@ -2079,6 +2133,11 @@ impl MiniGame {
             s.v.y += 18.0 * dt;
         }
         self.sparkles.retain(|s| s.age < s.life);
+        // calm motion (Settings → Accessibility): no bursts — the soft ring and the chime
+        // still mark a good moment
+        if crate::ui::motion::calm() {
+            self.sparkles.clear();
+        }
     }
 
     /// The glass card rect for a given screen area (bottom centre).
@@ -2128,7 +2187,23 @@ impl MiniGame {
                 done: false,
             }
         } else {
-            each!(&self.game, g => g.hint())
+            let h = each!(&self.game, g => g.hint());
+            // "Tap instead of hold" with the hold latched: how to let go (unless the game
+            // asks for the release itself, "Release!")
+            if self.tap_hold
+                && self.hold_latch.held
+                && !h.emphasis
+                && each!(&self.game, g => g.holds_space())
+            {
+                Hint {
+                    key: "minigame.tap_hold.on",
+                    emphasis: false,
+                    keys: &["Space"],
+                    done: h.done,
+                }
+            } else {
+                h
+            }
         };
         let detail = self.detail_key();
         let out = paint::card(ui, card, self, &hint, detail.as_deref());
@@ -2777,6 +2852,73 @@ mod tests {
             let q = q.unwrap_or_else(|| panic!("{kind:?}: carefree must end on its own"));
             assert!(q >= 0.5, "{kind:?}: carefree floor, q={q}");
         }
+    }
+
+    /// "Tap instead of hold": inside a holding step a tap starts the hold and the next one
+    /// ends it; outside, Space is passed through and the latch lets go by itself.
+    #[test]
+    fn hold_latch_toggles_on_taps_inside_holding_steps() {
+        let mut l = HoldLatch::default();
+        assert!(!l.step(true, false, false));
+        assert!(l.step(true, true, true), "a tap starts the hold");
+        for _ in 0..30 {
+            assert!(l.step(true, false, false), "held with the key up");
+        }
+        assert!(!l.step(true, true, true), "the next tap lets go");
+        assert!(l.step(true, true, true));
+        // the step ends (a drop swings, the tea leaves the milk): no hold carried over
+        assert!(!l.step(false, false, false));
+        assert!(!l.held);
+        assert!(l.step(false, false, true), "plain Space passes through");
+        assert!(
+            !l.step(true, false, false),
+            "a new holding step starts let go"
+        );
+    }
+
+    /// The setting reaches the game: one tap of Space steams the milk until the next tap.
+    #[test]
+    fn tap_to_hold_steams_between_two_taps() {
+        let mut mg = MiniGame::start(
+            MiniGameKind::MilkFroth,
+            MiniGameParams::new(1).tap_hold(true),
+        );
+        let tap = MgInput {
+            hold: true,
+            hold_pressed: true,
+            ..Default::default()
+        };
+        let dt = 1.0 / 60.0;
+        for _ in 0..20 {
+            mg.step(&MgInput::default(), dt);
+        }
+        mg.step(&tap, dt);
+        for _ in 0..90 {
+            mg.step(&MgInput::default(), dt);
+        }
+        let Game::Froth(g) = &mg.game else {
+            unreachable!()
+        };
+        assert!(g.is_holding(), "still steaming with the key up");
+        mg.step(&tap, dt);
+        mg.step(&MgInput::default(), dt);
+        let Game::Froth(g) = &mg.game else {
+            unreachable!()
+        };
+        assert!(!g.is_holding(), "the second tap let go");
+        // without the setting a tap is just a short press
+        let mut mg = MiniGame::start(MiniGameKind::MilkFroth, MiniGameParams::new(1));
+        for _ in 0..20 {
+            mg.step(&MgInput::default(), dt);
+        }
+        mg.step(&tap, dt);
+        for _ in 0..30 {
+            mg.step(&MgInput::default(), dt);
+        }
+        let Game::Froth(g) = &mg.game else {
+            unreachable!()
+        };
+        assert!(!g.is_holding());
     }
 
     /// Space pressed to close the guide and still held does not start the game's hold

@@ -161,7 +161,7 @@ impl MomentMarker {
 
     /// The orb's centre at `now` (for hit tests: radius `marker_radius`).
     pub fn orb(&self, now: f32) -> Vec2 {
-        let bob = ((now - self.born) * 1.6).sin() * 2.0;
+        let bob = crate::ui::motion::wave((now - self.born) * 1.6) * 2.0;
         self.anchor - vec2(0.0, self.lift + bob)
     }
 
@@ -183,7 +183,7 @@ pub fn marker_radius(m: &MomentMarker) -> f32 {
 
 /// A soft indigo pool under the marker for the light map.
 pub fn moment_marker_light(m: &MomentMarker, now: f32) -> Light {
-    let pulse = 0.5 + 0.5 * ((now - m.born) * TAU / MARKER_PULSE).sin();
+    let pulse = crate::ui::motion::pulse((now - m.born) * TAU / MARKER_PULSE);
     Light::new(
         m.anchor - vec2(0.0, 10.0),
         (1.0 + 0.2 * pulse) * TILE,
@@ -297,7 +297,7 @@ pub fn draw_moment_icon(c0: Vec2, size: f32, kind: MomentMarkerKind, t: f32) {
                 cream,
                 shade(cream, 0.8),
             );
-            let fl = 0.8 + 0.2 * (t * 9.0).sin();
+            let fl = 0.8 + 0.2 * crate::ui::motion::wave(t * 9.0);
             glow(c0.x, c0.y - 3.5 * u, 6.0 * u, alpha(amber, 0.7));
             ellipse(
                 c0.x,
@@ -390,7 +390,7 @@ pub fn draw_moment_icon(c0: Vec2, size: f32, kind: MomentMarkerKind, t: f32) {
                 0.9 * u,
                 Color::from_hex(0x6b4532),
             );
-            let note = c0 + vec2(-5.0, -5.0) * u + vec2(0.0, (t * 3.0).sin() * u);
+            let note = c0 + vec2(-5.0, -5.0) * u + vec2(0.0, crate::ui::motion::wave(t * 3.0) * u);
             ellipse(note.x, note.y, 1.4 * u, 1.0 * u, cream);
             draw_line(
                 note.x + 1.2 * u,
@@ -638,7 +638,11 @@ pub fn draw_moment_icon(c0: Vec2, size: f32, kind: MomentMarkerKind, t: f32) {
             );
         }
         MomentMarkerKind::Bulb => {
-            let fl = if (t * 7.0).sin() > 0.6 { 0.4 } else { 1.0 };
+            let fl = if crate::ui::motion::wave(t * 7.0) > 0.6 {
+                0.4
+            } else {
+                1.0
+            };
             glow(c0.x, c0.y - 1.0 * u, 7.0 * u, alpha(amber, 0.6 * fl));
             ellipse_v(
                 c0.x,

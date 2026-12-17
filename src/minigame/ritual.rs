@@ -170,6 +170,19 @@ fn line_rect(i: usize, width: f32) -> Rect {
 }
 
 impl Gesture {
+    /// Space is played by holding in this gesture (the cord, the needle, a slide, the stir):
+    /// "Tap instead of hold" latches it ([`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        self.finished.is_none()
+            && matches!(
+                self.st,
+                State::Cord { .. }
+                    | State::Needle { .. }
+                    | State::Slide { .. }
+                    | State::Stir { .. }
+            )
+    }
+
     pub fn new(kind: &RitualGesture, seed: u64, relaxed: bool, lines: usize) -> Gesture {
         let st = match kind {
             RitualGesture::Cord => State::Cord {

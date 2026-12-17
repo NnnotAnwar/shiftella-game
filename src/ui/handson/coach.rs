@@ -81,7 +81,7 @@ pub fn coach_mark(
     draw::push_alpha(k);
     if let Some((tr, tip)) = tip {
         if m.ring {
-            let pulse = 0.5 + 0.5 * ((ui.time() * 2.4).sin() as f32);
+            let pulse = crate::ui::motion::pulse((ui.time() * 2.4) as f32);
             let ring = tr.grow(4.0 + 3.0 * pulse);
             stroke_rrect(ring, 12.0, 2.0, with_a(t.indigo_300, 0.55 + 0.35 * pulse));
             stroke_rrect(

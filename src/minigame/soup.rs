@@ -80,6 +80,11 @@ pub(crate) fn add_key(id: &str) -> String {
 }
 
 impl Soup {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        true
+    }
+
     pub fn new(rng: &mut Rng, set: SoupSet, common: Common) -> Soup {
         let mut ids: Vec<&'static str> = set.adds().to_vec();
         if set.finish_tap() {

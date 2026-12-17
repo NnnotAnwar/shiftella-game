@@ -394,8 +394,9 @@ impl DialogueBox {
 
         // continue indicator
         if out.revealed && !line.awaiting_choice {
-            let blink = 0.55 + 0.45 * ((ui.time() * 3.2).sin() as f32);
-            let bob = ((ui.time() * 3.2).sin() as f32) * 1.5;
+            let wave = crate::ui::motion::wave((ui.time() * 3.2) as f32);
+            let blink = 0.55 + 0.45 * wave;
+            let bob = wave * 1.5;
             let c = vec2(r.right() - 24.0 + bob, by + 12.0);
             draw::push_alpha(blink);
             fill_convex(
@@ -553,8 +554,9 @@ impl DialogueBox {
             .draw_lines(&lines, r, &st, Align::Center, None, visible);
         let revealed = visible >= total;
         if revealed {
-            let blink = 0.55 + 0.45 * ((ui.time() * 3.2).sin() as f32);
-            let bob = ((ui.time() * 3.2).sin() as f32) * 1.2;
+            let wave = crate::ui::motion::wave((ui.time() * 3.2) as f32);
+            let blink = 0.55 + 0.45 * wave;
+            let bob = wave * 1.2;
             draw::push_alpha(blink);
             let c = vec2(screen.w / 2.0, r.bottom() + 30.0 + bob);
             fill_convex(

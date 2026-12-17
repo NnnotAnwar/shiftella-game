@@ -69,6 +69,13 @@ ui.served.plain
 ui.hands.tip_float
 * +{amount}
 
+# a made order (the station's "ready" sound, shown as well — playable muted)
+ui.hands.ready_float
+cs {item} · hotovo
+en {item} · ready
+uk {item} · готово
+ru {item} · готово
+
 ui.hands.brew_later
 cs Tohle teď udělat nejde — objednávka zůstává na liště.
 en That one can't be made just now — the order is still on the rail.

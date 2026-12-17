@@ -1,6 +1,7 @@
 //! The settings screen — a compact glass panel used by the main menu and in-game.
 //! Three tabs: General (language, sound, display, story), Accessibility (text size,
-//! colour-blind markers, relaxed mini-games) and Controls (key rebinding).
+//! colour-blind markers, calm motion, relaxed mini-games, tap instead of hold) and Controls
+//! (key rebinding). A tab taller than the panel scrolls.
 
 use std::cell::Cell;
 
@@ -46,6 +47,8 @@ thread_local! {
     static CAPTURE: Cell<Option<Action>> = const { Cell::new(None) };
     /// Controls: the last refused key (shown under the list), for which action, and when.
     static REFUSED: Cell<Option<(Action, KeyCode, f64)>> = const { Cell::new(None) };
+    /// Each tab's content height on the last frame (its scroll area).
+    static CONTENT_H: Cell<[f32; 3]> = const { Cell::new([0.0; 3]) };
 }
 
 /// Opens the panel on a tab (`SHIFTELLA_SETTINGS_TAB` in screenshot runs).
@@ -157,12 +160,30 @@ pub fn settings_panel(ui: &mut Ui, loc: &Locale, s: &mut Settings, r: Rect) -> S
         TAB.with(|c| c.set(tab));
         CAPTURE.with(|c| c.set(None));
     }
-    let mut y = body.y + 2.0 + tab_h + 6.0 * k;
+    // the tab's rows scroll when they don't fit above the footer (a large UI scale and text
+    // size on a 720p screen); its height is the one measured on the last frame
+    let top = body.y + 2.0 + tab_h + 4.0 * k;
+    let view = Rect::new(
+        r.x + 2.0,
+        top,
+        r.w - 4.0,
+        r.bottom() - 18.0 - 28.0 - 6.0 - top,
+    );
+    let content_h = CONTENT_H.with(|c| c.get()[tab.min(2)]);
+    let sc = ui.begin_scroll(("set_scroll", tab), view, content_h);
+    let mut y = sc.top() + 2.0 * k;
     match tab {
         1 => access_tab(ui, loc, s, &rows, &mut y, &mut out),
         2 => controls_tab(ui, loc, s, &rows, &mut y, &mut out),
         _ => general_tab(ui, loc, s, &rows, &mut y, &mut out),
     }
+    let used = y - sc.top();
+    CONTENT_H.with(|c| {
+        let mut v = c.get();
+        v[tab.min(2)] = used;
+        c.set(v);
+    });
+    ui.end_scroll(sc);
 
     // ── footer
     let back = Button::new(loc.tr("ui.common.back"))
@@ -374,6 +395,13 @@ fn access_tab(
     }
     rows.hint(ui, y, loc.tr("access.colorblind_hint"));
 
+    rows.section(ui, y, loc.tr("access.section.motion"));
+    let c = rows.row(ui, y, loc.tr("access.calm_motion"), Some(TOGGLE_W));
+    if ui.toggle("set_calm", c, &mut s.calm_motion).changed {
+        out.changed = true;
+    }
+    rows.hint(ui, y, loc.tr("access.calm_motion_hint"));
+
     rows.section(ui, y, loc.tr("access.section.pace"));
     let c = rows.row(
         ui,
@@ -387,6 +415,11 @@ fn access_tab(
     {
         out.changed = true;
     }
+    let c = rows.row(ui, y, loc.tr("access.tap_to_hold"), Some(TOGGLE_W));
+    if ui.toggle("set_tap_hold", c, &mut s.tap_to_hold).changed {
+        out.changed = true;
+    }
+    rows.hint(ui, y, loc.tr("access.tap_to_hold_hint"));
     // the money side lives in the difficulty: a pointer to it, wrapped
     let st = ui.theme.small();
     let used = ui.fonts.draw_wrapped(

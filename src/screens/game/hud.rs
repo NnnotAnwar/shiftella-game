@@ -99,7 +99,7 @@ impl Reveal {
 /// The "new" glow around an entry that has just arrived: a breathing amber edge and a dot.
 pub fn new_glow(ui: &Ui, r: Rect) {
     let t = &ui.theme;
-    let k = (ui.time() as f32 * 2.4).sin() * 0.5 + 0.5;
+    let k = crate::ui::motion::pulse(ui.time() as f32 * 2.4);
     fill_rrect(r.grow(2.0), 9.0, with_a(t.amber, 0.06 + 0.08 * k));
     draw::stroke_rrect(r.grow(1.0), 8.0, 1.5, with_a(t.amber, 0.35 + 0.4 * k));
     let dot = vec2(r.right() - 3.0, r.y + 3.0);
@@ -207,12 +207,23 @@ fn clock_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         2.5,
         Paint::horizontal(dawn, with_a(t.amber, 0.0), with_a(t.amber, 0.45)),
     );
+    let now = w.minutes_since_open();
     for tr in &cx.content.trains.trains {
         let m = tr.arrives.minutes_since_open();
         if !(-(sim::PREP_MINUTES as i32)..480).contains(&m) {
             continue;
         }
         let x = at(m);
+        // the station's chime, also seen (playable muted): from the chime a minute before
+        // until the train is in, its marker lifts a small train over a soft amber glow
+        if !day && (0..=1).contains(&(m - now)) && super::sound::train_due(g, cx.content, m) {
+            let c = vec2(x, bar.y - 11.0);
+            let k = crate::ui::motion::pulse(ui.time() as f32 * 4.0);
+            glow_circle(c, 9.0, with_a(t.amber, 0.25 + 0.25 * k));
+            draw::fill_circle(c, 6.0, with_a(t.ink, 0.9));
+            draw::stroke_circle(c, 6.0, 1.1, with_a(t.amber, 0.9));
+            draw_icon(Icon::Train, c, 8.0, t.amber);
+        }
         draw::fill_convex(
             &[
                 vec2(x - 3.0, bar.y - 6.0),
@@ -334,7 +345,11 @@ fn doors_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     ui.glass(r, &Glass::hud().radius(8.0));
     if waiting {
         // a soft breathing ring: this is the thing to press
-        let a = 0.25 + 0.2 * (ui.time() as f32 * 3.0).sin().abs();
+        let a = if crate::ui::motion::calm() {
+            0.35
+        } else {
+            0.25 + 0.2 * (ui.time() as f32 * 3.0).sin().abs()
+        };
         draw::stroke_rrect(r, 8.0, 1.5, with_a(t.amber, a));
     }
     ui.fonts
@@ -424,7 +439,7 @@ pub fn lamp_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // a tiny floor lamp: shade, pole, foot — glowing when lit
     let c = vec2(r.x + 16.0, r.center_y());
     if on {
-        let a = 0.22 + 0.06 * (ui.time() as f32 * 1.7).sin();
+        let a = 0.22 + 0.06 * crate::ui::motion::wave(ui.time() as f32 * 1.7);
         draw_circle(c.x, c.y - 3.0, 9.0, with_a(t.amber, a));
     }
     let shade = if on { t.amber } else { t.text_dim };
@@ -891,16 +906,36 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .map(|it| reveal(it.3).is_none_or(|r| r.shown(g)))
         .collect();
     let book_shown = Reveal::Book.shown(g);
+    // the room on the bottom row: the day's lone "Start the night" button takes its right end
+    // when a big panel replaces the day card (`day::start_button_width`)
+    let reserve = super::day::start_button_width(g, ui, cx).map_or(0.0, |w| w + 20.0);
+    let avail = ui.screen().w - 12.0 - 4.0 - reserve;
+    // a large UI scale / text size on a small screen: the keycaps go first, then the labels
+    // (icon buttons with the name in the tooltip) — never under the Start button
+    let fit = DockFit::pick(|fit| {
+        let w = |ic: Icon, l: &str, k: &str| fit.width(ui, &fit.button(loc.tr(l), ic, k));
+        let n = shown.iter().filter(|s| **s).count() + usize::from(book_shown);
+        items
+            .iter()
+            .zip(&shown)
+            .filter(|(_, s)| **s)
+            .map(|((ic, l, k, _), _)| w(*ic, l, k))
+            .sum::<f32>()
+            + if book_shown {
+                w(Icon::Book, "ui.toolbar.book", &kk)
+            } else {
+                0.0
+            }
+            + 4.0 * n as f32
+            + 36.0
+            + 32.0
+            <= avail
+    });
     let widths: Vec<f32> = items
         .iter()
-        .map(|(ic, l, k, _)| ui.button_width(&Button::new(loc.tr(l)).ghost().icon(*ic).shortcut(k)))
+        .map(|(ic, l, k, _)| fit.width(ui, &fit.button(loc.tr(l), *ic, k)))
         .collect();
-    let book_w = ui.button_width(
-        &Button::new(loc.tr("ui.toolbar.book"))
-            .ghost()
-            .icon(Icon::Book)
-            .shortcut(&kk),
-    );
+    let book_w = fit.width(ui, &fit.button(loc.tr("ui.toolbar.book"), Icon::Book, &kk));
     let n = shown.iter().filter(|s| **s).count() + usize::from(book_shown);
     let total: f32 = widths
         .iter()
@@ -934,11 +969,7 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .button(
                 ("dock", i),
                 r,
-                &Button::new(loc.tr(l))
-                    .ghost()
-                    .icon(*ic)
-                    .shortcut(k)
-                    .selected(g.panel == Some(*p)),
+                &fit.button(loc.tr(l), *ic, k).selected(g.panel == Some(*p)),
             )
             .clicked
         {
@@ -953,12 +984,10 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         if g.hands.book.is_some() {
             Reveal::Book.seen(g);
         }
-        let book = Button::new(loc.tr("ui.toolbar.book"))
-            .ghost()
-            .icon(Icon::Book)
-            .shortcut(&kk)
+        let book = fit
+            .button(loc.tr("ui.toolbar.book"), Icon::Book, &kk)
             .selected(g.hands.book.is_some());
-        let bw = ui.button_width(&book);
+        let bw = fit.width(ui, &book);
         let br = fr.next(bw);
         g.anchors.push(("dock.book", br));
         if Reveal::Book.is_new(g) {
@@ -997,6 +1026,40 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .clicked
     {
         g.pause = Some(super::pause::PauseMenu::default());
+    }
+}
+
+/// How much of a dock button shows: all of it, no keycap, or the icon alone (the name in
+/// the tooltip) — the widest that fits the bottom row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum DockFit {
+    Full,
+    NoKeys,
+    Icons,
+}
+
+impl DockFit {
+    /// The first of Full / NoKeys / Icons that `fits` (Icons when none does).
+    pub(super) fn pick(mut fits: impl FnMut(DockFit) -> bool) -> DockFit {
+        [DockFit::Full, DockFit::NoKeys]
+            .into_iter()
+            .find(|f| fits(*f))
+            .unwrap_or(DockFit::Icons)
+    }
+
+    fn button<'a>(self, label: &'a str, icon: Icon, key: &'a str) -> Button<'a> {
+        match self {
+            DockFit::Full => Button::new(label).ghost().icon(icon).shortcut(key),
+            DockFit::NoKeys => Button::new(label).ghost().icon(icon).tooltip(key),
+            DockFit::Icons => Button::new("").ghost().icon(icon).tooltip(label),
+        }
+    }
+
+    fn width(self, ui: &Ui, b: &Button) -> f32 {
+        match self {
+            DockFit::Icons => 32.0,
+            _ => ui.button_width(b),
+        }
     }
 }
 

@@ -558,7 +558,7 @@ pub(crate) fn pulse(p: Vec2, k: f32) {
 
 /// The stage's edge warms for a moment after a good moment (`k` 0..1).
 pub(crate) fn stage_flash(stage: Rect, k: f32) {
-    let a = (1.0 - k.clamp(0.0, 1.0)).powi(2);
+    let a = (1.0 - k.clamp(0.0, 1.0)).powi(2) * crate::ui::motion::amount();
     if a < 0.01 {
         return;
     }

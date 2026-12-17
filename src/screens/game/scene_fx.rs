@@ -445,7 +445,7 @@ pub fn draw_cozy_hints(world: &World, content: &Content, weakest: usize, t: f32)
     let comp = crate::content::handson::CozyComponent::ALL
         .get(weakest)
         .copied();
-    let pulse = 0.5 + 0.5 * (t * 3.2).sin();
+    let pulse = crate::ui::motion::pulse(t * 3.2);
     let glow = |c: Vec2, r: f32, col: Color, a: f32| {
         for i in 0..4 {
             let k = 1.0 - i as f32 / 4.0;

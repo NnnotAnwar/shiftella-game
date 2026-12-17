@@ -9,8 +9,10 @@ use crate::ui::draw::{fill_rrect, hline, with_a};
 use crate::ui::{Align, Button, Glass, Icon, RectExt, TextStyle, Ui, draw_icon};
 use sim::Mode;
 
-pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
-    if g.hands.book.is_some()
+/// The day's lone "Start the night" button shows on the bottom row (a big panel replaces
+/// the day card).
+fn start_only(g: &GameScreen) -> bool {
+    g.hands.book.is_some()
         || matches!(
             g.panel,
             Some(
@@ -23,7 +25,24 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                     | super::Panel::Restore
             )
         )
-    {
+}
+
+fn start_button<'a>(loc: &crate::settings::Locale<'a>) -> Button<'a> {
+    Button::new(loc.tr("ui.plan.start_night"))
+        .primary()
+        .icon(Icon::Moon)
+        .shortcut("Enter")
+}
+
+/// The width of that lone button (with its glass) while it shows, for the dock to leave
+/// room for it.
+pub(super) fn start_button_width(g: &GameScreen, ui: &Ui, cx: &Ctx) -> Option<f32> {
+    (g.world.phase() == sim::Phase::Day && g.summary.is_none() && start_only(g))
+        .then(|| ui.button_width(&start_button(&cx.loc)) + 12.0 + 4.0)
+}
+
+pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    if start_only(g) {
         // keep the screen clear for the big panels; the Start button lives in the dock row
         start_button_only(g, ui, cx);
         return;
@@ -32,7 +51,8 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let loc = cx.loc;
     let content = cx.content;
     let s = ui.screen();
-    let w = 320.0;
+    // a larger text size gets a little more width (the rows below grow in height with it)
+    let w = 320.0 + 40.0 * ((t.text_scale - 1.0) / 0.3).clamp(0.0, 1.0);
     let x = if g.panel == Some(super::Panel::Log) {
         s.w - 12.0 - 360.0 - 12.0 - w
     } else {
@@ -46,27 +66,36 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     ui.glass(pr, &Glass::panel());
     let c = pr.inset(16.0);
     let mut y = c.y;
+    // Row heights follow the text size (Settings → Accessibility): 20 pt at 100 %. The
+    // lines below the money are dropped from the bottom up when the card runs out of room
+    // (a large UI scale and text size on a 720p screen), never drawn over the buttons.
+    let step = t.strong().line_h().max(t.small().line_h()).max(18.0) + 2.0;
+    let small_h = t.small().line_h().max(16.0);
     // title
-    ui.fonts.draw(
+    let h1 = t.h1();
+    ui.fonts.draw_in(
         &loc.trf("ui.plan.title", &[("day", &night.to_string())]),
-        c.x,
-        y + 16.0,
-        &t.h1(),
+        Rect::new(c.x, y, c.w, h1.line_h().max(20.0)),
+        &h1,
+        Align::Left,
     );
-    y += 24.0;
+    y += h1.line_h().max(20.0) + 2.0;
     let wd = loc.tr_owned(&g.world.weekday().long_key());
     ui.fonts.draw_in(
         &loc.trf("ui.plan.next_night", &[("weekday", &wd)]),
-        Rect::new(c.x, y, c.w, 16.0),
+        Rect::new(c.x, y, c.w, small_h),
         &t.small(),
         Align::Left,
     );
-    y += 22.0;
+    y += small_h + 6.0;
     if story && let Some((title_key, hint_key)) = g.world.night_text_keys(content, night) {
         // (a fallback when the scene it announces isn't ready, `NightFallback`)
         let title = loc.tr_owned(&title_key);
         let hint = loc.tr_owned(&hint_key);
-        let card = Rect::new(c.x, y, c.w, 76.0);
+        let title_h = t.strong().line_h().max(20.0);
+        let hint_h = 2.0 * t.small().line_h().max(16.0);
+        let card_h = (title_h + hint_h + 18.0).max(76.0);
+        let card = Rect::new(c.x, y, c.w, card_h);
         fill_rrect(card, 10.0, with_a(t.violet, 0.14));
         draw_icon(
             Icon::Moon,
@@ -86,35 +115,53 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 ),
                 title
             ),
-            Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
+            Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, title_h),
             &t.strong(),
             Align::Left,
         );
         ui.fonts.draw_wrapped(
             &hint,
-            Rect::new(card.x + 12.0, card.y + 30.0, card.w - 24.0, 44.0),
+            Rect::new(
+                card.x + 12.0,
+                card.y + 10.0 + title_h,
+                card.w - 24.0,
+                hint_h,
+            ),
             &t.small().color(t.text),
             Align::Left,
             Some(2),
         );
-        y += 86.0;
+        y += card_h + 10.0;
     }
     // sandbox town life: tonight's happening / milestone, tomorrow on the town's calendar
     if !story {
         y = town_card(g, ui, cx, Rect::new(c.x, y, c.w, 0.0), night);
     }
+    // where the free-flowing lines must stop: above the attic / restore row and the buttons
+    let has_shop_row = g.world.attic(content).open
+        || g.world.back_room(content).available
+        || g.world
+            .restorations(content)
+            .cards
+            .iter()
+            .any(|c| !matches!(c.status, sim::RestoreStatus::Locked { .. }));
+    let limit = c.bottom() - 72.0 - 4.0 - if has_shop_row { 32.0 } else { 0.0 };
+    let fits = |y: f32, h: f32| y + h <= limit;
     // money
+    // label left, value right: the label takes what the value leaves (never under it)
     let row = |ui: &mut Ui, y: f32, label: &str, value: &str, color: Color| {
+        let vst = t.strong().color(color).tabular();
+        let vw = ui.fonts.measure(value, &vst).min(c.w * 0.6);
         ui.fonts.draw_in(
             label,
-            Rect::new(c.x, y, c.w * 0.6, 18.0),
+            Rect::new(c.x, y, c.w - vw - 8.0, step - 2.0),
             &t.small(),
             Align::Left,
         );
         ui.fonts.draw_in(
             value,
-            Rect::new(c.x + c.w * 0.4, y, c.w * 0.6, 18.0),
-            &t.strong().color(color).tabular(),
+            Rect::new(c.right() - vw, y, vw, step - 2.0),
+            &vst,
             Align::Right,
         );
     };
@@ -125,7 +172,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         &format_money(loc.lang, g.world.money()),
         t.amber,
     );
-    y += 20.0;
+    y += step;
     if g.world.debt() > 0 {
         row(
             ui,
@@ -134,7 +181,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             &format_money(loc.lang, g.world.debt()),
             t.text,
         );
-        y += 20.0;
+        y += step;
     }
     if story
         && let Some(p) = content
@@ -164,11 +211,11 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         };
         ui.fonts.draw_in(
             &txt,
-            Rect::new(c.x, y, c.w, 18.0),
+            Rect::new(c.x, y, c.w, step - 2.0),
             &t.small_medium().color(color),
             Align::Left,
         );
-        y += 20.0;
+        y += step;
     } else if !story {
         row(
             ui,
@@ -177,7 +224,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             &format_money(loc.lang, g.world.rent()),
             t.text,
         );
-        y += 20.0;
+        y += step;
     }
     // sandbox «Challenge»: the season goal, nights left and strikes, the rivals
     if let Some(ch) = g.world.challenge(content) {
@@ -193,7 +240,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             ),
             if on_track { t.emerald_400 } else { t.amber },
         );
-        y += 20.0;
+        y += step;
         let mut txt = loc.trf(
             "challenge.plan.left",
             &[
@@ -214,17 +261,17 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         }
         ui.fonts.draw_fit(
             &txt,
-            Rect::new(c.x, y, c.w, 16.0),
+            Rect::new(c.x, y, c.w, step - 2.0),
             &t.small()
                 .color(if ch.strikes > 0 { t.amber } else { t.text_dim }),
             Align::Left,
             0.75,
         );
-        y += 20.0;
+        y += step;
     }
     // the fridge: fresh stock / the room for it (sim::fridge)
     let fr = g.world.fridge(content);
-    if fr.pieces > 0 {
+    if fr.pieces > 0 && fits(y, step) {
         let label = if fr.worn() {
             "fridge.plan.worn"
         } else {
@@ -245,15 +292,22 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 t.text
             },
         );
-        y += 20.0;
+        y += step;
     }
     hline(c.x, c.right(), y + 4.0, t.divider);
     y += 12.0;
     // yesterday
-    if let Some(sm) = g.world.last_summary().cloned() {
-        ui.fonts
-            .draw(loc.tr("ui.plan.yesterday"), c.x, y + 12.0, &t.micro());
-        y += 18.0;
+    let micro_h = t.micro().line_h().max(14.0) + 4.0;
+    if let Some(sm) = g.world.last_summary().cloned()
+        && fits(y, micro_h + step + 4.0)
+    {
+        ui.fonts.draw_in(
+            loc.tr("ui.plan.yesterday"),
+            Rect::new(c.x, y, c.w, micro_h),
+            &t.micro(),
+            Align::Left,
+        );
+        y += micro_h;
         let txt = loc.trf(
             "ui.plan.yesterday_line",
             &[
@@ -263,11 +317,11 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         ui.fonts.draw_in(
             &txt,
-            Rect::new(c.x, y, c.w, 18.0),
+            Rect::new(c.x, y, c.w, step - 2.0),
             &t.small().color(t.text),
             Align::Left,
         );
-        y += 24.0;
+        y += step + 4.0;
     }
     // grandma's attic (and the back room) and «Lida's café, restored»: one row of two compact
     // buttons above the shortcuts, once either is there
@@ -308,18 +362,22 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .map(|r| loc.tr_owned(&r.name_key()))
             .collect();
         // what still has to fit below: the header, the trains and crew lines, the buttons
-        let room = c.bottom() - 72.0 - 4.0 - y - 18.0 - 44.0 - shop_h;
-        let rows_max = if room >= 26.0 + 30.0 {
+        let room = limit - y - 2.0 * step;
+        let rows_max = if room >= micro_h + 26.0 + 30.0 {
             2
-        } else if room >= 30.0 {
+        } else if room >= micro_h + 30.0 {
             1
         } else {
             0
         };
         if !regs.is_empty() && rows_max > 0 {
-            ui.fonts
-                .draw(loc.tr("ui.plan.regulars"), c.x, y + 12.0, &t.micro());
-            y += 18.0;
+            ui.fonts.draw_in(
+                loc.tr("ui.plan.regulars"),
+                Rect::new(c.x, y, c.w, micro_h),
+                &t.micro(),
+                Align::Left,
+            );
+            y += micro_h;
             // at most two rows of chips (one on a short card); the rest fold into "+n" (the
             // card has a fixed height)
             let mut x = c.x;
@@ -345,17 +403,22 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 x = r.right() + 6.0;
             }
             y += 30.0;
-        } else if !regs.is_empty() {
+        } else if !regs.is_empty() && room >= 0.0 && fits(y, step) {
             // a short card: one line of names
-            draw_icon(Icon::Heart, vec2(c.x + 6.0, y + 9.0), 12.0, t.violet_400);
+            draw_icon(
+                Icon::Heart,
+                vec2(c.x + 6.0, y + (step - 2.0) / 2.0),
+                12.0,
+                t.violet_400,
+            );
             ui.fonts.draw_fit(
                 &regs.join(", "),
-                Rect::new(c.x + 18.0, y, c.w - 18.0, 18.0),
+                Rect::new(c.x + 18.0, y, c.w - 18.0, step - 2.0),
                 &t.small().color(t.text),
                 Align::Left,
                 0.8,
             );
-            y += 22.0;
+            y += step + 2.0;
         }
     }
     // trains
@@ -366,13 +429,15 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .filter(|tr| tr.announce_if.is_empty())
         .map(|tr| tr.arrives.to_string())
         .collect();
-    ui.fonts.draw_in(
-        &loc.trf("ui.plan.forecast_trains", &[("times", &times.join(", "))]),
-        Rect::new(c.x, y, c.w, 18.0),
-        &t.small(),
-        Align::Left,
-    );
-    y += 22.0;
+    if fits(y, step) {
+        ui.fonts.draw_in(
+            &loc.trf("ui.plan.forecast_trains", &[("times", &times.join(", "))]),
+            Rect::new(c.x, y, c.w, step - 2.0),
+            &t.small(),
+            Align::Left,
+        );
+        y += step + 2.0;
+    }
     // staff on tonight
     let on = g
         .world
@@ -387,13 +452,15 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 || s.owner
         })
         .count();
-    ui.fonts.draw_in(
-        &loc.trf("ui.plan.crew_tonight", &[("n", &on.to_string())]),
-        Rect::new(c.x, y, c.w, 18.0),
-        &t.small(),
-        Align::Left,
-    );
-    y += 24.0;
+    if fits(y, step) {
+        ui.fonts.draw_in(
+            &loc.trf("ui.plan.crew_tonight", &[("n", &on.to_string())]),
+            Rect::new(c.x, y, c.w, step - 2.0),
+            &t.small(),
+            Align::Left,
+        );
+        y += step + 4.0;
+    }
     if shop_h > 0.0 {
         // the attic on the left, the restorations on the right (a lone one keeps its half),
         // right above the shortcuts
@@ -411,7 +478,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         if let Some(l) = restore_label.as_deref() {
             // the first day a project can start: a soft breathing glow until it's opened
             if super::restore_ui::row_glows(g) {
-                let k = (g.time * 2.2).sin() * 0.5 + 0.5;
+                let k = crate::ui::motion::pulse(g.time * 2.2);
                 fill_rrect(right.grow(3.0), 10.0, with_a(t.amber, 0.10 + 0.12 * k));
                 crate::ui::draw::stroke_rrect(
                     right.grow(1.0),
@@ -592,10 +659,7 @@ fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32)
 fn start_button_only(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let loc = cx.loc;
     let s = ui.screen();
-    let b = Button::new(loc.tr("ui.plan.start_night"))
-        .primary()
-        .icon(Icon::Moon)
-        .shortcut("Enter");
+    let b = start_button(&loc);
     let w = ui.button_width(&b) + 12.0;
     let r = Rect::new(s.w - 12.0 - w, s.h - 12.0 - 36.0, w, 36.0);
     g.anchors.push(("day.start", r));

@@ -1279,6 +1279,7 @@ impl GameScreen {
         let params = MiniGameParams::new(seed)
             .variant(variation)
             .relaxed(self.relaxed)
+            .tap_hold(self.tap_hold)
             // Carefree: the windows are as wide as Relaxed's, the games still end by themselves
             .forgiving(self.world.difficulty() == sim::Difficulty::Relaxed)
             .regular(regular.as_deref())
@@ -1467,6 +1468,17 @@ impl GameScreen {
             }
             SimEvent::GuestPatienceRefilled { party } => {
                 self.hands.water.insert(*party, self.time + 8.0);
+            }
+            // the station's "ready" cue, also seen: a small float over whoever made it
+            SimEvent::OrderReady { item, staff } => {
+                if let Some(head) = self.scene.head_of(sim::AgentRef::Staff(*staff), self.time) {
+                    self.hands.floats.push(Float {
+                        at: head - vec2(0.0, 18.0),
+                        text: "ui.hands.ready_float".into(),
+                        born: self.time,
+                        args: vec![("item".into(), format!("@menu.{item}.name"))],
+                    });
+                }
             }
             SimEvent::TipLeft { .. } => self.hands.tut.bump("tip_left"),
             SimEvent::TipCollected { amount, .. } => {

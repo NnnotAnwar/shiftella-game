@@ -225,6 +225,11 @@ fn splash(p: Vec2, age: f32, seed: f32) {
 const MILK_C: Color = Color::new(0.96, 0.93, 0.87, 1.0);
 
 impl Tea {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        self.phase == Phase::Milk
+    }
+
     pub fn new(rng: &mut Rng, kind: TeaKind, mut tu: TeaTuning, common: Common) -> Tea {
         // a little drift every play
         tu.target = (tu.target + rng.range(-0.25, 0.25)).clamp(1.4, 4.6);

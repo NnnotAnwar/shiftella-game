@@ -69,6 +69,38 @@ en No money pressure? Pick «Carefree» when you start a new story: the debt's i
 uk Без тиску грошей? У новій грі вибери «Безтурботно»: внески за борг покриваються самі, історія йде як на «Затишно».
 ru Без давления денег? В новой игре выбери «Беззаботно»: взносы по долгу покрываются сами, история идёт как на «Уютно».
 
+# --- calm motion, tap to hold (a11y pass) ------------------------------------------------------
+
+access.section.motion
+cs Pohyb
+en Motion
+uk Рух
+ru Движение
+
+access.calm_motion
+cs Klidný pohyb
+en Calm motion
+uk Спокійний рух
+ru Спокойное движение
+
+access.calm_motion_hint
+cs Kamera střihne místo plynutí, značky se nehoupou a nepulzují, světla neblikají, bez jiskřiček.
+en The camera cuts instead of gliding; markers stop bobbing and pulsing, lights stop flickering, no sparkles.
+uk Камера перемикається без плавних прольотів; позначки не гойдаються й не пульсують, світло не мерехтить, без іскор.
+ru Камера переключается без плавных пролётов; метки не качаются и не пульсируют, свет не мерцает, без искр.
+
+access.tap_to_hold
+cs Klepnout místo držení
+en Tap instead of hold
+uk Натиснути замість утримувати
+ru Нажать вместо удержания
+
+access.tap_to_hold_hint
+cs V minihrách a rituálech mezerník jednou klepnutím začne držet a dalším pustí. Mléko napění jedním dlouhým držením.
+en In mini-games and rituals one tap of Space starts a hold and the next tap lets go. The milk froths on one steady hold.
+uk У мініграх і ритуалах один натиск пробілу починає утримання, наступний — відпускає. Молоко спіниться одним рівним утриманням.
+ru В мини-играх и ритуалах одно нажатие пробела начинает удержание, следующее — отпускает. Молоко взбивается одним ровным удержанием.
+
 # --- controls ---------------------------------------------------------------------------------
 
 access.controls.hint

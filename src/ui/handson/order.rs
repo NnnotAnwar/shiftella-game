@@ -379,7 +379,7 @@ pub fn order_card(
             ),
         );
         if rc.highlight {
-            let pulse = 0.5 + 0.5 * ((ui.time() * 2.6).sin() as f32);
+            let pulse = crate::ui::motion::pulse((ui.time() * 2.6) as f32);
             stroke_rrect(
                 cr.grow(3.0),
                 11.0,

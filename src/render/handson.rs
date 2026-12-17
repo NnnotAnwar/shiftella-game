@@ -935,7 +935,7 @@ pub fn draw_wish_bubble(anchor: Vec2, tastes: &[TasteIcon], age: f32, t: f32) {
         return;
     }
     let n = tastes.len().clamp(1, 4) as f32;
-    let bob = (t * 2.0).sin() * 1.2;
+    let bob = crate::ui::motion::wave(t * 2.0) * 1.2;
     let (w, h) = ((n * 14.0 + 8.0) * k, 20.0 * k);
     let c0 = anchor + vec2(0.0, -16.0 * k + bob);
     // the thought "tail": two small dots down to the head
@@ -975,12 +975,12 @@ pub fn draw_order_mark(anchor: Vec2, mark: OrderMark, age: f32, t: f32) {
     if k <= 0.01 {
         return;
     }
-    let bob = (t * 2.4).sin() * 1.2;
+    let bob = crate::ui::motion::wave(t * 2.4) * 1.2;
     let c0 = anchor + vec2(0.0, -12.0 * k + bob);
     let (w, h) = (20.0 * k, 19.0 * k);
     match mark {
         OrderMark::Waiting => {
-            let pulse = 0.5 + 0.5 * (t * TAU / 1.2).sin();
+            let pulse = crate::ui::motion::pulse(t * TAU / 1.2);
             glow(c0.x, c0.y, 18.0 * k, alpha(c::AMBER, 0.25 + 0.2 * pulse));
         }
         OrderMark::Claimed => {
@@ -1029,7 +1029,7 @@ pub fn draw_order_mark(anchor: Vec2, mark: OrderMark, age: f32, t: f32) {
         }
         OrderMark::Usual => {
             draw_cup_glyph(c0 + vec2(-1.0, 2.5) * k, 11.0 * k, CupGlyph::Espresso, None);
-            let beat = 1.0 + ((t * 4.0).sin().max(0.0)).powi(4) * 0.15;
+            let beat = 1.0 + (crate::ui::motion::wave(t * 4.0).max(0.0)).powi(4) * 0.15;
             heart(c0 + vec2(4.5, -4.5) * k, 3.2 * k * beat, c::ROSE);
         }
         OrderMark::Water => {
@@ -1482,7 +1482,7 @@ pub fn draw_tip_coin(coin: &TipCoin, now: f32) {
             };
             soft_shadow(coin.pos.x, coin.pos.y, 6.0 * (0.6 + 0.4 * a), 2.2, 0.35);
             // a soft "come and get me" halo
-            let breathe = 0.5 + 0.5 * (now * 2.2 + coin.seed as f32).sin();
+            let breathe = crate::ui::motion::pulse(now * 2.2 + coin.seed as f32);
             glow(p.x, p.y, 11.0, alpha(c::AMBER, 0.18 + 0.12 * breathe));
             draw_coin(p, 4.6, spin, now);
             // colour-blind friendly: a light rim so a coin never melts into the warm floor
@@ -1493,7 +1493,7 @@ pub fn draw_tip_coin(coin: &TipCoin, now: f32) {
             // a glint every ~2.4 s
             let period = 2.4;
             let g = ((now + hash01(coin.seed) * period) % period) / period;
-            if a >= 1.0 && g < 0.18 {
+            if a >= 1.0 && g < 0.18 && !crate::ui::motion::calm() {
                 let k = (g / 0.18 * PI).sin();
                 sparkle(p + vec2(2.2, -2.5), 4.5 * k, alpha(WHITE, 0.95));
             }

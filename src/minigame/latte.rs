@@ -121,6 +121,11 @@ fn build_legs(strokes: &[Vec<Vec2>]) -> Vec<Leg> {
 }
 
 impl Latte {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        true
+    }
+
     pub fn new(
         shape: LatteShape,
         milk: LatteMilk,

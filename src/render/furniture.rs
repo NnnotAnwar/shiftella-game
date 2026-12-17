@@ -2721,6 +2721,10 @@ fn draw_holo_board(o: Vec2, w: f32, d: f32, st: &FurnitureState) {
 
 /// Hologram flicker 0.55..1: mostly steady, now and then a short "dip".
 pub fn holo_flicker(t: f32, seed: u32) -> f32 {
+    // calm motion (Settings → Accessibility): a steady sign
+    if crate::ui::motion::calm() {
+        return 0.92;
+    }
     let base = 0.92 + noise1(t * 3.0, seed) * 0.08;
     let glitch = noise1(t * 13.0, seed + 99);
     if glitch > 0.86 { base * 0.6 } else { base }

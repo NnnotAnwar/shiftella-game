@@ -320,6 +320,8 @@ pub struct GameScreen {
     pub hands: hands::Hands,
     /// Settings: relaxed mini-games (copied from the settings each frame).
     pub relaxed: bool,
+    /// Settings: tap instead of hold (copied from the settings each frame).
+    pub tap_hold: bool,
     /// Latte art drawn in the last mini-game per guest (served cups show it).
     pub latte_for: HashMap<u32, String>,
     /// Karolina's first-night coach marks.
@@ -425,6 +427,7 @@ impl GameScreen {
             reading: Default::default(),
             hands: hands::Hands::default(),
             relaxed: false,
+            tap_hold: false,
             latte_for: HashMap::new(),
             coach: coach::CoachState::default(),
             cam_target: None,
@@ -551,7 +554,8 @@ impl GameScreen {
         let bw = ui.button_width(&b);
         let br = Rect::new(r.right() - bw - 14.0, r.bottom() - 38.0, bw, 28.0);
         let clicked = ui.button("read_continue", br, &b).clicked;
-        if clicked || ui.enter() || ui.key(KeyCode::Space) {
+        // Esc closes it too (it's the top layer; the pause menu waits for the next press)
+        if clicked || ui.enter() || ui.key(KeyCode::Space) || ui.esc() {
             self.reading.pop_front();
         }
     }
@@ -1605,6 +1609,7 @@ impl GameScreen {
         // 1. cutscene or sim
         let p_sim = profile::span(profile::Sec::Sim);
         self.relaxed = cx.settings.relaxed_minigames;
+        self.tap_hold = cx.settings.tap_to_hold;
         self.auto.setting = cx.settings.pause_on_events;
         let mut finished = None;
         if self.player.is_playing() {
@@ -1750,7 +1755,13 @@ impl GameScreen {
                 steer_ui::camera(self, false, dt);
             }
             if let Some(tgt) = self.cam_target {
-                self.cam.center = self.cam.center.lerp(tgt, (dt * 2.5).min(1.0));
+                // calm motion: the camera cuts to the hint instead of gliding there
+                let k = if crate::ui::motion::calm() {
+                    1.0
+                } else {
+                    (dt * 2.5).min(1.0)
+                };
+                self.cam.center = self.cam.center.lerp(tgt, k);
                 if self.cam.center.distance(tgt) < 6.0 || self.automation {
                     self.cam_target = None;
                 }

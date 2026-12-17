@@ -264,10 +264,16 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let lines = ui.fonts.wrap(&text, w - 28.0, &st);
     let h = 34.0 + lines.len().min(4) as f32 * st.line_h() + 12.0;
     let appear = (age / 0.35).clamp(0.0, 1.0) * (1.0 - ((age - 6.4) / 0.6).clamp(0.0, 1.0));
+    // under the tip jar's chips, and under the rail of tickets when it reaches this far
+    // right (a large UI scale and text size: the card would cover the last guests)
+    let x0 = s.w - 12.0 - w;
     let top = g
         .anchors
         .iter()
-        .filter(|a| matches!(a.0, "hud.tipjar" | "hud.lull" | "hud.jar_goal"))
+        .filter(|a| {
+            matches!(a.0, "hud.tipjar" | "hud.lull" | "hud.jar_goal")
+                || (a.0 == "rail" && a.1.right() > x0)
+        })
         .map(|a| a.1.bottom())
         .fold(90.0, f32::max);
     let r = Rect::new(s.w - 12.0 - w, top + 8.0 - (1.0 - appear) * 8.0, w, h);

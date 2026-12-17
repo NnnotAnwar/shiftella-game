@@ -366,3 +366,10 @@ cs Boršč
 en Borscht
 uk Борщ
 ru Борщ
+
+# "Tap instead of hold" (Settings → Accessibility): the footer while Space is latched
+minigame.tap_hold.on
+cs Pustíš dalším klepnutím na mezerník
+en Tap Space again to let go
+uk Натисни пробіл ще раз, щоб відпустити
+ru Нажми пробел ещё раз, чтобы отпустить

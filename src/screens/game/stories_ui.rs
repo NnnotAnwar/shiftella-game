@@ -118,10 +118,10 @@ fn draw_marker(c: Vec2, t: f32, born: f32, hover: bool) {
         return;
     }
     let k = s * pop * if hover { 1.12 } else { 1.0 };
-    let bob = (age * 1.4).sin() * 1.5 * s;
+    let bob = crate::ui::motion::wave(age * 1.4) * 1.5 * s;
     let c = c + vec2(0.0, bob);
     let (w, h) = (20.0 * k, 14.0 * k);
-    let pulse = 0.5 + 0.5 * (age * 2.2).sin();
+    let pulse = crate::ui::motion::pulse(age * 2.2);
     glow(
         c.x,
         c.y,
@@ -163,7 +163,7 @@ fn draw_marker(c: Vec2, t: f32, born: f32, hover: bool) {
     let ink = Color::from_hex(0x4A2A16);
     for i in 0..3 {
         let x = c.x + (i as f32 - 1.0) * 4.6 * k;
-        let lift = ((age * 3.0 - i as f32 * 0.6).sin().max(0.0)) * 1.3 * k;
+        let lift = (crate::ui::motion::wave(age * 3.0 - i as f32 * 0.6).max(0.0)) * 1.3 * k;
         ellipse(x, c.y - lift, 1.5 * k, 1.5 * k, ink);
     }
 }
@@ -250,7 +250,7 @@ pub fn draw_world(g: &mut GameScreen) {
         if let Some(agent) = who
             && let Some((_, pose)) = head(g, agent)
         {
-            let p = 0.5 + 0.5 * (t * 2.0).sin();
+            let p = crate::ui::motion::pulse(t * 2.0);
             draw_ellipse_lines(
                 pose.feet.x,
                 pose.feet.y,

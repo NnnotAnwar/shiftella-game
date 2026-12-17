@@ -106,6 +106,22 @@ const DROP_SWING: f32 = 50.0;
 const DROP_Y: f32 = 34.0;
 
 impl Froth {
+    /// Foam per second of steaming. Steady (Relaxed, Carefree, "Tap instead of hold"): one
+    /// unbroken hold from cold to the target temperature lands on the foam line (its first
+    /// press's puff included), so no re-pressing is ever needed; re-presses still add air.
+    fn foam_rate(&self) -> f32 {
+        if !self.common.steady {
+            return FOAM_RATE;
+        }
+        let secs = ((self.tu.t_target - T_START) / T_RATE).max(1.0);
+        ((self.tu.foam - FOAM_PULSE) / secs).max(FOAM_RATE)
+    }
+
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        !matches!(self.drop_state, DropState::Swinging { .. })
+    }
+
     pub fn new(rng: &mut Rng, mut tu: FrothTuning, common: Common) -> Froth {
         // a little drift every play: the band and the foam line are never in the same place
         tu.t_target = (tu.t_target + rng.range(-1.5, 1.5)).round();
@@ -315,7 +331,7 @@ impl Froth {
             self.started = true;
             self.released_for = 0.0;
             self.temp += T_RATE * dt;
-            self.foam += FOAM_RATE * dt;
+            self.foam += self.foam_rate() * dt;
         } else {
             self.holding = false;
             self.released_for += dt;
@@ -430,7 +446,7 @@ impl Froth {
         let stop = self.tu.t_target - 0.4;
         let mut hold = t > 0.7 && self.peak < stop && (!self.started || self.released_for < 0.3);
         // pulse when the foam would fall short of the target
-        let projected = self.foam + FOAM_RATE * (stop - self.temp).max(0.0) / T_RATE;
+        let projected = self.foam + self.foam_rate() * (stop - self.temp).max(0.0) / T_RATE;
         if hold && self.holding && projected < self.tu.foam - 0.03 && t - self.last_press > 0.8 {
             hold = false;
         }
@@ -1001,5 +1017,60 @@ fn draw_cup(base: Vec2, t: f32, drink: FrothDrink, chili: bool) {
             8.0 + a * 10.0,
             Color::new(0.95, 0.94, 1.0, 0.14 * fade),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::minigame::Rng;
+
+    /// One press held from cold to the target temperature, then let go (no re-pressing).
+    fn one_steady_hold(tu: FrothTuning, steady: bool) -> f32 {
+        let common = Common {
+            relaxed: false,
+            practised: false,
+            wide: false,
+            steady,
+        };
+        let mut f = Froth::new(&mut Rng::new(3), tu, common);
+        let mut sounds = Vec::new();
+        let dt = 1.0 / 60.0;
+        let mut t = 0.0;
+        let mut let_go = false;
+        while t < 60.0 {
+            t += dt;
+            // one press: held until the target, then never again
+            let_go |= f.temp >= f.tu.t_target;
+            let input = MgInput {
+                hold: !let_go,
+                ..Default::default()
+            };
+            let mut ctx = Ctx {
+                t,
+                relaxed: false,
+                sounds: &mut sounds,
+            };
+            if let Some(q) = f.step(&mut ctx, &input, dt) {
+                return q;
+            }
+        }
+        panic!("the froth never finished");
+    }
+
+    /// "Tap instead of hold" (and Relaxed / Carefree): one steady hold reaches the foam
+    /// line, so the cup is good without re-pressing; the plain game still asks for the
+    /// little re-presses to pull in air (it is unchanged).
+    #[test]
+    fn a_steady_hold_froths_enough_when_steady() {
+        for tu in [FrothTuning::CAPPUCCINO, FrothTuning::CHOCOLATE] {
+            let plain = one_steady_hold(tu, false);
+            let steady = one_steady_hold(tu, true);
+            assert!(steady >= 0.9, "{:?} steady hold: {steady}", tu.drink);
+            assert!(steady >= plain - 1e-4, "{:?}: {steady} vs {plain}", tu.drink);
+        }
+        // a foamy cup is where the re-presses mattered
+        let tu = FrothTuning::CAPPUCCINO;
+        assert!(one_steady_hold(tu, true) > one_steady_hold(tu, false) + 0.05);
     }
 }

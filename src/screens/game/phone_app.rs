@@ -1087,41 +1087,62 @@ fn digest(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
     let cr = Rect::new(r.x + r.w * 0.15, r.y + 8.0, r.w * 0.7, r.h - 16.0);
     ui.glass(cr, &Glass::card().tint(t.indigo));
     let c = cr.inset(18.0);
-    let mut y = c.y + 6.0;
+    // the lines first (wrapped at the text size): when they're taller than the card (a large
+    // UI scale and text size) they scroll, and the insights wait for a roomier screen
+    let lines: Vec<(String, TextStyle, f32)> = sim::digest_lines(&s)
+        .iter()
+        .enumerate()
+        .map(|(i, (k, args))| {
+            let args: Vec<(String, String)> = args
+                .iter()
+                .map(|(k, v)| {
+                    let v = match k.as_str() {
+                        "revenue" | "tips" => v
+                            .parse::<i64>()
+                            .map(|n| format_money(loc.lang, n))
+                            .unwrap_or(v.clone()),
+                        "item" => loc.tr_owned(&format!("menu.{v}.name")),
+                        _ => v.clone(),
+                    };
+                    (k.clone(), v)
+                })
+                .collect();
+            let txt = wv::tr_args(&loc, k, &args);
+            let style = if i == 0 {
+                t.h1()
+            } else {
+                t.body().color(t.text)
+            };
+            (txt, style, if i == 0 { 36.0 } else { 0.0 })
+        })
+        .collect();
+    let heights: Vec<f32> = lines
+        .iter()
+        .enumerate()
+        .map(|(i, (txt, st, indent))| {
+            ui.fonts.wrap(txt, c.w - indent, st).len().max(1) as f32 * st.line_h()
+                + if i == 0 { 16.0 } else { 8.0 }
+        })
+        .collect();
+    let total = 6.0 + heights.iter().sum::<f32>();
+    let sa = ui.begin_scroll("digest", c, total);
+    let mut y = sa.top() + 6.0;
     crate::render::draw_shiftella_logo(vec2(c.x + 14.0, y + 10.0), 26.0);
-    for (i, (k, args)) in sim::digest_lines(&s).iter().enumerate() {
-        let args: Vec<(String, String)> = args
-            .iter()
-            .map(|(k, v)| {
-                let v = match k.as_str() {
-                    "revenue" | "tips" => v
-                        .parse::<i64>()
-                        .map(|n| format_money(loc.lang, n))
-                        .unwrap_or(v.clone()),
-                    "item" => loc.tr_owned(&format!("menu.{v}.name")),
-                    _ => v.clone(),
-                };
-                (k.clone(), v)
-            })
-            .collect();
-        let txt = wv::tr_args(&loc, k, &args);
-        let style = if i == 0 {
-            t.h1()
-        } else {
-            t.body().color(t.text)
-        };
-        let x = if i == 0 { c.x + 36.0 } else { c.x };
-        y += ui.fonts.draw_wrapped(
-            &txt,
-            Rect::new(x, y, c.w - (x - c.x), 60.0),
-            &style,
+    for ((txt, style, indent), h) in lines.iter().zip(&heights) {
+        let x = c.x + indent;
+        ui.fonts.draw_wrapped(
+            txt,
+            Rect::new(x, y, c.w - indent, *h),
+            style,
             Align::Left,
             None,
-        ) + if i == 0 { 16.0 } else { 8.0 };
+        );
+        y += h;
     }
+    ui.end_scroll(sa);
     // the insights: what last night says about the next one, each with a link
     let room = c.bottom() - y - 4.0;
-    if room > 40.0 {
+    if total <= c.h && room > 40.0 {
         super::app_tool::insights(g, ui, cx, Rect::new(c.x, y + 4.0, c.w, room));
     }
 }
@@ -1178,14 +1199,18 @@ fn payroll(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
     } else {
         "app.payroll.title"
     };
-    ui.fonts.draw(
+    let h1 = t.h1();
+    ui.fonts.draw_in(
         &loc.trf(title_key, &[("week", &week.week.to_string())]),
-        c.x,
-        c.y + 16.0,
-        &t.h1(),
+        Rect::new(c.x, c.y, c.w, h1.line_h()),
+        &h1,
+        Align::Left,
     );
-    let mut y = c.y + 34.0;
+    let mut y = c.y + h1.line_h() + 4.0;
     let cols = [0.0, 0.12, 0.5, 0.64, 0.8];
+    // each column gets the room up to the next one (the last: the rest of the row)
+    let col_w = |i: usize| (cols.get(i + 1).copied().unwrap_or(1.0) - cols[i]) * c.w - 4.0;
+    let lh = t.small().line_h().max(18.0);
     let heads = [
         loc.tr("ui.app.payroll_number"),
         loc.tr("ui.app.staff"),
@@ -1193,19 +1218,42 @@ fn payroll(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
         loc.tr("ui.app.night_hours"),
         loc.tr("ui.app.wage"),
     ];
-    for (h, x) in heads.iter().zip(cols) {
-        ui.fonts.draw(h, c.x + c.w * x, y + 10.0, &t.micro());
+    let micro_h = t.micro().line_h().max(14.0);
+    for (i, (h, x)) in heads.iter().zip(cols).enumerate() {
+        ui.fonts.draw_in(
+            h,
+            Rect::new(c.x + c.w * x, y, col_w(i), micro_h),
+            &t.micro(),
+            Align::Left,
+        );
     }
-    y += 18.0;
+    y += micro_h + 4.0;
     draw::hline(c.x, c.right(), y, t.divider);
     y += 6.0;
+    // the bottom block: the tips, the total and the footer (each a line of small text); the
+    // footer goes beside the total when both fit, else on a line of its own — or, when the
+    // card is short (a large UI scale and text size), it gives its line to the rows
+    let total_st = t.strong().color(t.amber);
+    let total = loc.trf(
+        "app.payroll.total",
+        &[
+            ("hours", &format_decimal(loc.lang, week.total_hours, 1)),
+            ("total", &format_money(loc.lang, week.total)),
+        ],
+    );
+    let footer = loc.tr("app.payroll.footer");
+    let beside =
+        ui.fonts.measure(&total, &total_st) + 16.0 + ui.fonts.measure(footer, &t.small()) <= c.w;
+    let rows_h = week.rows.len() as f32 * (lh + 4.0);
+    let own_line = !beside && c.bottom() - 3.0 * lh - 6.0 - y >= rows_h;
+    let by = c.bottom() - if own_line { 3.0 } else { 2.0 } * lh - 6.0;
     for (i, row) in week.rows.iter().enumerate() {
-        if y > c.bottom() - 70.0 {
+        if y + lh > by - 2.0 {
             break;
         }
         if i % 2 == 0 {
             fill_rrect(
-                Rect::new(c.x - 4.0, y - 2.0, c.w + 8.0, 22.0),
+                Rect::new(c.x - 4.0, y - 2.0, c.w + 8.0, lh + 4.0),
                 4.0,
                 Color::new(1.0, 1.0, 1.0, 0.025),
             );
@@ -1217,43 +1265,36 @@ fn payroll(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
             format_decimal(loc.lang, row.night_hours, 1),
             format_money(loc.lang, row.wage),
         ];
-        for (v, x) in vals.iter().zip(cols) {
+        for (i, (v, x)) in vals.iter().zip(cols).enumerate() {
             ui.fonts.draw_in(
                 v,
-                Rect::new(c.x + c.w * x, y, c.w * 0.36, 18.0),
+                Rect::new(c.x + c.w * x, y, col_w(i), lh),
                 &t.small().color(t.text).tabular(),
                 Align::Left,
             );
         }
-        y += 22.0;
+        y += lh + 4.0;
     }
-    let by = c.bottom() - 56.0;
     draw::hline(c.x, c.right(), by, t.divider);
-    ui.fonts.draw(
+    ui.fonts.draw_in(
         &loc.trf(
             "app.payroll.tips",
             &[("tips", &format_money(loc.lang, week.tips))],
         ),
-        c.x,
-        by + 18.0,
+        Rect::new(c.x, by + 4.0, c.w, lh),
         &t.small().color(t.text),
+        Align::Left,
     );
-    ui.fonts.draw(
-        &loc.trf(
-            "app.payroll.total",
-            &[
-                ("hours", &format_decimal(loc.lang, week.total_hours, 1)),
-                ("total", &format_money(loc.lang, week.total)),
-            ],
-        ),
-        c.x,
-        by + 38.0,
-        &t.strong().color(t.amber),
+    ui.fonts.draw_in(
+        &total,
+        Rect::new(c.x, by + 4.0 + lh, c.w, lh),
+        &total_st,
+        Align::Left,
     );
-    ui.fonts.draw_right(
-        loc.tr("app.payroll.footer"),
-        c.right(),
-        by + 38.0,
-        &t.small(),
-    );
+    if beside || own_line {
+        let row = if beside { 1.0 } else { 2.0 };
+        let fr = Rect::new(c.x, by + 4.0 + row * lh, c.w, lh);
+        ui.fonts
+            .draw_fit(footer, fr, &t.small(), Align::Right, 0.85);
+    }
 }

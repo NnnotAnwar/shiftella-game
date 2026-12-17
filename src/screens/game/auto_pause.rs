@@ -376,7 +376,7 @@ pub fn chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let r = Rect::new((s.w - w) / 2.0, top + 6.0, w, h);
     g.anchors.push(("hud.autopause", r));
     ui.glass(r, &Glass::hud().tint(t.amber));
-    let a = 0.08 + 0.05 * (ui.time() as f32 * 2.5).sin().abs();
+    let a = 0.08 + 0.05 * crate::ui::motion::wave(ui.time() as f32 * 2.5).abs();
     fill_rrect(r, 10.0, with_a(t.amber, a));
     draw_icon(why.icon(), vec2(r.x + 17.0, r.center_y()), 14.0, t.amber);
     ui.fonts.draw_in(

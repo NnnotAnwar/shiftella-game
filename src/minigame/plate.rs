@@ -155,6 +155,11 @@ pub(crate) struct Plate {
 }
 
 impl Plate {
+    /// Space is played by holding now ("Tap instead of hold" latches it, [`super::HoldLatch`]).
+    pub fn holds_space(&self) -> bool {
+        false
+    }
+
     pub fn new(rng: &mut Rng, set: PlateSet, touch: Option<RegularTouch>, common: Common) -> Plate {
         let (mut spec, garnish_kind, dots): (Vec<(PieceKind, Vec2)>, GarnishKind, Vec<Vec2>) =
             match set {
