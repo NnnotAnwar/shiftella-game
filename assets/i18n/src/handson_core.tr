@@ -691,7 +691,7 @@ ru Салфетки
 
 ui.napkin.collected
 cs Schovaných ubrousků: {n}
-en {n} napkins kept
+en Napkins kept: {n}
 uk Збережених серветок: {n}
 ru Сохранённых салфеток: {n}
 

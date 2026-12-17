@@ -135,6 +135,24 @@ uk Зручність зали +{n}
 ru Удобство зала +{n}
 
 bux.tip.light
+cs Světlo — rozsvítí místa do {n} pole
+en Light — lights the seats within {n} tiles
+uk Світло — освітлює місця в межах {n} клітинки
+ru Свет — освещает места в пределах {n} клетки
+
+bux.tip.light.one
+cs Světlo — rozsvítí místa do {n} pole
+en Light — lights the seats within {n} tile
+uk Світло — освітлює місця в межах {n} клітинки
+ru Свет — освещает места в пределах {n} клетки
+
+bux.tip.light.few
+cs Světlo — rozsvítí místa do {n} polí
+en Light — lights the seats within {n} tiles
+uk Світло — освітлює місця в межах {n} клітинок
+ru Свет — освещает места в пределах {n} клеток
+
+bux.tip.light.many
 cs Světlo — rozsvítí místa do {n} polí
 en Light — lights the seats within {n} tiles
 uk Світло — освітлює місця в межах {n} клітинок

@@ -159,7 +159,19 @@ en Chilly out there
 uk Надворі прохолодно
 ru Снаружи прохладно
 
-equip.till.counted
+equip.till.counted.one
+cs Kasa spočítaná: {revenue}, {guests} host, dýška {tips}
+en The till's counted: {revenue}, {guests} guest, {tips} in tips
+uk Касу перераховано: {revenue}, {guests} гість, чайові {tips}
+ru Касса пересчитана: {revenue}, {guests} гость, чаевые {tips}
+
+equip.till.counted.few
+cs Kasa spočítaná: {revenue}, {guests} hosté, dýška {tips}
+en The till's counted: {revenue}, {guests} guests, {tips} in tips
+uk Касу перераховано: {revenue}, {guests} гості, чайові {tips}
+ru Касса пересчитана: {revenue}, {guests} гостя, чаевые {tips}
+
+equip.till.counted.many
 cs Kasa spočítaná: {revenue}, {guests} hostů, dýška {tips}
 en The till's counted: {revenue}, {guests} guests, {tips} in tips
 uk Касу перераховано: {revenue}, {guests} гостей, чайові {tips}

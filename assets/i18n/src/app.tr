@@ -295,8 +295,8 @@ uk Нотатка для наступної зміни готова — від: 
 ru Записка для следующей смены готова — от: {name}.
 
 app.bot.night_digest
-cs Noc {night} skončila: {guests} hostů, tržba {revenue}. Přehled je připravený.
-en Night {night} is over: {guests} guests, revenue {revenue}. The digest is ready.
+cs Noc {night} skončila: hosté {guests}, tržba {revenue}. Přehled je připravený.
+en Night {night} is over: guests {guests}, revenue {revenue}. The digest is ready.
 uk Ніч {night} завершено: гостей — {guests}, виторг — {revenue}. Підсумок готовий.
 ru Ночь {night} позади: гостей — {guests}, выручка — {revenue}. Итоги готовы.
 

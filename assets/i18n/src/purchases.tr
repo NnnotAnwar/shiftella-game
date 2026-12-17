@@ -21,23 +21,59 @@ en What the café gave you tonight
 uk Що кав'ярня дала тобі цієї ночі
 ru Что кафе дало тебе этой ночью
 
-purchases.line.seats
-cs Nová místa: {guests} hostů si mělo kam sednout, asi {drawn} přišlo navíc · {money}
-en New seats: {guests} guests found a place, about {drawn} more walked in · {money}
-uk Нові місця: {guests} гостей знайшли де сісти, ще близько {drawn} зайшли · {money}
-ru Новые места: {guests} гостей нашли где сесть, ещё около {drawn} зашли · {money}
+purchases.line.seats.one
+cs Nová místa: {guests} host si měl kam sednout, další přišli navíc (asi {drawn}) · {money}
+en New seats: {guests} guest found a place, about {drawn} more walked in · {money}
+uk Нові місця: {guests} гість знайшов де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
+ru Новые места: {guests} гость нашёл где сесть, ещё зашли благодаря им (около {drawn}) · {money}
 
-purchases.line.seats_found
+purchases.line.seats.few
+cs Nová místa: {guests} hosté si měli kam sednout, další přišli navíc (asi {drawn}) · {money}
+en New seats: {guests} guests found a place, about {drawn} more walked in · {money}
+uk Нові місця: {guests} гості знайшли де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
+ru Новые места: {guests} гостя нашли где сесть, ещё зашли благодаря им (около {drawn}) · {money}
+
+purchases.line.seats.many
+cs Nová místa: {guests} hostů si mělo kam sednout, další přišli navíc (asi {drawn}) · {money}
+en New seats: {guests} guests found a place, about {drawn} more walked in · {money}
+uk Нові місця: {guests} гостей знайшли де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
+ru Новые места: {guests} гостей нашли где сесть, ещё зашли благодаря им (около {drawn}) · {money}
+
+purchases.line.seats_found.one
+cs Nová místa: {guests} host si měl kam sednout · {money}
+en New seats: {guests} guest found a place · {money}
+uk Нові місця: {guests} гість знайшов де сісти · {money}
+ru Новые места: {guests} гость нашёл где сесть · {money}
+
+purchases.line.seats_found.few
+cs Nová místa: {guests} hosté si měli kam sednout · {money}
+en New seats: {guests} guests found a place · {money}
+uk Нові місця: {guests} гості знайшли де сісти · {money}
+ru Новые места: {guests} гостя нашли где сесть · {money}
+
+purchases.line.seats_found.many
 cs Nová místa: {guests} hostů si mělo kam sednout · {money}
 en New seats: {guests} guests found a place · {money}
 uk Нові місця: {guests} гостей знайшли де сісти · {money}
 ru Новые места: {guests} гостей нашли где сесть · {money}
 
-purchases.line.seats_drawn
-cs Nová místa: díky nim přišli další hosté (asi {drawn})
+purchases.line.seats_drawn.one
+cs Nová místa: díky nim přišel ještě asi {drawn} host
+en New seats: about {drawn} more guest walked in
+uk Нові місця: завдяки ним зайшов ще приблизно {drawn} гість
+ru Новые места: благодаря им зашёл ещё примерно {drawn} гость
+
+purchases.line.seats_drawn.few
+cs Nová místa: díky nim přišli ještě asi {drawn} hosté
 en New seats: about {drawn} more guests walked in
-uk Нові місця: завдяки ним зайшло ще близько {drawn} гостей
-ru Новые места: благодаря им зашло ещё около {drawn} гостей
+uk Нові місця: завдяки ним зайшли ще приблизно {drawn} гості
+ru Новые места: благодаря им зашли ещё примерно {drawn} гостя
+
+purchases.line.seats_drawn.many
+cs Nová místa: díky nim přišlo ještě asi {drawn} hostů
+en New seats: about {drawn} more guests walked in
+uk Нові місця: завдяки ним зайшло ще приблизно {drawn} гостей
+ru Новые места: благодаря им зашло ещё примерно {drawn} гостей
 
 purchases.line.comfy
 cs {piece}: hosté zůstali o {min} min déle · +{money} spropitné
@@ -69,7 +105,19 @@ en {piece}: guests left {min} min sooner
 uk {piece}: гості йшли на {min} хв раніше
 ru {piece}: гости уходили на {min} мин раньше
 
-purchases.line.parallel
+purchases.line.parallel.one
+cs {piece}: {n} nápoj se připravoval souběžně
+en {piece}: {n} drink brewed side by side
+uk {piece}: {n} напій готувався одночасно
+ru {piece}: {n} напиток готовился одновременно
+
+purchases.line.parallel.few
+cs {piece}: {n} nápoje se připravovaly souběžně
+en {piece}: {n} drinks brewed side by side
+uk {piece}: {n} напої готувалися одночасно
+ru {piece}: {n} напитка готовились одновременно
+
+purchases.line.parallel.many
 cs {piece}: {n} nápojů se připravovalo souběžně
 en {piece}: {n} drinks brewed side by side
 uk {piece}: {n} напоїв готувалися одночасно
@@ -175,11 +223,23 @@ uk особливі побажання постійних гостей
 ru особые желания постоянных гостей
 
 # --- build cards: the expected effect ----------------------------------------------------------
-purchases.card.seats
+purchases.card.seats.one
+cs Míst v sále: {now} → {with} · asi +{n} host za noc
+en Seats in the hall: {now} → {with} · about +{n} guest a night
+uk Місць у залі: {now} → {with} · приблизно +{n} гість за ніч
+ru Мест в зале: {now} → {with} · примерно +{n} гость за ночь
+
+purchases.card.seats.few
+cs Míst v sále: {now} → {with} · asi +{n} hosté za noc
+en Seats in the hall: {now} → {with} · about +{n} guests a night
+uk Місць у залі: {now} → {with} · приблизно +{n} гості за ніч
+ru Мест в зале: {now} → {with} · примерно +{n} гостя за ночь
+
+purchases.card.seats.many
 cs Míst v sále: {now} → {with} · asi +{n} hostů za noc
 en Seats in the hall: {now} → {with} · about +{n} guests a night
-uk Місць у залі: {now} → {with} · близько +{n} гостей за ніч
-ru Мест в зале: {now} → {with} · около +{n} гостей за ночь
+uk Місць у залі: {now} → {with} · приблизно +{n} гостей за ніч
+ru Мест в зале: {now} → {with} · примерно +{n} гостей за ночь
 
 purchases.card.comfy
 cs Pohodlné: pobyt +{stay} %, spropitné +{tips} %, druhá runda {round} %

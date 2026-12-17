@@ -174,37 +174,37 @@ ru Закрыто как положено.
 # --- digest: helpers' credit and insights (§13.6) ------------------------------------------------------
 app.digest.helper_dishes
 cs {name}: umytých šálků {n}
-en {name} washed {n} cups
+en {name}: cups washed — {n}
 uk {name}: помито чашок — {n}
 ru {name}: вымыто чашек — {n}
 
 app.digest.helper_floor
 cs {name}: vytřeno {n}×
-en {name} mopped {n} times
+en {name}: floor mopped {n}×
 uk {name}: підлогу помито {n}×
 ru {name}: пол вымыт {n}×
 
 app.digest.helper_register
 cs {name}: přijatých objednávek {n}
-en {name} took {n} orders
+en {name}: orders taken — {n}
 uk {name}: прийнято замовлень — {n}
 ru {name}: принято заказов — {n}
 
 app.digest.helper_bar
 cs {name}: připravených nápojů {n}
-en {name} made {n} drinks
+en {name}: drinks made — {n}
 uk {name}: приготовано напоїв — {n}
 ru {name}: приготовлено напитков — {n}
 
 app.digest.helper_kitchen
 cs {name}: uvařených porcí {n}
-en {name} cooked {n} plates
+en {name}: plates cooked — {n}
 uk {name}: приготовано страв — {n}
 ru {name}: приготовлено блюд — {n}
 
 app.digest.helper_serving
 cs {name}: odnesených táců {n}
-en {name} carried {n} trays
+en {name}: trays carried — {n}
 uk {name}: рознесено тацей — {n}
 ru {name}: разнесено подносов — {n}
 
@@ -216,7 +216,7 @@ ru Пик — в {time}. Через неделю ({weekday}) будет похо
 
 app.insight.wishes
 cs Přání dnes v noci: {n}, z toho přesně trefených {perfect}.
-en {n} wishes tonight, {perfect} of them perfect.
+en Wishes tonight: {n}, {perfect} of them perfect.
 uk Побажань цієї ночі: {n}, з них ідеальних — {perfect}.
 ru Пожеланий этой ночью: {n}, из них идеальных — {perfect}.
 
@@ -228,7 +228,7 @@ ru {name} в восторге: {recipe}.
 
 app.insight.unmet_taste
 cs Hostů, co chtěli něco „{taste}“: {n} — nepřidat něco nového do spíže?
-en {n} guests wanted something {taste} — maybe something new in the pantry?
+en Guests who wanted something {taste}: {n} — maybe something new in the pantry?
 uk Гостей, що хотіли «{taste}»: {n} — може, чогось нового в комору?
 ru Гостей, хотевших «{taste}»: {n} — может, чего-то нового в кладовую?
 
@@ -547,13 +547,13 @@ ru Не две подряд
 
 pref.kind.max_nights
 cs Nejvýš nocí: {n}
-en At most {n} nights
+en Nights at most: {n}
 uk Максимум ночей: {n}
 ru Максимум ночей: {n}
 
 pref.kind.min_nights
 cs Aspoň nocí: {n}
-en At least {n} nights
+en Nights at least: {n}
 uk Мінімум ночей: {n}
 ru Минимум ночей: {n}
 

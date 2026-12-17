@@ -115,6 +115,31 @@ impl PluralForm {
     }
 }
 
+/// The count a plural set is chosen by (see [`I18n::trf`]): the arg `n`, else the first arg
+/// that is a whole number (digit grouping — spaces, no-break spaces, commas — allowed).
+pub fn plural_count(args: &[(&str, &str)]) -> Option<i64> {
+    let whole = |v: &str| -> Option<i64> {
+        let v: String = v
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '\u{a0}' | '\u{202f}'))
+            .collect();
+        let body = v.strip_prefix(['-', '+']).unwrap_or(&v);
+        // a comma only as an English thousands separator ("12,480"), not a Czech decimal
+        let mut groups = body.split(',');
+        let head = groups.next().unwrap_or_default();
+        let digits = |g: &str| !g.is_empty() && g.chars().all(|c| c.is_ascii_digit());
+        let grouped = groups.all(|g| g.len() == 3 && digits(g));
+        if !digits(head) || !grouped {
+            return None;
+        }
+        v.replace(',', "").parse().ok()
+    };
+    match args.iter().find(|(k, _)| *k == "n") {
+        Some((_, v)) => whole(v),
+        None => args.iter().find_map(|(_, v)| whole(v)),
+    }
+}
+
 /// Plural rules for integers.
 /// * en: 1 → one, otherwise many (the `.few` text in en files equals `.many`).
 /// * cs: 1 → one, 2–4 → few, otherwise (0, 5+) many.
@@ -419,7 +444,19 @@ impl I18n {
     }
 
     /// Translation with `{name}` placeholders filled from `args`.
+    ///
+    /// A key that has a plural set (`key.one` / `key.few` / `key.many`) picks its form like
+    /// [`I18n::trn`], counting the arg `n` — or, without one, the first arg that is a whole
+    /// number ("1 250" / "1,250" with grouping count too). So a line the sim sends as
+    /// `purchases.line.seats_drawn` + `drawn=1` reads "about 1 more guest" without the caller
+    /// knowing it is a plural. A bare `key` next to the set is the text for a count that is
+    /// not whole ("2.5 tiles").
     pub fn trf(&self, lang: Lang, key: &str, args: &[(&str, &str)]) -> String {
+        if let Some(n) = plural_count(args)
+            && self.get(Lang::En, &format!("{key}.many")).is_some()
+        {
+            return self.trn(lang, key, n, args);
+        }
         fill(self.tr(lang, key), args)
     }
 
@@ -683,6 +720,13 @@ mod tests {
         assert_eq!(i.trn(Lang::Ru, "g", 11, &[]), "11 гостей");
         assert_eq!(i.trn(Lang::Ru, "g", 21, &[]), "21 гость");
         assert_eq!(i.trn(Lang::Ru, "g", 1250, &[]), "1\u{a0}250 гостей");
+        // a key that is only a plural set: `trf` picks the form by `n` / the first count
+        assert_eq!(i.trf(Lang::Ru, "g", &[("n", "2")]), "2 гостя");
+        assert_eq!(i.trf(Lang::En, "g", &[("money", "240 Kč"), ("x", "1")]), "1 guest");
+        assert_eq!(i.trf(Lang::Cs, "g", &[("n", "1\u{a0}250")]), "1\u{a0}250 hostů");
+        assert_eq!(super::plural_count(&[("money", "240 Kč")]), None);
+        assert_eq!(super::plural_count(&[("n", "2,5")]), None);
+        assert_eq!(super::plural_count(&[("n", "12,480")]), Some(12480));
     }
 
     #[test]
