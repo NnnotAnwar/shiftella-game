@@ -1413,7 +1413,20 @@ impl WorldScene {
             && let Some((x, y)) = fx::free_hall_tile(world.grid())
         {
             let feet = vec2((x as f32 + 0.6) * TILE, (y as f32 + 0.75) * TILE);
-            let tiles = [(x - 2, y), (x + 1, y + 1), (x - 1, y - 2), (x + 3, y - 1)];
+            // sanded patches only on bare hall floor (QA 2026-12-17: one lay under a chair)
+            let g = world.grid();
+            let bare = |&(tx, ty): &(i32, i32)| {
+                g.tile(tx, ty)
+                    .is_some_and(|t| t.kind == sim::TileKind::Floor && t.room == sim::Room::Hall)
+                    && g.walkable(tx, ty)
+                    && !g.is_seat(tx, ty)
+                    && g.object_at(tx, ty).is_none()
+            };
+            let tiles: Vec<(i32, i32)> =
+                [(x - 2, y), (x + 1, y + 1), (x - 1, y - 2), (x + 3, y - 1)]
+                    .into_iter()
+                    .filter(bare)
+                    .collect();
             q.push_custom(-90_000.0, move || {
                 for (i, (tx, ty)) in tiles.iter().enumerate() {
                     restore::draw_sanded_patch(vec2(*tx as f32, *ty as f32), i as u32 * 13 + 5);
