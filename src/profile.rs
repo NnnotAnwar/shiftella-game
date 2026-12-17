@@ -356,7 +356,16 @@ pub fn frame_end(scene: &str) {
         // (the row's own formatting is not the next frame's)
         s.alloc0 = read_allocs();
         if MARKS_ON.load(Ordering::Relaxed) {
-            MARKS.with(|m| m.borrow_mut().frames += 1);
+            // (the first frame — boot, atlases, static layers — is left out)
+            let first = s.frame == 0;
+            MARKS.with(|m| {
+                let mut m = m.borrow_mut();
+                if first {
+                    m.totals.clear();
+                } else {
+                    m.frames += 1;
+                }
+            });
             marks_frame();
         }
         s.frame += 1;
@@ -376,18 +385,19 @@ struct MarkTotal {
     cpu_ns: u64,
     verts: u64,
     draw_calls: u64,
+    allocs: u64,
 }
 
 struct Marks {
-    /// (CPU ns, vertices, draw calls) at the last mark.
-    last: (u64, u64, u64),
+    /// (CPU ns, vertices, draw calls, allocations) at the last mark.
+    last: (u64, u64, u64, u64),
     totals: Vec<(&'static str, MarkTotal)>,
     frames: u64,
 }
 
 thread_local! {
     static MARKS: RefCell<Marks> = const {
-        RefCell::new(Marks { last: (0, 0, 0), totals: Vec::new(), frames: 0 })
+        RefCell::new(Marks { last: (0, 0, 0, 0), totals: Vec::new(), frames: 0 })
     };
 }
 
@@ -415,7 +425,8 @@ pub fn mark(label: &'static str) {
     let cpu = thread_cpu_ns();
     MARKS.with(|m| {
         let mut m = m.borrow_mut();
-        let (c0, v0, d0) = m.last;
+        let (c0, v0, d0, a0) = m.last;
+        let allocs = read_allocs().0;
         let i = match m.totals.iter().position(|(l, _)| *l == label) {
             Some(i) => i,
             None => {
@@ -428,8 +439,9 @@ pub fn mark(label: &'static str) {
         t.cpu_ns += cpu.saturating_sub(c0);
         t.verts += verts.saturating_sub(v0);
         t.draw_calls += dc.saturating_sub(d0);
+        t.allocs += allocs.saturating_sub(a0);
         // (the bookkeeping itself is not the next part's)
-        m.last = (thread_cpu_ns(), verts, dc);
+        m.last = (thread_cpu_ns(), verts, dc, read_allocs().0);
     });
 }
 
@@ -441,7 +453,7 @@ fn marks_frame() {
     let (_, _, dc, verts) = macroquad::miniquad::stats::read();
     MARKS.with(|m| {
         let mut m = m.borrow_mut();
-        m.last = (thread_cpu_ns(), verts, dc);
+        m.last = (thread_cpu_ns(), verts, dc, read_allocs().0);
     });
 }
 
@@ -460,13 +472,17 @@ pub fn finish() {
             let m = m.borrow();
             let n = m.frames.max(1) as f64;
             eprintln!("marks per frame ({} frames):", m.frames);
-            eprintln!("{:>28} {:>8} {:>9} {:>6}", "mark", "cpu ms", "verts", "draws");
+            eprintln!(
+                "{:>28} {:>8} {:>9} {:>6} {:>7}",
+                "mark", "cpu ms", "verts", "draws", "allocs"
+            );
             for (l, t) in &m.totals {
                 eprintln!(
-                    "{l:>28} {:8.3} {:9.0} {:6.1}",
+                    "{l:>28} {:8.3} {:9.0} {:6.1} {:7.0}",
                     t.cpu_ns as f64 / 1e6 / n,
                     t.verts as f64 / n,
-                    t.draw_calls as f64 / n
+                    t.draw_calls as f64 / n,
+                    t.allocs as f64 / n
                 );
             }
         });
