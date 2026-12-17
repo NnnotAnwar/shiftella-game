@@ -47,32 +47,32 @@ story.call.react.window
 cs Dvě čárky. Celé dvě čárky! Děkuju.
 en Two bars. Two whole bars! Thank you.
 uk Дві поділки. Цілих дві! Дякую.
-ru Две палочки. Целых две! Спасибо.
+ru Два деления. Целых два! Спасибо.
 
 story.call.react.tea
 cs Díky. Je dobré držet v rukou něco teplého.
 en Thanks. It helps to hold something warm.
 uk Дякую. Добре тримати в руках щось тепле.
-ru Спасибо. Хорошо держать в руках что-то тёплое.
+ru Спасибо. Приятно подержать в руках что-то тёплое.
 
 story.call.log
 cs {name}: hovor nakonec přišel.
 en {name}: the call comes through at last.
 uk {name}: дзвінок нарешті надійшов.
-ru {name}: звонок наконец пришёл.
+ru {name}: звонок наконец раздался.
 
 journal.caption.story.call
 cs {name} a hovor, který přišel
 en {name} and the call that came
 uk {name} і дзвінок, що надійшов
-ru {name} и звонок, который пришёл
+ru {name} и долгожданный звонок
 
 # ─────────────────────────── 2. the last train has gone ───────────────────────────
 
 story.last_train.text
 cs Poslední vlak do Děčína ujel. Další jede až za svítání.
 en The last train to Děčín has gone. The next one leaves at dawn.
-uk Останній потяг на Дечин уже пішов. Наступний — аж на світанку.
+uk Останній потяг до Дечина вже пішов. Наступний — аж на світанку.
 ru Последний поезд на Дечин ушёл. Следующий — только на рассвете.
 
 story.last_train.opt.app
@@ -182,10 +182,10 @@ ru {name} и первая зарплата
 # ─────────────────────────── 4. a birthday alone ───────────────────────────
 
 story.birthday.text
-cs Dnes má narozeniny. Nikdo, s kým je slavit — jen tichý šálek.
+cs Dnes má narozeniny. Nemá je s kým slavit — jen s tichým šálkem.
 en A birthday tonight. Nobody to share it with — just a quiet cup.
 uk Сьогодні день народження. Нема з ким розділити — лише тиха чашка.
-ru Сегодня день рождения. Не с кем разделить — только тихая чашка.
+ru Сегодня день рождения. Отметить не с кем — только чашка в тишине.
 
 story.birthday.opt.candle
 cs Svíčka v kousku dortu
@@ -206,10 +206,10 @@ uk Поставити платівку
 ru Поставить пластинку
 
 story.birthday.react.candle
-cs Ach… Tohle pro mě nikdo neudělal celé roky. Děkuju.
+cs Ach… Tohle pro mě už roky nikdo neudělal. Děkuju.
 en Oh… Nobody's done that in years. Thank you.
-uk Ох… Такого для мене ніхто не робив роками. Дякую.
-ru Ох… Такого для меня никто не делал годами. Спасибо.
+uk Ох… Такого для мене вже багато років ніхто не робив. Дякую.
+ru Ох… Мне такого уже много лет никто не делал. Спасибо.
 
 story.birthday.react.sing
 cs Vy jste to slyšela? …Děkuju. Opravdu.
@@ -247,7 +247,7 @@ story.nurse_loss.opt.quiet
 cs Přinést čaj a nechat v klidu
 en Bring tea, and let them be
 uk Принести чай і залишити в спокої
-ru Принести чай и оставить в покое
+ru Принести чай и не тревожить
 
 story.nurse_loss.opt.record
 cs Něco tichého z jukeboxu
@@ -262,16 +262,16 @@ uk Шматочок торта
 ru Кусочек торта
 
 story.nurse_loss.react.quiet
-cs …Děkuju. Že se neptáte.
+cs …Děkuju, že se neptáte.
 en …Thank you. For not asking.
-uk …Дякую. Що не питаєте.
+uk …Дякую, що не розпитуєте.
 ru …Спасибо. Что не спрашиваете.
 
 story.nurse_loss.react.record
-cs To je hezké. Trochu se mi uleví.
+cs To je hezké. Hned se mi líp dýchá.
 en That's nice. I can breathe a little.
 uk Гарно. Трохи легше дихати.
-ru Хорошо. Немного легче дышать.
+ru Хорошая. Дышится чуть легче.
 
 story.nurse_loss.react.cake
 cs Děkuju. Možná později.
@@ -330,10 +330,10 @@ uk Щаслива чашка — щасливий іспит. Це наука.
 ru Счастливая кружка — счастливый экзамен. Это наука.
 
 story.exam.react.luck
-cs Díky. Štěstí přesně potřebuju.
+cs Díky. Štěstí se mi teď hodí.
 en Thanks. Luck is exactly what I need.
 uk Дякую. Удача — саме те, що треба.
-ru Спасибо. Удача — именно то, что нужно.
+ru Спасибо. Удача мне сейчас очень нужна.
 
 story.exam.log
 cs {name}: státnice v devět a k tomu trocha odvahy.
@@ -350,7 +350,7 @@ ru {name} перед госэкзаменом
 # ─────────────────────────── 7. a couple not talking ───────────────────────────
 
 story.couple.text
-cs Dva u jednoho stolu, ani slovo. Dva šálky stydnou.
+cs Dvojice u jednoho stolu, ani slovo. Dva šálky stydnou.
 en Two at one table, not a word between them. Two cups going cold.
 uk Двоє за одним столиком — ані слова. Дві чашки холонуть.
 ru Двое за одним столиком — ни слова. Две чашки остывают.
@@ -376,14 +376,14 @@ ru Спросить, всё ли в порядке
 story.couple.react.spoons
 cs …Ty si dej první. Ne, ty.
 en …You take the first bite. No, you.
-uk …Ти перший шматочок. Ні, ти.
-ru …Ты первый кусочек. Нет, ты.
+uk …Спершу ти. Ні, ти.
+ru …Бери первый кусочек. Нет, ты.
 
 story.couple.react.candle
 cs Hm. Jako náš první večer.
 en Huh. Like our first evening.
-uk Хм. Як наш перший вечір.
-ru Хм. Как наш первый вечер.
+uk Хм. Як у наш перший вечір.
+ru Надо же. Как в наш первый вечер.
 
 story.couple.react.ask
 cs Ano. Jo, v pořádku. Děkujeme.
@@ -392,7 +392,7 @@ uk Так. Так, усе гаразд. Дякуємо.
 ru Да. Да, всё хорошо. Спасибо.
 
 story.couple.log
-cs {name}: dva u jednoho stolu zase mluví.
+cs {name}: dvojice u jednoho stolu zase mluví.
 en {name}: two at one table, talking again.
 uk {name}: двоє за одним столиком знову розмовляють.
 ru {name}: двое за одним столиком снова разговаривают.
@@ -409,7 +409,7 @@ story.lost_tourist.text
 cs Papírová mapa vzhůru nohama. Hledá hostel, který není tam, kde ho ukazuje mapa.
 en A paper map upside down. Looking for a hostel that isn't where the map says.
 uk Паперова мапа догори дриґом. Шукає хостел, якого нема там, де показує мапа.
-ru Бумажная карта вверх ногами. Ищет хостел, которого нет там, где он на карте.
+ru Бумажная карта вверх ногами. Ищет хостел, которого нет там, где он должен быть по карте.
 
 story.lost_tourist.opt.map
 cs Nakreslit cestu na ubrousek
@@ -436,10 +436,10 @@ uk Мапа на серветці! Краща за справжню.
 ru Карта на салфетке! Лучше настоящей.
 
 story.lost_tourist.react.taxi
-cs Tři minuty? Jste kouzelnice. Děkuji!
+cs Tři minuty? Vy čarujete. Děkuji — thank you!
 en Three minutes? You're magic. Děkuji — thank you!
-uk Три хвилини? Ви чарівниця. Děkuji!
-ru Три минуты? Вы волшебница. Děkuji!
+uk Три хвилини? Ви чарівниця. Děkuji — дякую!
+ru Три минуты? Вы волшебница. Děkuji — спасибо!
 
 story.lost_tourist.react.point
 cs Doleva, pak doprava… pak doleva? Děkuju!
@@ -450,8 +450,8 @@ ru Налево, потом направо… потом налево? Спас�
 story.lost_tourist.log
 cs {name}: noční Holešovice — a teď správným směrem.
 en {name}: Holešovice by night, and now the right way.
-uk {name}: нічні Голешовиці — і тепер у правильному напрямку.
-ru {name}: ночные Голешовице — и теперь в правильную сторону.
+uk {name}: нічні Голешовиці — і нарешті правильна дорога.
+ru {name}: ночные Голешовице — и наконец верная дорога.
 
 journal.caption.story.lost_tourist
 cs {name}, daleko od domova
@@ -462,7 +462,7 @@ ru {name}, далеко от дома
 # ─────────────────────────── 9. the cello case ───────────────────────────
 
 story.cello.text
-cs U židle se opírá pouzdro s violoncellem. Po koncertě, a spát se nechce.
+cs U židle se opírá pouzdro s violoncellem. Po koncertě, a o spánku nemůže být ani řeč.
 en A cello case leaning on the chair. Back from a concert, far too awake to sleep.
 uk Біля стільця стоїть футляр із віолончеллю. Після концерту — і зовсім не спиться.
 ru У стула стоит футляр с виолончелью. После концерта — и совсем не спится.
@@ -533,7 +533,7 @@ story.cat_lady.opt.window
 cs Místo u okna — tam kočka chodí
 en The seat by the window — the cat comes there
 uk Місце біля вікна — кішка приходить туди
-ru Место у окна — кошка приходит туда
+ru Место у окна — туда приходит кошка
 
 story.cat_lady.opt.word
 cs Zeptat se na kočku
@@ -583,7 +583,7 @@ story.letter.opt.paper
 cs Babiččin dobrý dopisní papír
 en Grandma's good writing paper
 uk Бабусин гарний папір для листів
-ru Бабушкина хорошая бумага для писем
+ru Хорошая бабушкина бумага для писем
 
 story.letter.opt.lamp
 cs Přisunout lampu blíž
@@ -633,7 +633,7 @@ story.homecoming.text
 cs Po letech zpátky v Praze. Dívá se na všechno, jako by to mohlo zmizet.
 en Back in Prague after years away. Looking at everything as if it might vanish.
 uk Знову в Празі після багатьох років. Дивиться на все, ніби воно може зникнути.
-ru Снова в Праге после долгих лет. Смотрит на всё, будто оно может исчезнуть.
+ru Снова в Праге после долгих лет. Смотрит на всё так, будто оно может исчезнуть.
 
 story.homecoming.opt.soup
 cs Talíř polévky — chutná jako doma
@@ -689,7 +689,7 @@ story.new_parent.text
 cs Doma miminko, konečně spí. Na vlastní spánek už nezbývá sil.
 en A newborn at home, finally asleep. No strength left for sleep of one's own.
 uk Удома немовля, нарешті спить. А на власний сон уже нема сил.
-ru Дома младенец, наконец уснул. А на свой сон уже нет сил.
+ru Дома младенец наконец уснул. А на собственный сон сил уже нет.
 
 story.new_parent.opt.warm
 cs Něco teplého bez kofeinu
@@ -730,7 +730,7 @@ ru Сахар. Да. Сахар — это хорошо.
 story.new_parent.log
 cs {name}: miminko doma a tichá půlhodinka tady.
 en {name}: a baby at home, a quiet half hour here.
-uk {name}: немовля вдома й тиха пів години тут.
+uk {name}: немовля вдома й тихі пів години тут.
 ru {name}: младенец дома и тихие полчаса здесь.
 
 journal.caption.story.new_parent
@@ -751,7 +751,7 @@ story.interview.opt.rehearse
 cs Na chvíli hrát personalistku
 en Play the interviewer for a minute
 uk На хвилинку стати інтерв'юеркою
-ru На минутку побыть интервьюером
+ru На минутку побыть рекрутером
 
 story.interview.opt.coffee
 cs Silnou kávu zdarma
@@ -769,19 +769,19 @@ story.interview.react.rehearse
 cs „Kde se vidím za pět let?“ Tady, upřímně.
 en "Where do I see myself in five years?" Here, honestly.
 uk «Де я бачу себе через п'ять років?» Тут, чесно.
-ru «Где я вижу себя через пять лет?» Здесь, честно.
+ru «Где я вижу себя через пять лет?» Честно? Здесь.
 
 story.interview.react.coffee
 cs Dost silná, aby odpovídala za mě. Skvělé.
 en Strong enough to answer for me. Perfect.
-uk Достатньо міцна, щоб відповідати замість мене. Чудово.
+uk Така міцна, що відповідатиме замість мене. Чудово.
 ru Достаточно крепкий, чтобы отвечать за меня. Отлично.
 
 story.interview.react.luck
 cs Díky. Beru všechno.
 en Thanks. I'll take all of it.
 uk Дякую. Беру все.
-ru Спасибо. Беру всё.
+ru Спасибо. Возьму всю, сколько есть.
 
 story.interview.log
 cs {name}: pohovor v osm, nacvičený u pultu.
@@ -798,9 +798,9 @@ ru {name}, ночь перед собеседованием
 # ─────────────────────────── 15. a cabbie after twelve hours ───────────────────────────
 
 story.cabbie.text
-cs Dvanáct hodin za volantem. Ruce pořád drží ten neviditelný.
+cs Dvanáct hodin za volantem. Ruce pořád svírají neviditelný volant.
 en Twelve hours at the wheel. The hands still hold an invisible one.
-uk Дванадцять годин за кермом. Руки досі тримають невидиме.
+uk Дванадцять годин за кермом. Руки досі тримають невидиме кермо.
 ru Двенадцать часов за рулём. Руки всё ещё держат невидимый руль.
 
 story.cabbie.opt.sandwich
@@ -810,10 +810,10 @@ uk Бутерброд від закладу
 ru Бутерброд от заведения
 
 story.cabbie.opt.corner
-cs Tichý kout a dolít
+cs Tichý kout a dolít kávu
 en The quiet corner and a refill
-uk Тихий куточок і ще чашку
-ru Тихий уголок и ещё чашку
+uk Тихий куточок і ще одна чашка
+ru Тихий уголок и добавка
 
 story.cabbie.opt.word
 cs Zeptat se, jaká byla noc
@@ -825,7 +825,7 @@ story.cabbie.react.sandwich
 cs První pořádné jídlo od poledne. Zlatá jste.
 en First real food since noon. You're a treasure.
 uk Перша справжня їжа з обіду. Ви — скарб.
-ru Первая нормальная еда с обеда. Вы — сокровище.
+ru Первая нормальная еда с полудня. Вы — сокровище.
 
 story.cabbie.react.corner
 cs Ticho. Nikdo neříká „rychleji“. Nádhera.
@@ -890,10 +890,10 @@ uk За колію! І за тих, хто тримає тут світло.
 ru За железную дорогу! И за тех, кто держит здесь свет.
 
 story.conductor.react.word
-cs Pára byla přede mnou. Ale starý Rn 333… o tom mluvili všichni.
+cs Pára byla před mou dobou. Ale starý Rn 333… o tom mluvili všichni.
 en Steam was before my time. But the old Rn 333… everyone talked about that one.
 uk Пара була до мене. А от старий Rn 333… про нього говорили всі.
-ru Пар был до меня. А вот старый Rn 333… о нём говорили все.
+ru Паровозы были ещё до меня. А вот старый Rn 333… о нём говорили все.
 
 story.conductor.log
 cs {name}: čtyřicet let na kolejích, poslední noční.
@@ -910,10 +910,10 @@ ru {name}: последняя ночная смена
 # ─────────────────────────── 17. soaked to the skin ───────────────────────────
 
 story.soaked.text
-cs Mokro až na kůži. Tiše to kape na babiččinu podlahu.
-en Soaked to the skin. Dripping quietly on grandma's floor.
-uk Промокло все до нитки. Тихенько капає на бабусину підлогу.
-ru Всё промокло до нитки. Тихонько капает на бабушкин пол.
+cs Promoknuto až na kůži. Tiše to kape na babiččinu podlahu.
+en Soaked to the skin. Dripping quietly on Grandma's floor.
+uk Одяг мокрий до нитки. Тихенько капає на бабусину підлогу.
+ru Ни одной сухой нитки. Тихонько капает на бабушкин пол.
 
 story.soaked.opt.towel
 cs Suchý ručník
@@ -952,16 +952,16 @@ uk Дякую. Гарячий чай, мокрі шкарпетки. Пів сп
 ru Спасибо. Горячий чай, мокрые носки. Полдела сделано.
 
 story.soaked.log
-cs {name}: zpátky z nečasu a zase v suchu.
+cs {name}: z nečasu dovnitř a zase v suchu.
 en {name}: in from the weather, dry again.
-uk {name}: з негоди — і знову сухо.
-ru {name}: из непогоды — и снова сухо.
+uk {name}: негода позаду, одяг знову сухий.
+ru {name}: спрятаться от непогоды и обсохнуть.
 
 journal.caption.story.soaked
 cs {name}, v teple před nečasem
 en {name}, in from the weather
-uk {name}, у теплі від негоди
-ru {name}, в тепле от непогоды
+uk {name}, сховавшись від негоди
+ru {name} пережидает непогоду
 
 # ─────────────────────────── 18. a sketchbook ───────────────────────────
 
@@ -1002,7 +1002,7 @@ uk О, світло! Тепер тіні правильні.
 ru О, свет! Теперь тени правильные.
 
 story.sketch.react.peek
-cs Ještě to není hotové! …No dobře. Jen kouknout.
+cs Ještě to není hotové! …No dobře. Jen na kuk.
 en It's not finished! …Fine. A little peek.
 uk Ще не готово! …Гаразд. Тільки одним оком.
 ru Ещё не готово! …Ладно. Одним глазком.
@@ -1022,10 +1022,10 @@ ru {name} рисует кафе
 # ─────────────────────────── 19. a ring in the pocket ───────────────────────────
 
 story.ring.text
-cs Otáčí v prstech prstýnek. Už ne na prstě.
+cs Pořád dokola otáčí prstýnkem. Už ho nemá na ruce.
 en Turning a ring over and over. Not on the finger any more.
-uk Крутить у пальцях обручку. Уже не на пальці.
-ru Крутит в пальцах кольцо. Уже не на пальце.
+uk Крутить у руках обручку. Уже не на пальці.
+ru Крутит в руках кольцо. Уже не на пальце.
 
 story.ring.opt.cocoa
 cs Horkou čokoládu, bez otázek
@@ -1049,10 +1049,10 @@ story.ring.react.cocoa
 cs Bez otázek. Děkuju. Přesně tak.
 en No questions. Thank you. That's exactly right.
 uk Без запитань. Дякую. Саме те.
-ru Без вопросов. Спасибо. Именно то.
+ru Без вопросов. Спасибо. Именно то, что нужно.
 
 story.ring.react.record
-cs Tahle písnička… To je dobrý. Je hezká.
+cs Tahle písnička… To je v pořádku. Je hezká.
 en This song… it's all right. It's a good one.
 uk Ця пісня… усе гаразд. Вона гарна.
 ru Эта песня… всё в порядке. Хорошая.
@@ -1066,8 +1066,8 @@ ru Будет хорошо. Не сегодня, но будет.
 story.ring.log
 cs {name}: těžký večer, aspoň trochu měkčí.
 en {name}: a hard evening, softened a little.
-uk {name}: важкий вечір, хоч трохи м'якший.
-ru {name}: тяжёлый вечер, хоть немного мягче.
+uk {name}: важкий вечір став трохи м'якшим.
+ru {name}: тяжёлый вечер стал чуть мягче.
 
 journal.caption.story.ring
 cs {name}, prstýnek v kapse
@@ -1078,9 +1078,9 @@ ru {name}, кольцо в кармане
 # ─────────────────────────── 20. the night before the wedding ───────────────────────────
 
 story.wedding.text
-cs Zítra svatba. Ani oka nezamhouří.
+cs Zítra se bere. Ani oka nezamhouří.
 en Getting married tomorrow. Can't sleep a wink.
-uk Завтра весілля. Ані на мить не заснути.
+uk Завтра весілля. Сну ні в одному оці.
 ru Завтра свадьба. Сна ни в одном глазу.
 
 story.wedding.opt.medovnik
@@ -1092,8 +1092,8 @@ ru Медовик на счастье
 story.wedding.opt.toast
 cs Připít si čajem
 en A toast with tea
-uk Тост із чаєм
-ru Тост с чаем
+uk Тост — чаєм
+ru Тост чаем
 
 story.wedding.opt.record
 cs Pustit zamilovanou písničku
@@ -1105,13 +1105,13 @@ story.wedding.react.medovnik
 cs Pro štěstí. Beru každý drobek štěstí.
 en For luck. I'll take every crumb of luck there is.
 uk На щастя. Беру кожну крихту щастя.
-ru На счастье. Беру каждую крошку счастья.
+ru На счастье. Мне сейчас любая крошка счастья пригодится.
 
 story.wedding.react.toast
 cs Na zítřek! Ach ne, už je zítra.
 en To tomorrow! Oh no, it's already tomorrow.
-uk За завтра! Ой, уже завтра.
-ru За завтра! Ой, уже завтра.
+uk За завтра! Ой лишенько, вже завтра.
+ru За завтра! Ой, а завтра уже наступило.
 
 story.wedding.react.record
 cs Moc brzo! …Dobře, ještě jednou.
@@ -1154,14 +1154,14 @@ ru Перенести доску к окну
 story.chess.react.play
 cs Šach. …Ach, nechala jste mě vyhrát. Zítra znovu?
 en Check. …Ah, you let me win. Again tomorrow?
-uk Шах. …Ой, ви мені піддалися. Завтра ще?
+uk Шах. …Ой, ви мені піддалися. Завтра ще партію?
 ru Шах. …Ой, вы мне поддались. Завтра ещё?
 
 story.chess.react.window
-cs Děkuju. Noc se bude dívat.
+cs Děkuju. Noc se může dívat na partii.
 en Thank you. The night can watch the game.
 uk Дякую. Ніч подивиться на гру.
-ru Спасибо. Ночь посмотрит на игру.
+ru Спасибо. Пусть ночь посмотрит партию.
 
 story.chess.log
 cs {name}: jedna rychlá partie šachů.
@@ -1181,7 +1181,7 @@ story.grandchild.text
 cs Fotka v telefonu, ukazuje ji každému okolo: čerstvé vnouče.
 en A photo on the phone, shown to anyone nearby: a brand-new grandchild.
 uk Фото в телефоні — показує кожному поруч: щойно народився онук.
-ru Фото в телефоне — показывает всем вокруг: только что родился внук.
+ru Фото в телефоне — показывает всем вокруг: новорождённый внук.
 
 story.grandchild.opt.look
 cs Pořádně si fotku prohlédnout
@@ -1208,22 +1208,22 @@ uk Бачите ці вушка? Точнісінько мої.
 ru Видите эти уши? Точь-в-точь мои.
 
 story.grandchild.react.cocoa
-cs Na malého Jonáše! Devět dní.
+cs Na malého Jonáše! Je mu devět dní.
 en To little Jonáš! Nine days old.
-uk За маленького Йонаша! Дев'ять днів.
+uk За маленького Йонаша! Йому дев'ять днів.
 ru За маленького Йонаша! Девять дней.
 
 story.grandchild.react.nod
-cs Není krásný? Devět dní.
+cs Není krásný? Je mu devět dní.
 en Isn't he lovely? Nine days old.
-uk Правда, гарний? Дев'ять днів.
+uk Правда ж, гарненький? Дев'ять днів від роду.
 ru Правда, красавец? Девять дней.
 
 story.grandchild.log
 cs {name}: čerstvé vnouče, ukázané celé kavárně.
 en {name}: a brand-new grandchild, shown to the whole café.
 uk {name}: новенький онук, показаний усій кав'ярні.
-ru {name}: новорождённый внук, показанный всему кафе.
+ru {name}: новорождённого внука увидело всё кафе.
 
 journal.caption.story.grandchild
 cs {name} a čerstvé vnouče
@@ -1243,7 +1243,7 @@ storm.forecast.text
 cs Celou noc má hustě sněžit. Na nádraží se bojí o trať.
 en Heavy snow all night. The station is worried about the line.
 uk Усю ніч сильний сніг. На вокзалі хвилюються за колію.
-ru Всю ночь сильный снег. На вокзале беспокоятся за линию.
+ru Всю ночь будет сильный снег. На вокзале беспокоятся за линию.
 
 storm.cancel.title
 cs Vlaky zrušeny
@@ -1264,7 +1264,7 @@ uk Усі, хто всередині, залишаються до ранку.
 ru Все, кто внутри, остаются до утра.
 
 app.bot.storm_cancel
-cs Sněhová bouře: trať je do 6:00 zavřená. Uvízlí cestující míří k vám. Postavte na čaj.
+cs Sněhová bouře: trať je do 6:00 zavřená. Uvízlí cestující míří k vám. Postav na čaj.
 en Snowstorm: the line is closed until 06:00. The stranded passengers are heading your way. Put the kettle on.
 uk Снігова буря: колію закрито до 06:00. Пасажири, що застрягли, вже йдуть до вас. Ставте чайник.
 ru Снежная буря: линия закрыта до 06:00. Застрявшие пассажиры уже идут к вам. Ставьте чайник.
@@ -1296,7 +1296,7 @@ ru {n} гостя остаются до утра
 storm.chip.stranded.many
 cs {n} hostů zůstává do rána
 en {n} guests stay the night
-uk {n} гостей залишаються до ранку
+uk {n} гостей залишається до ранку
 ru {n} гостей остаются до утра
 
 storm.act.blankets
@@ -1342,10 +1342,10 @@ uk Суп для всіх
 ru Суп для всех
 
 storm.cared.blankets
-cs Babiččiny deky vyšly ze skříně. Všem je teplo.
-en Grandma's blankets came out of the cupboard. Everyone's warm.
-uk Бабусині ковдри дістали з шафи. Усім тепло.
-ru Бабушкины пледы достали из шкафа. Всем тепло.
+cs Babiččiny deky se vytáhly zpod pultu. Všem je teplo.
+en Grandma's blankets came out from under the counter. Everyone's warm.
+uk Бабусині ковдри дістали з-під стійки. Усім тепло.
+ru Бабушкины пледы достали из-под стойки. Всем тепло.
 
 storm.cared.soup
 cs Velký hrnec je na sporáku: talíř polévky pro každého.
@@ -1380,22 +1380,22 @@ ru Ночь, когда снег закрыл линию
 # The 3:00 talk: {a} {b} {c} = the stranded strangers (nominative only).
 
 storm.talk.intro
-cs Tři ráno. Sníh na oknech a nikdo nikam nejde.
+cs Tři hodiny ráno. Sníh na oknech a nikdo nikam nejde.
 en Three in the morning. Snow against the windows, and nobody's going anywhere.
 uk Третя ночі. Сніг на вікнах, і ніхто нікуди не йде.
-ru Три часа ночи. Снег на окнах, и никто никуда не идёт.
+ru Три часа ночи. Снег бьёт в окна, и никто никуда не уходит.
 
 storm.talk.snow.1
 cs Tak. Dneska nikdo nikam nepojede.
 en So. Nobody's going anywhere tonight.
 uk Отже. Сьогодні ніхто нікуди не поїде.
-ru Итак. Сегодня никто никуда не поедет.
+ru Ну что ж. Сегодня никто никуда не едет.
 
 storm.talk.snow.2
 cs Telefon tvrdí, že první vlak jede v šest. Taky tvrdí, že je slunečno.
 en My phone says the first train is at six. It also says it's sunny.
 uk Телефон каже, що перший потяг о шостій. А ще каже, що сонячно.
-ru Телефон говорит, что первый поезд в шесть. А ещё говорит, что солнечно.
+ru Телефон пишет, что первый поезд в шесть. А ещё — что солнечно.
 
 storm.talk.snow.3
 cs Doma na mě stejně nikdo nečeká. Tady je aspoň teplo.
@@ -1431,7 +1431,7 @@ storm.talk.trains.2
 cs Frýdlant taky. Někdo tam drží večeři v teple. Teď už spíš snídani.
 en Frýdlant too. Someone there is keeping dinner warm. Breakfast now, I suppose.
 uk Фрідлант теж. Когось там чекає вечеря. Тепер уже, мабуть, сніданок.
-ru Фридлант тоже. Кого-то там ждёт ужин. Теперь уже, наверное, завтрак.
+ru Фридлант тоже. Там кто-то греет ужин. Теперь уже, наверное, завтрак.
 
 storm.talk.trains.3
 cs Bydlím pět minut odsud. Jen se mi nechtělo domů.
@@ -1443,7 +1443,7 @@ storm.talk.trains.4
 cs Pět minut? A pořád tady. {c} ví, kde je dobře.
 en Five minutes? And still here. {c} knows a good place.
 uk П'ять хвилин? І досі тут. {c} знає, де добре.
-ru Пять минут? И всё ещё здесь. {c} знает, где хорошо.
+ru Пять минут? И всё равно тут. {c} знает, где хорошо.
 
 storm.talk.trains.5
 cs Dnes tu nikdo není sám. Ještě čaj?
@@ -1452,10 +1452,10 @@ uk Сьогодні тут ніхто не сам. Ще чаю?
 ru Сегодня здесь никто не один. Ещё чаю?
 
 storm.talk.trains.6
-cs Ano, prosím. A povídejte o tomhle místě — působí tak staře.
+cs Ano, prosím. A povězte nám něco o tomhle místě — je tu cítit historie.
 en Yes, please. And tell us about this place — it feels so old.
 uk Так, будь ласка. І розкажіть про це місце — воно таке старе.
-ru Да, пожалуйста. И расскажите про это место — оно такое старое.
+ru Да, пожалуйста. И расскажите про это место — здесь всё такое старинное.
 
 storm.talk.trains.7
 cs Podívejte. Sníh zakryl koleje. Jako deka.
@@ -1467,4 +1467,4 @@ storm.talk.trains.8
 cs Šedesát let ho vedla moje babička. Tu lampu nechávala svítit pro někoho.
 en My grandma ran it for sixty years. She kept that lamp on for someone.
 uk Шістдесят років його тримала моя бабуся. Ця лампа світила для когось.
-ru Шестьдесят лет его держала моя бабушка. Эта лампа горела для кого-то.
+ru Шестьдесят лет его держала моя бабушка. И для кого-то не гасила эту лампу.

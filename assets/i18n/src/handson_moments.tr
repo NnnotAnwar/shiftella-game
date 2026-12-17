@@ -12,7 +12,7 @@ ru Просьба поставить пластинку
 moment.m_record_request.text
 cs „Karolino, nemáš něco takového… víš co. Jako za starých časů?“
 en "Karolina, have you got something a bit… you know. Like the old days?"
-uk «Кароліно, у тебе є щось таке… ну, розумієш. Як у старі часи?»
+uk «Кароліно, у вас є щось таке… ну, розумієте. Як у старі часи?»
 ru «Каролина, у тебя есть что-нибудь такое… ну, понимаешь. Как в старые времена?»
 
 moment.m_record_request.opt.put_on
@@ -68,7 +68,7 @@ moment.m_blackout_candles.result.candles
 cs Stůl po stolu se kavárna vrací — menší, teplejší, zlatá.
 en Table by table, the café comes back — smaller, warmer, gold.
 uk Столик за столиком кав'ярня повертається — менша, тепліша, золота.
-ru Столик за столиком кафе возвращается — меньше, теплее, золотое.
+ru Столик за столиком кафе возвращается — меньше, теплее, золотистое.
 
 moment.m_blackout_candles.result.torch
 cs Jeden paprsek světla a spousta trpělivých tváří.
@@ -90,7 +90,7 @@ uk Протікає дах
 ru Протекает крыша
 
 moment.m_leak_bucket.text
-cs Ťuk. Ťuk. Kapka dopadá přesně tam, kudy chodí lidé.
+cs Kap. Kap. Kapka dopadá přesně tam, kudy chodí lidi.
 en Plink. Plink. A drop lands right where people walk.
 uk Кап. Кап. Крапля падає саме там, де ходять люди.
 ru Кап. Кап. Капля падает ровно там, где ходят люди.
@@ -108,7 +108,7 @@ uk Викликати покрівельника
 ru Вызвать кровельщика
 
 moment.m_leak_bucket.result.bucket
-cs Z ťukání se stane malá melodie.
+cs Z kapání se stane malá melodie.
 en The plinks turn into a little tune.
 uk Капання перетворюється на маленьку мелодію.
 ru Капель превращается в маленькую мелодию.
@@ -136,7 +136,7 @@ moment.m_station_cat.text
 cs Nádražní kocour sedí u dveří, mokrý a důstojný, a dělá, že se na tebe nedívá.
 en The station cat sits by the door, wet and dignified, pretending not to look at you.
 uk Вокзальний кіт сидить біля дверей, мокрий і гідний, і вдає, що не дивиться на тебе.
-ru Вокзальный кот сидит у двери, мокрый и полный достоинства, и делает вид, что не смотрит на тебя.
+ru Вокзальная кошка сидит у двери, мокрая и полная достоинства, и делает вид, что не смотрит на тебя.
 
 moment.m_station_cat.opt.milk
 cs Podšálek mléka
@@ -160,19 +160,19 @@ moment.m_station_cat.result.milk
 cs Lap, lap, lap. Pomalé mrknutí — to je kočičí děkuju.
 en Lap, lap, lap. A slow blink — that's a thank-you in cat.
 uk Хлеп, хлеп, хлеп. Повільне кліпання — це котяче «дякую».
-ru Лак, лак, лак. Медленное моргание — это кошачье «спасибо».
+ru Кошка не спеша лакает. Медленно моргает — это кошачье «спасибо».
 
 moment.m_station_cat.result.ham
 cs Šunka zmizí dřív, než dopadne. Kocour zůstane o chvilku déle.
 en The ham is gone before it lands. The cat stays a little longer.
 uk Шинка зникає, ще не долетівши. Кіт лишається трохи довше.
-ru Ветчина исчезает, не долетев. Кот остаётся чуть дольше.
+ru Ветчина исчезает, не долетев до пола. Кошка остаётся чуть дольше.
 
 moment.m_station_cat.result.scratch
 cs Jestli tě zná, opře se. Jestli ne, odejde s velkou důstojností.
 en If it knows you, it leans in. If it doesn't, it leaves with great dignity.
 uk Якщо він тебе знає — притиснеться. Якщо ні — піде з великою гідністю.
-ru Если он тебя знает — прижмётся. Если нет — уйдёт с большим достоинством.
+ru Если она тебя знает — прильнёт. Если нет — уйдёт с огромным достоинством.
 
 moment.m_station_cat.expired
 cs Někdo nechal u dveří podšálek.
@@ -184,7 +184,7 @@ ru Кто-то оставил у двери блюдечко.
 moment.m_lost_traveller.title
 cs Ztracený cestující
 en A lost traveller
-uk Заблукалий пасажир
+uk Пасажир шукає дорогу
 ru Заблудившийся пассажир
 
 moment.m_lost_traveller.text
@@ -252,7 +252,7 @@ moment.m_stuffy_window.result.leave
 cs Útulné, i když trochu lepkavé.
 en Cosy, if a little sticky.
 uk Затишно, хоч і трохи липко.
-ru Уютно, хоть и немного липко.
+ru Уютно, хоть и душновато.
 
 # --- m_fogged_window -----------------------------------------------------------------------------------------
 moment.m_fogged_window.title
@@ -281,16 +281,16 @@ ru Как раз вовремя — свет поезда пробегает п�
 
 # --- m_sleeping_guest -----------------------------------------------------------------------------------------
 moment.m_sleeping_guest.title
-cs Někdo usnul
+cs Někdo spí
 en Someone fell asleep
-uk Хтось заснув
+uk Хтось дрімає
 ru Кто-то уснул
 
 moment.m_sleeping_guest.text
 cs Host podřimuje nad prázdným hrnkem, hlavu na ruce.
 en A guest has dozed off over an empty cup, head on their arm.
-uk Гість задрімав над порожньою чашкою, поклавши голову на руку.
-ru Гость задремал над пустой чашкой, положив голову на руку.
+uk Гість дрімає над порожньою чашкою, поклавши голову на руку.
+ru Гость дремлет над пустой чашкой, положив голову на руку.
 
 moment.m_sleeping_guest.opt.blanket
 cs Přikrýt dekou
@@ -323,10 +323,10 @@ uk Решту зробить дощ.
 ru Остальное сделает дождь.
 
 moment.m_sleeping_guest.result.water
-cs Pomalu se probudí, napije se a odchází lehčí, než přišel.
+cs Pomalu se probudí, napije se a odchází s lehčím srdcem.
 en They wake slowly, drink, and leave lighter than they came.
-uk Гість поволі прокидається, п'є і йде легшим, ніж прийшов.
-ru Гость медленно просыпается, пьёт и уходит легче, чем пришёл.
+uk Гість поволі прокидається, п'є воду й іде з легшим серцем.
+ru Гость медленно просыпается, пьёт и уходит с лёгкой душой.
 
 # --- m_drone_wrong_address ------------------------------------------------------------------------------------
 moment.m_drone_wrong_address.title
@@ -357,7 +357,7 @@ moment.m_drone_wrong_address.result.reroute
 cs Dvakrát pípne — asi děkuju — a odbzučí přes střechy.
 en It beeps twice — a thank-you, probably — and hums off over the roofs.
 uk Двічі пищить — мабуть, «дякую» — і гуде геть понад дахами.
-ru Дважды пищит — наверное, «спасибо» — и улетает, гудя, над крышами.
+ru Дважды пищит — наверное, «спасибо» — и с гудением улетает над крышами.
 
 moment.m_drone_wrong_address.result.keep
 cs Balíček čeká za pultem. Někdo si pro něj přijde.
@@ -369,7 +369,7 @@ moment.m_drone_wrong_address.expired
 cs Dron si cestu našel sám. Někdo mu zamával.
 en The drone found its own way. Somebody waved it off.
 uk Дрон сам знайшов дорогу. Хтось йому помахав.
-ru Дрон сам нашёл дорогу. Кто-то ему помахал.
+ru Дрон сам нашёл дорогу. Кто-то помахал ему вслед.
 
 moment.m_drone_wrong_address.thanks
 cs Zpráva od majitele dronu: „Díky za přesměrování!“ a 50 Kč.
@@ -378,38 +378,38 @@ uk Повідомлення від власника дрона: «Дякую з�
 ru Сообщение от владельца дрона: «Спасибо, что перенаправили!» и 50 Kč.
 
 moment.m_drone_wrong_address.parcel
-cs Majitelka balíčku se zastavila a nechala sklenici květů motýlího hrachu. „Za tu práci.“
+cs Pro balíček si přišli a nechali tu sklenici květů motýlího hrachu. „Za tu práci.“
 en The parcel's owner came by and left a jar of butterfly pea flowers. "For the trouble."
-uk Власниця посилки зайшла й залишила баночку квітів анчану. «За клопіт».
-ru Хозяйка посылки зашла и оставила баночку цветов анчана. «За хлопоты».
+uk По посилку зайшли й залишили баночку квітів анчану. «За клопіт».
+ru За посылкой зашли и оставили баночку цветов анчана. «За хлопоты».
 
 moment.m_drone_wrong_address.collected
-cs Majitel balíčku se zastavil, poděkoval a nechal dýško.
+cs Pro balíček si přišli, poděkovali a nechali dýško.
 en The parcel's owner came by, thanked you and left a tip.
-uk Власник посилки зайшов, подякував і залишив чайові.
-ru Владелец посылки зашёл, поблагодарил и оставил чаевые.
+uk По посилку зайшли, подякували й залишили чайові.
+ru За посылкой зашли, поблагодарили и оставили чаевые.
 
 # --- m_coffee_for_helper ------------------------------------------------------------------------------------------
 moment.m_coffee_for_helper.title
 cs Unavený pomocník
 en A tired helper
-uk Утомлений помічник
+uk Команда втомилася
 ru Уставший помощник
 
 moment.m_coffee_for_helper.text
 cs Pomocník zpomaluje a mne si oči, když si myslí, že se nikdo nedívá.
 en Your helper is moving slower, rubbing their eyes when they think nobody sees.
-uk Помічник рухається повільніше й тре очі, коли думає, що ніхто не бачить.
+uk Хтось із команди рухається повільніше й тре очі, коли думає, що ніхто не бачить.
 ru Помощник двигается медленнее и трёт глаза, когда думает, что никто не видит.
 
 moment.m_coffee_for_helper.opt.coffee
-cs Uvařit mu kafe
+cs Uvařit kafe
 en Make them a coffee
-uk Зварити йому каву
-ru Сварить ему кофе
+uk Зварити каву
+ru Сварить помощнику кофе
 
 moment.m_coffee_for_helper.opt.break
-cs Poslat ho na pauzu
+cs Poslat na pauzu
 en Send them on a break
 uk Відправити на перерву
 ru Отправить на перерыв
@@ -421,7 +421,7 @@ uk «Мені? Не треба було». Тримає чашку обома р
 ru «Мне? Не стоило». Держит чашку обеими руками.
 
 moment.m_coffee_for_helper.result.break
-cs Deset minut na zadních schodech. Vrací se s broukáním.
+cs Deset minut na zadních schodech. Vrátí se a pobrukuje si.
 en Ten minutes on the back step. They come back humming.
 uk Десять хвилин на задньому ґанку. Повертається, наспівуючи.
 ru Десять минут на заднем крыльце. Возвращается, напевая.
@@ -448,7 +448,7 @@ ru Развесить
 moment.m_hang_garlands.result.hang
 cs Okna, pult, dveře. Kavárna vypadá, jako by si na něco vzpomněla.
 en Windows, counter, door. The café looks like it remembered something.
-uk Вікна, стійка, двері. Кав'ярня виглядає так, ніби щось пригадала.
+uk Вікна, стійка, двері. Кав'ярня ніби щось пригадала.
 ru Окна, стойка, дверь. Кафе выглядит так, будто что-то вспомнило.
 
 moment.m_hang_garlands.expired
@@ -467,7 +467,7 @@ ru Ведро полное
 moment.m_leak_empty.text
 cs Kbelík pod kapajícím stropem skoro přetéká.
 en The bucket under the leak is nearly overflowing.
-uk Відро під протікаючою стелею от-от переповниться.
+uk Відро під протікою от-от переповниться.
 ru Ведро под протекающим потолком вот-вот переполнится.
 
 moment.m_leak_empty.opt.empty
@@ -479,12 +479,12 @@ ru Вылить
 moment.m_leak_empty.result.empty
 cs Vylito, zpátky na místě. Melodie začíná znovu.
 en Emptied, back in place. The tune starts over.
-uk Вилито, назад на місце. Мелодія починається знову.
-ru Вылито, обратно на место. Мелодия начинается заново.
+uk Вилито й поставлено на місце. Мелодія починається знову.
+ru Вылито и поставлено на место. Мелодия начинается заново.
 
 # --- m_busker -----------------------------------------------------------------------------------------------------------
 moment.m_busker.title
-cs Muzikant v dešti
+cs Hudba v dešti
 en A busker in the rain
 uk Вуличний музикант під дощем
 ru Уличный музыкант под дождём
@@ -526,7 +526,7 @@ uk Монета дзенькає. Пісня триває.
 ru Монетка звякает. Песня продолжается.
 
 moment.m_busker.result.ask_in
-cs Otřepe déšť a hraje u pódia. Sál ožije.
+cs Otřepe ze sebe déšť a hraje u pódia. Sál ožije.
 en They shake off the rain and play by the stage. The hall comes alive.
 uk Обтрушує дощ і грає біля сцени. Зала оживає.
 ru Стряхивает дождь и играет у сцены. Зал оживает.
@@ -540,7 +540,7 @@ ru Идёт снег
 
 moment.m_first_snow.text
 cs Za babiččiným oknem padá první letošní sníh, pomalu a tiše.
-en The first snow of the year is falling past grandma's window, slow and silent.
+en The first snow of the year is falling past Grandma's window, slow and silent.
 uk За бабусиним вікном падає перший цьогорічний сніг, повільно й тихо.
 ru За бабушкиным окном падает первый в этом году снег, медленно и тихо.
 
@@ -560,7 +560,7 @@ moment.m_first_snow.result.call_all
 cs Hosté, tým, i kocour — všichni u okna a nikdo nic neříká.
 en Guests, crew, even the cat — everyone at the window, saying nothing at all.
 uk Гості, команда, навіть кіт — усі біля вікна, і ніхто нічого не каже.
-ru Гости, команда, даже кот — все у окна, и никто ничего не говорит.
+ru Гости, команда, даже кошка — все у окна, и никто ничего не говорит.
 
 moment.m_first_snow.result.candle
 cs Malý plamínek proti sněhu. Lidé venku zpomalují, aby se podívali.
@@ -572,7 +572,7 @@ moment.m_first_snow.expired
 cs Sníh padal dál. Nikomu to nevadilo.
 en The snow kept falling. Nobody minded.
 uk Сніг падав далі. Нікого це не турбувало.
-ru Снег шёл дальше. Никто не возражал.
+ru А снег всё шёл. Никто не возражал.
 
 # --- m_umbrellas ------------------------------------------------------------------------------------------------------------
 moment.m_umbrellas.title
@@ -584,8 +584,8 @@ ru Повсюду мокрые зонты
 moment.m_umbrellas.text
 cs Liják, a každý host si půlku přinese s sebou dovnitř.
 en A downpour, and every guest brings half of it in with them.
-uk Злива, і кожен гість заносить половину її всередину.
-ru Ливень, и каждый гость приносит половину его с собой.
+uk Злива — і кожен гість приносить половину її з собою.
+ru Ливень, и каждый гость приносит с собой его добрую половину.
 
 moment.m_umbrellas.opt.stand
 cs Postavit stojan na deštníky
@@ -603,10 +603,10 @@ moment.m_umbrellas.result.stand
 cs Deštníky v řadě, zdvořile odkapávají.
 en Umbrellas in a row, dripping politely.
 uk Парасольки в ряд, чемно скрапують.
-ru Зонты в ряд, вежливо капают.
+ru Зонты стоят рядком и вежливо капают.
 
 moment.m_umbrellas.result.newspapers
-cs Včerejší zprávy, dnešní rohožka. Věra schvaluje.
+cs Včerejší zprávy, dnešní rohožka. Vera to schvaluje.
 en Yesterday's news, today's doormat. Vera approves.
 uk Учорашні новини — сьогоднішній килимок. Віра схвалює.
 ru Вчерашние новости — сегодняшний коврик. Вера одобряет.
@@ -619,10 +619,10 @@ uk Хтось щось забув
 ru Кто-то что-то забыл
 
 moment.m_forgotten_item.text
-cs Na prázdné židli visí deštník. Jeho majitel právě přechází ulici.
+cs Na prázdné židli visí deštník. Kdo ho tu nechal, právě přechází ulici.
 en An umbrella hangs from an empty chair. Its owner is just crossing the street.
 uk На порожньому стільці висить парасолька. Її власник саме переходить вулицю.
-ru На пустом стуле висит зонт. Его владелец как раз переходит улицу.
+ru На пустом стуле висит зонт, а его хозяин уже переходит улицу.
 
 moment.m_forgotten_item.opt.run
 cs Doběhnout ho
@@ -637,22 +637,22 @@ uk У коробку знахідок
 ru В коробку находок
 
 moment.m_forgotten_item.result.run
-cs Dostihneš ho na přechodu. Zasměje se a vtiskne ti do dlaně minci.
+cs Na přechodu to stihneš. Zasměje se a vtiskne ti do dlaně minci.
 en You catch them at the crossing. They laugh, and press a coin into your hand.
-uk Ти наздоганяєш його на переході. Він сміється й тисне тобі в долоню монету.
-ru Ты догоняешь его на переходе. Он смеётся и вкладывает тебе в ладонь монетку.
+uk Ти наздоганяєш власника на переході. У відповідь — сміх і монета в долоню.
+ru Ты догоняешь хозяина зонта на переходе. Смех — и в ладонь тебе ложится монетка.
 
 moment.m_forgotten_item.result.lost_found
-cs Do krabice. Před svítáním se pro něj vrátil.
+cs Do krabice. Před svítáním už je zpátky u majitele.
 en Into the box. They came back for it before dawn.
 uk У коробку. Ще до світанку по неї повернулися.
 ru В коробку. Ещё до рассвета за ним вернулись.
 
 moment.m_forgotten_item.expired
-cs Skončil v krabici ztrát a nálezů. Majitel se pro něj vrátil.
+cs Skončil v krabici ztrát a nálezů. Už si pro něj přišli.
 en It went into the lost & found box. Its owner came back for it.
-uk Парасолька потрапила в коробку знахідок. Власник по неї повернувся.
-ru Зонт попал в коробку находок. Владелец за ним вернулся.
+uk Парасолька потрапила в коробку знахідок. По неї згодом повернулися.
+ru Зонт попал в коробку находок. Потом за ним вернулись.
 
 # --- m_dead_phone -----------------------------------------------------------------------------------------------------------------
 moment.m_dead_phone.title
@@ -662,7 +662,7 @@ uk Розряджений телефон
 ru Разряженный телефон
 
 moment.m_dead_phone.text
-cs Host zírá na černou obrazovku. Jízdenka, mapa, celá jeho noc je v ní.
+cs Host zírá na černou obrazovku. Jízdenka, mapa, celá noc — všechno je v ní.
 en A guest stares at a black screen. Their ticket, their map, their whole night is on it.
 uk Гість дивиться на чорний екран. Квиток, мапа, уся ніч — там.
 ru Гость смотрит на чёрный экран. Билет, карта, вся ночь — там.
@@ -695,14 +695,14 @@ ru Гость с облегчением пересаживается.
 moment.m_tired_parent.title
 cs Unavený rodič
 en A tired parent
-uk Утомлений батько
+uk Утомлені з дороги
 ru Уставший родитель
 
 moment.m_tired_parent.text
-cs Rodič z vlaku, na klíně ospalé dítě, oba moc unavení, než aby si objednali.
+cs Rodič z vlaku, na klíně ospalé dítě, a na objednávání už nejsou síly.
 en A parent off the train, a sleepy child on their lap, both too tired to order.
 uk З поїзда — батько чи мати із сонною дитиною на руках, обоє надто втомлені, щоб замовити.
-ru С поезда — родитель с сонным ребёнком на коленях, оба слишком устали, чтобы заказать.
+ru С поезда — родитель с сонным ребёнком на коленях. Оба слишком устали, чтобы что-то заказать.
 
 moment.m_tired_parent.opt.warm_milk
 cs Teplé mléko na účet podniku
@@ -719,14 +719,14 @@ ru Плед для малыша
 moment.m_tired_parent.result.warm_milk
 cs Malé vypije půlku a usne. Rodič bez hlasu řekne „děkuju“.
 en The little one drinks half and falls asleep. The parent mouths "thank you".
-uk Мале випиває половину й засинає. Дорослий беззвучно шепоче «дякую».
-ru Малыш выпивает половину и засыпает. Взрослый беззвучно шепчет «спасибо».
+uk Мале випиває половину й засинає. У відповідь — беззвучне «дякую».
+ru Малыш выпивает половину и засыпает. Родитель беззвучно шепчет «спасибо».
 
 moment.m_tired_parent.result.blanket
 cs Zabalené jako malý balíček. Rodič se konečně opře.
 en Tucked in like a small parcel. The parent finally sits back.
-uk Загорнуте, як маленька посилка. Дорослий нарешті відкидається на спинку.
-ru Укутан, как маленькая посылка. Взрослый наконец откидывается на спинку.
+uk Загорнуте, як маленька посилка. Нарешті можна відкинутися на спинку стільця.
+ru Малыш укутан, как маленькая посылка. Родитель наконец откидывается на спинку стула.
 
 # --- m_delay_board ---------------------------------------------------------------------------------------------------------------------
 moment.m_delay_board.title
@@ -742,7 +742,7 @@ uk Вокзальне табло блимає ЗАТРИМКА. Кав'ярня,
 ru Вокзальное табло мигает ЗАДЕРЖКА. Кафе, полное людей, которые должны были быть где-то ещё.
 
 moment.m_delay_board.opt.refills
-cs Doléváme zdarma těm, co čekají
+cs Dolévat čekajícím zdarma
 en Free refills for the waiting
 uk Безкоштовна доливка для тих, хто чекає
 ru Бесплатная доливка тем, кто ждёт
@@ -757,13 +757,13 @@ moment.m_delay_board.result.refills
 cs Čekání najednou nikomu tolik nevadí.
 en Nobody minds waiting quite so much.
 uk Чекати вже нікому не так прикро.
-ru Ждать уже никому не так досадно.
+ru Ждать уже не так досадно.
 
 moment.m_delay_board.result.board
 cs Teď všichni vidí, jak minuty ubývají. Méně nervózních pohledů ke dveřím.
 en Now everyone can see the minutes tick down. Fewer anxious glances at the door.
 uk Тепер усі бачать, як спливають хвилини. Менше тривожних поглядів на двері.
-ru Теперь все видят, как утекают минуты. Меньше тревожных взглядов на дверь.
+ru Теперь все видят, как тают минуты. Меньше тревожных взглядов на дверь.
 
 # --- m_radio_tuning ------------------------------------------------------------------------------------------------------------------------
 moment.m_radio_tuning.title
@@ -794,25 +794,25 @@ moment.m_radio_tuning.opt.static
 cs Šum…
 en Static…
 uk Шум…
-ru Шум…
+ru Помехи…
 
 moment.m_radio_tuning.result.jazz
 cs Klavír, někde daleko, hraje jen pro noční směnu.
 en A piano, somewhere far away, playing just for the night shift.
 uk Піаніно, десь далеко, грає лише для нічної зміни.
-ru Пианино, где-то далеко, играет только для ночной смены.
+ru Где-то далеко играет пианино — только для ночной смены.
 
 moment.m_radio_tuning.result.waltz
 cs Babiččin valčík, tenký a stříbrný ze starého reproduktoru.
 en Grandma's waltz, thin and silver through the old speaker.
 uk Бабусин вальс, тонкий і срібний, зі старого динаміка.
-ru Бабушкин вальс, тонкий и серебряный, из старого динамика.
+ru Бабушкин вальс, тонкий и серебристый, из старого динамика.
 
 moment.m_radio_tuning.result.static
-cs Déšť v reproduktoru a na vteřinu hlas: „…osobní vlak Rn 333, nástupiště dvě…“ Pak nic.
-en Rain through the speaker, and for a second a voice: "…osobní vlak Rn 333, nástupiště dvě…" — stopping train Rn 333, platform two. Then nothing.
-uk Дощ у динаміку, і на секунду — голос: «…osobní vlak Rn 333, nástupiště dvě…» Потім нічого.
-ru Дождь в динамике, и на секунду — голос: «…osobní vlak Rn 333, nástupiště dvě…» Потом ничего.
+cs Déšť v reproduktoru a na vteřinu hlas: „…noční rychlík Rn 333, nástupiště dvě…“ Pak nic.
+en Rain through the speaker, and for a second a voice: "…noční rychlík Rn 333, nástupiště dvě…" — night express Rn 333, platform two. Then nothing.
+uk Дощ у динаміку, і на секунду — голос: «…noční rychlík Rn 333, nástupiště dvě…» — нічний експрес Rn 333, друга платформа. Потім нічого.
+ru Дождь в динамике, и на секунду — голос: «…noční rychlík Rn 333, nástupiště dvě…» — ночной экспресс Rn 333, вторая платформа. Потом ничего.
 
 # --- m_bulb_flicker -----------------------------------------------------------------------------------------------------------------------------
 moment.m_bulb_flicker.title
@@ -834,10 +834,10 @@ uk Бабусина запасна лампочка
 ru Бабушкина запасная лампочка
 
 moment.m_bulb_flicker.result.spare_bulb
-cs V šuplíku je krabička náhradních, popsaná jejím písmem. Náhradní žárovky schovávala šedesát let.
+cs V šuplíku je krabička s náhradními žárovkami, popsaná jejím písmem. Schovávala je šedesát let.
 en There's a box of spares in the drawer, labelled in her hand. She kept spares for sixty years.
 uk У шухляді — коробка запасних, підписана її рукою. Вона тримала запасні шістдесят років.
-ru В ящике — коробка запасных, подписанная её рукой. Она держала запасные шестьдесят лет.
+ru В ящике — коробка запасных, подписанная её рукой. Запасные у неё были все шестьдесят лет.
 
 # --- m_parcel_lviv ---------------------------------------------------------------------------------------------------------------------------------
 moment.m_parcel_lviv.title
@@ -868,7 +868,7 @@ moment.m_parcel_lviv.result.open
 cs Sušené ovoce, řepa, sklenice medu a lístek, který si přečte dvakrát. „Píše, ať krmím i tebe.“
 en Dried fruit, beetroot, a jar of honey and a note he reads twice. "She says to feed you too."
 uk Сухофрукти, буряк, банка меду й записка, яку він перечитує двічі. «Каже, щоб я й тебе годував».
-ru Сухофрукты, свёкла, банка мёда и записка, которую он перечитывает дважды. «Говорит, чтобы я и тебя кормил».
+ru Сухофрукты, свёкла, банка мёда и записка, которую он перечитывает дважды. «Пишет, чтобы я и тебя подкармливал».
 
 moment.m_parcel_lviv.result.morning
 cs Do rána čeká na polici. Oleh po něm pořád pokukuje.
@@ -893,7 +893,7 @@ moment.m_advent_candle.text
 cs Babiččin věnec na pultu, další svíčka čeká.
 en Grandma's wreath on the counter, the next candle waiting.
 uk Бабусин вінок на стійці, наступна свічка чекає.
-ru Бабушкин венок на стойке, следующая свеча ждёт.
+ru Бабушкин венок на стойке. Следующая свеча ждёт своей очереди.
 
 moment.m_advent_candle.opt.light
 cs Zapálit svíčku
@@ -918,7 +918,7 @@ moment.m_mikulas.text
 cs Tři studenti v kostýmech vtrhnou dovnitř ze sněhu: „Básnička za něco teplého?“
 en Three students in costume burst in from the snow: "A poem for something warm?"
 uk Троє студентів у костюмах вриваються зі снігу: «Віршик за щось тепле?»
-ru Трое студентов в костюмах врываются со снега: «Стишок за что-нибудь тёплое?»
+ru Трое студентов в костюмах вваливаются с улицы, все в снегу: «Стишок за что-нибудь тёплое?»
 
 moment.m_mikulas.opt.cocoa
 cs Horká čokoláda na účet podniku
@@ -961,13 +961,13 @@ moment.m_cat_name.title
 cs Kocour potřebuje jméno
 en The cat needs a name
 uk Котові потрібне ім'я
-ru Коту нужно имя
+ru Кошке нужно имя
 
 moment.m_cat_name.text
 cs Kocour tu teď bydlí. Všichni souhlasí. Je čas, aby měl jméno.
 en The cat lives here now. Everyone agrees. It's time it had a name.
 uk Кіт тепер живе тут. Усі згодні. Час йому мати ім'я.
-ru Кот теперь живёт здесь. Все согласны. Пора ему обзавестись именем.
+ru Кошка теперь живёт здесь. Все согласны. Пора ей обзавестись именем.
 
 moment.m_cat_name.opt.vlak
 * Vlak
@@ -982,16 +982,16 @@ moment.m_cat_name.result.vlak
 cs Vlak, jako ty vlaky, na které se dívá. Ani nezvedne hlavu. To znamená ano.
 en Vlak — Czech for "train", like the trains it watches. It doesn't look up. That means yes.
 uk Vlak — чеською «поїзд», як ті, за якими він стежить. Навіть голови не підводить. Отже, так.
-ru Vlak — по-чешски «поезд», как те, за которыми он следит. Даже головы не поднимает. Значит, да.
+ru Vlak — по-чешски «поезд», как те, за которыми она следит. Даже головы не поднимает. Значит, да.
 
 moment.m_cat_name.result.kofi
 cs Kofi. Očichá ti hrnek, jako by to potvrzoval.
 en Kofi. It sniffs your cup as if to confirm.
 uk Kofi. Він обнюхує твою чашку, ніби підтверджує.
-ru Kofi. Он обнюхивает твою чашку, будто подтверждает.
+ru Kofi. Она обнюхивает твою чашку, будто подтверждает.
 
 moment.m_cat_name.result.lidka
 cs Lidka. Stočí se v babiččině křesle, jako by to věděl odjakživa.
-en Lidka. It curls up in grandma's chair, as if it always knew.
+en Lidka. It curls up in Grandma's chair, as if it always knew.
 uk Lidka. Він згортається клубочком у бабусиному кріслі, ніби завжди знав.
-ru Lidka. Он сворачивается клубком в бабушкином кресле, будто всегда знал.
+ru Lidka. Она сворачивается клубком в бабушкином кресле, будто всегда это знала.

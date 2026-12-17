@@ -14,10 +14,10 @@ regular.guest_kseniia.bio
 cs Vede výtvarný ateliér ve staré továrně v Holešovicích. Chodí po půl třetí, s barvou na rukávu a vtipem v záloze. Pije dvojité espresso — „jednoduché je pro lidi se soukromým životem“.
 en Runs an art studio in an old factory in Holešovice. Comes in after half past two, paint on her sleeve and a joke ready. Drinks a double espresso — "a single is for people with a private life".
 uk Керує мистецькою студією на старій фабриці в Голешовицях. Приходить після пів на третю, з фарбою на рукаві й жартом напоготові. П'є подвійний еспресо — «одинарний — для тих, у кого є особисте життя».
-ru Руководит арт-студией на старой фабрике в Голешовице. Приходит после половины третьего, с краской на рукаве и шуткой наготове. Пьёт двойной эспрессо — «одинарный — для тех, у кого есть личная жизнь».
+ru Руководит арт-студией на старой фабрике в Голешовице. Приходит после половины третьего, с краской на рукаве и шуткой наготове. Пьёт двойной эспрессо: «одинарный — для тех, у кого есть личная жизнь».
 
 regular.guest_kseniia.ambient.rain
-cs Déšť? Skvělé. Lidi zůstanou déle a tváří se, že kvůli umění.
+cs Déšť? Skvělé. Lidi zůstanou déle a tváří se, že je to kvůli umění.
 en Rain? Perfect. People stay longer and pretend it's for the art.
 uk Дощ? Чудово. Люди лишаються довше й удають, що через мистецтво.
 ru Дождь? Отлично. Люди остаются подольше и делают вид, что ради искусства.
@@ -41,10 +41,10 @@ uk Пів на четверту. Художники сплять, а карти�
 ru Половина четвёртого. Художники спят, а картины наконец слушаются.
 
 regular.guest_kseniia.ambient.busy
-cs Plno. Dobře. Já mám publikum ráda.
+cs Plno. Dobře. Publikum mám ráda.
 en Full house. Good. I do love an audience.
 uk Повна зала. Добре. Я люблю публіку.
-ru Полный зал. Хорошо. Я люблю публику.
+ru Полный зал. Отлично. Обожаю публику.
 
 regular.guest_kseniia.ambient.quiet
 cs Klid. Fajn — aspoň chvíli nemusím být okouzlující.
@@ -53,7 +53,7 @@ uk Тихо. Добре — хоч трохи можна не бути чарі�
 ru Тихо. Хорошо — хоть немного можно не быть обаятельной.
 
 regular.guest_kseniia.ambient.coffee
-cs Dvojité espresso. Jednoduché je pro lidi, kteří mají soukromý život.
+cs Dvojité espresso. Jednoduché je pro lidi se soukromým životem.
 en A double espresso. A single is for people with a private life.
 uk Подвійний еспресо. Одинарний — для тих, у кого є особисте життя.
 ru Двойной эспрессо. Одинарный — для тех, у кого есть личная жизнь.
@@ -84,13 +84,13 @@ ru Особая гостья. Краска на рукаве и шутка на�
 
 # --- the easter egg: Anwar on night 24, only if she answered her ex (no names, ever)
 regular.guest_anwar.ambient.recommended
-cs Prý sem chodí i někdo, koho znám. Jen v jiné noci. No… není to jen tak někdo.
+cs Prý sem chodí i někdo, koho znám. Jen jindy. No… není to jen tak někdo.
 en Turns out someone I know comes here too. Just on other nights. Well… not just someone.
 uk Виявляється, сюди ходить і дехто, кого я знаю. Тільки в інші ночі. Ну… не просто дехто.
 ru Оказывается, сюда ходит и кое-кто, кого я знаю. Только в другие ночи. Ну… не просто кое-кто.
 
 scene.anwar_talk_24.07
-cs Prý sem chodí i někdo, koho znám. Jen v jiné noci. No… není to jen tak někdo.
+cs Prý sem chodí i někdo, koho znám. Jen jindy. No… není to jen tak někdo.
 en Turns out someone I know comes here too. Just on other nights. Well… not just someone.
 uk Виявляється, сюди ходить і дехто, кого я знаю. Тільки в інші ночі. Ну… не просто дехто.
 ru Оказывается, сюда ходит и кое-кто, кого я знаю. Только в другие ночи. Ну… не просто кое-кто.
@@ -105,7 +105,7 @@ ru Женщина с краской на манжетах пиджака раз�
 scene.kseniia_talk_3.02
 cs Nová tvář. Konečně. Všechny noční tváře v okolí už znám nazpaměť.
 en A new face. Finally. I know every night face around here by heart.
-uk Нове обличчя. Нарешті. Усі нічні обличчя в окрузі я вже знаю напам'ять.
+uk Нове обличчя. Нарешті. Усі тутешні нічні обличчя я знаю напам'ять.
 ru Новое лицо. Наконец-то. Все ночные лица в округе я уже знаю наизусть.
 
 scene.kseniia_talk_3.03
@@ -115,7 +115,7 @@ uk Довга ніч?
 ru Долгая ночь?
 
 scene.kseniia_talk_3.04
-cs Vedu ateliér ve staré továrně v Holešovicích. Celou noc jsme věšeli výstavu. Obrazy už visí rovně. Umělci méně.
+cs Vedu ateliér ve staré továrně v Holešovicích. Celou noc jsme věšeli výstavu. Obrazy už visí rovně. Umělci už tolik ne.
 en I run a studio in the old factory in Holešovice. We hung an exhibition all night. The paintings are straight now. The artists, less so.
 uk Я керую студією на старій фабриці в Голешовицях. Ми всю ніч вішали виставку. Картини вже висять рівно. Художники — не дуже.
 ru Я руковожу студией на старой фабрике в Голешовице. Мы всю ночь вешали выставку. Картины уже висят ровно. Художники — не очень.
@@ -123,8 +123,8 @@ ru Я руковожу студией на старой фабрике в Гол
 scene.kseniia_talk_3.05
 cs Oba jsme obsluhovali v italské restauraci, já a můj bývalý. Na place byl k nevydržení — nosil pět talířů najednou, jen aby to všichni viděli. A mě měl za holku, která všechno odpustí.
 en We both waited tables at an Italian place, my ex and I. He was unbearable on the floor — carried five plates at once just so everyone would see. And he took me for a girl who forgives everything.
-uk Ми обоє працювали офіціантами в італійському ресторані, я і мій колишній. На плаці він був нестерпний — носив по п'ять тарілок за раз, аби всі бачили. А мене мав за дівчину, яка все пробачить.
-ru Мы оба работали официантами в итальянском ресторане, я и мой бывший. На плаце он был невыносим — носил по пять тарелок за раз, лишь бы все видели. А меня держал за девушку, которая всё простит.
+uk Ми обоє працювали офіціантами в італійському ресторані, я і мій колишній. У залі він був нестерпний — носив по п'ять тарілок за раз, аби всі бачили. А мене мав за дівчину, яка все пробачить.
+ru Мы оба работали официантами в итальянском ресторане, я и мой бывший. В зале он был невыносим — носил по пять тарелок за раз, лишь бы все видели. А меня держал за девушку, которая всё простит.
 
 scene.kseniia_talk_3.06
 cs A ty neodpouštíš?
@@ -133,13 +133,13 @@ uk А ти не пробачаєш?
 ru А ты не прощаешь?
 
 scene.kseniia_talk_3.07
-cs Ale odpouštím. Jen nikdy nezapomenu objednávku.
+cs Ale odpouštím. Jen nikdy nezapomínám objednávky.
 en Oh, I forgive. I just never forget an order.
 uk Та пробачаю. Просто ніколи не забуваю замовлення.
-ru Да прощаю. Просто никогда не забываю заказ.
+ru Прощаю. Просто ни одного заказа не забываю.
 
 scene.kseniia_talk_3.08
-cs Neboj se prvních nocí. Noční směna je chvíle, kdy je každý host o kousek upřímnější. Zvykneš si.
+cs Neboj se prvních nocí. V noci je každý host o kousek upřímnější. Zvykneš si.
 en Don't be scared of the first nights. Night shift is when every guest is a bit more honest. You'll get used to it.
 uk Не бійся перших ночей. Нічна зміна — це коли кожен гість трохи щиріший. Звикнеш.
 ru Не бойся первых ночей. Ночная смена — это когда каждый гость чуть честнее. Привыкнешь.
@@ -158,7 +158,7 @@ uk Біля чашки в Ксенії засвічується телефон. 
 ru Рядом с чашкой у Ксении загорается телефон. Она долго на него смотрит — так смотрят на картину, когда не уверены, нравится ли она.
 
 scene.kseniia_talk_15.02
-cs Koukej. „Ahoj. Jak se máš?“
+cs Koukej. „Ahoj. Jak je?“
 en Look. "Hi. How are you?"
 uk Глянь. «Привіт. Як ти?»
 ru Смотри. «Привет. Как ты?»
@@ -176,16 +176,16 @@ uk Він?
 ru Он?
 
 scene.kseniia_talk_15.05
-cs On. Hvězda sálu. Teď píše nějakou aplikaci pro noční směny. Aby se lidem žilo líp, prý.
+cs On. Hvězda sálu. Teď píše nějakou aplikaci pro noční směny. Aby to lidi měli snazší, prý.
 en Him. The star of the dining room. He writes some app for night shifts now. To make people's lives easier, apparently.
-uk Він. Зірка залу. Тепер пише якийсь застосунок для нічних змін. Щоб людям жилося легше, кажуть.
-ru Он. Звезда зала. Теперь пишет какое-то приложение для ночных смен. Чтобы людям жилось легче, говорят.
+uk Він. Зірка залу. Тепер пише якийсь застосунок для нічних змін. Щоб людям жилося легше, нібито.
+ru Он. Звезда зала. Теперь пишет какое-то приложение для ночных смен. Чтобы людям жилось легче. Якобы.
 
 scene.kseniia_talk_15.06
-cs Karolina mrkne na Shiftellu ve vlastním telefonu: dnešní rozpis, zásoby, malý indigový měsíc. Líp. Prý.
+cs Karolina mrkne na Shiftellu ve vlastním telefonu: dnešní rozpis, zásoby, malý indigový měsíc. Snazší. Prý.
 en Karolina glances down at the Shiftella app on her own phone: tonight's rota, the stock list, a small indigo moon. Easier. Apparently.
-uk Кароліна зиркає на застосунок Shiftella у власному телефоні: сьогоднішній графік, запаси, маленький індиговий місяць. Легше. Кажуть.
-ru Каролина бросает взгляд на приложение Shiftella в своём телефоне: сегодняшний график, запасы, маленькая индиговая луна. Легче. Говорят.
+uk Кароліна зиркає на застосунок Shiftella у власному телефоні: сьогоднішній графік, запаси, маленький індиговий місяць. Легше. Нібито.
+ru Каролина бросает взгляд на приложение Shiftella в своём телефоне: сегодняшний график, запасы, маленькая индиговая луна. Легче. Якобы.
 
 scene.kseniia_talk_15.07
 cs Piercing mezi obočím bolel jednou. On bolel každý den. I když snídaně dělal fakt slušné.
@@ -212,16 +212,16 @@ uk Не відповідай.
 ru Не отвечай.
 
 scene.kseniia_talk_15.11
-cs Dobře. „Ahoj. Mám se fajn. A ty?“ Koukej — čtyři slova. Vedu.
+cs Dobře. „Ahoj. Fajn. A ty?“ Koukej — čtyři slova. Vedu.
 en Fine. "Hi. I'm fine. You?" Look — four words. I'm winning.
 uk Гаразд. «Привіт. Я добре. А ти?» Глянь — чотири слова. Я веду.
 ru Ладно. «Привет. Я хорошо. А ты?» Смотри — четыре слова. Я веду.
 
 scene.kseniia_talk_15.12
-cs Máš pravdu. Některé otázky je lepší nechat jen přečtené.
+cs Máš pravdu. Některé otázky je lepší nechat na „přečteno“.
 en You're right. Some questions are better left on read.
 uk Маєш рацію. Деякі питання краще лишити просто прочитаними.
-ru Ты права. Некоторые вопросы лучше оставить просто прочитанными.
+ru Ты права. На некоторые вопросы лучше не отвечать. Прочитано — и хватит.
 
 scene.kseniia_talk_15.13
 cs Otočí telefon displejem dolů a obejme šálek oběma dlaněmi.
@@ -246,7 +246,7 @@ scene.kseniia_talk_20.02
 cs Dvě minuty nic nejsou.
 en Two minutes is nothing.
 uk Дві хвилини — це ніщо.
-ru Две минуты — это ничего.
+ru Две минуты — это ерунда.
 
 scene.kseniia_talk_20.03
 cs Záleží na tom, kdo čeká.
@@ -270,13 +270,13 @@ scene.kseniia_talk_20.06
 cs Kseniia najde v telefonu jedno jméno, chvíli nad ním drží palec — a číslo smaže, rovnou tady nad šálkem.
 en Kseniia scrolls to a name, holds her thumb over it for a moment and deletes the number right there, over her cup.
 uk Ксенія знаходить у телефоні одне ім'я, якусь мить тримає над ним палець — і видаляє номер просто тут, над чашкою.
-ru Ксения находит в телефоне одно имя, мгновение держит над ним палец — и удаляет номер прямо здесь, над чашкой.
+ru Ксения находит в контактах одно имя, мгновение держит над ним палец — и удаляет номер прямо здесь, над чашкой.
 
 scene.kseniia_talk_20.07
-cs Světlo v okně se nechává svítit těm, na které čekáš. Jemu jsem ho zhasla.
+cs Světlo v okně necháváš svítit těm, na které čekáš. Jemu jsem ho zhasla.
 en You keep the light in the window for those you wait for. For him I switched it off.
 uk Світло у вікні лишають для тих, на кого чекаєш. Для нього я його вимкнула.
-ru Свет в окне оставляют для тех, кого ждёшь. Для него я его выключила.
+ru Свет в окне оставляют для тех, кого ждёшь. Для него я свет выключила.
 
 scene.kseniia_talk_20.08
 cs Jsi v pohodě?
@@ -288,7 +288,7 @@ scene.kseniia_talk_20.09
 cs Jsem v pohodě. Dvojité espresso si nechám. Bylo moje dřív než on.
 en I'm fine. The double espresso stays, though. It was mine before he was.
 uk Я в порядку. А подвійний еспресо залишу. Він був моїм ще до нього.
-ru В порядке. А вот двойной эспрессо оставлю. Он был моим ещё до него.
+ru В порядке. А двойной эспрессо я оставлю себе. Он был моим задолго до него.
 
 scene.kseniia_talk_20.10
 cs Od hvězdy sálu ani slovo. I to je zpráva.
@@ -300,13 +300,13 @@ scene.kseniia_talk_20.11
 cs Dneska jsem ve dvě vyprovodila poslední umělkyni. Brečela u vlastního obrazu. Já trochu taky — visel nakřivo.
 en Tonight I saw off the last artist at two. She cried in front of her own painting. So did I, a bit — it was hanging crooked.
 uk Сьогодні о другій я провела останню художницю. Вона плакала перед власною картиною. Я теж трохи — та висіла криво.
-ru Сегодня в два я проводила последнюю художницу. Она плакала перед своей картиной. Я тоже немного — та висела криво.
+ru Сегодня в два я проводила последнюю художницу. Она плакала перед своей картиной. Я тоже, немножко: картина висела криво.
 
 scene.kseniia_talk_20.12
 cs Přijď na další vernisáž. Je tam víno a umění nerozumí nikdo. Velmi upřímné.
 en Come to the next opening. There's wine, and nobody understands the art. Very honest.
 uk Приходь на наступне відкриття. Там є вино, і ніхто не розуміє мистецтва. Дуже щиро.
-ru Приходи на следующий вернисаж. Там есть вино, и никто не понимает искусства. Очень честно.
+ru Приходи на следующий вернисаж. Будет вино, и никто ничего не понимает в искусстве. Очень честно.
 
 scene.kseniia_talk_20.13
 cs Tak ti tu nechám svítit.

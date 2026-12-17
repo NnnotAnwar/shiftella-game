@@ -70,7 +70,7 @@ uk Філіп записав її сам, у своїй кімнаті, о че�
 ru Филип записал её сам, у себя в комнате, в четыре утра.
 
 record.rec_cafe_waltz.title
-cs Lídin valčík
+cs Lidin valčík
 en Lida's Waltz
 uk Лідин вальс
 ru Лидин вальс
@@ -136,7 +136,7 @@ uk Це співала моя мама. А я й забула.
 ru Это пела моя мама. А я и забыла.
 
 record.rec_folk_lullaby.liked.vera
-cs Hm. Tohle si Lída broukala. Falešně.
+cs Hm. Tohle si Lida broukala. Falešně.
 en Hm. Lida used to hum this one. Badly.
 uk Гм. Ліда це наспівувала. Фальшиво.
 ru Хм. Лида это напевала. Фальшиво.
@@ -289,13 +289,13 @@ uk Бабусин оригінал
 ru Бабушкин оригинал
 
 theme.grandma_original.desc
-cs Vybledlá tapeta s růžovými proužky, medově zbarvené dřevo, krajky a jantarové lampy. Přesně jak to Lída nechala.
+cs Vybledlá tapeta s růžovými proužky, medově zbarvené dřevo, krajky a jantarové lampy. Přesně jak to Lida nechala.
 en Faded rose-stripe wallpaper, honey-coloured wood, lace and amber lamps. Exactly as Lida left it.
 uk Вицвілі шпалери в рожеву смужку, дерево медового кольору, мереживо й бурштинові лампи. Точнісінько як лишила Ліда.
 ru Выцветшие обои в розовую полоску, дерево медового цвета, кружево и янтарные лампы. Точь-в-точь как оставила Лида.
 
 theme.grandma_original.missed
-cs Lídina tapeta… tys ji změnila. No. Teď je to tvoje kavárna.
+cs Lidina tapeta… tys ji změnila. No. Teď je to tvoje kavárna.
 en Lida's wallpaper… you changed it. Well. It's your café now.
 uk Лідині шпалери… ти їх змінила. Що ж. Тепер це твоя кав'ярня.
 ru Лидины обои… ты их сменила. Что ж. Теперь это твоё кафе.
@@ -365,7 +365,7 @@ uk Столик із бабусиним мереживом
 ru Столик с бабушкиным кружевом
 
 furniture.lace_tablecloth.desc
-cs Malý stolek pod jedním z Lídiných krajkových ubrusů.
+cs Malý stolek pod jedním z Lidiných krajkových ubrusů.
 en A small table under one of Lida's lace tablecloths.
 uk Маленький столик під однією з Лідиних мереживних скатертин.
 ru Маленький столик под одной из Лидиных кружевных скатертей.
@@ -748,7 +748,7 @@ uk Мірек вирішує. Я його не квапила.
 ru Мирек решает. Я его не торопила.
 
 journal.caption.arc.hana.1
-cs Hana se dnes smála: holčička jménem Lída.
+cs Hana se dnes smála: holčička jménem Lida.
 en Hana laughed tonight: a baby girl called Lida.
 uk Гана сьогодні сміялася: дівчинка на ім'я Ліда.
 ru Гана сегодня смеялась: девочка по имени Лида.
@@ -796,19 +796,19 @@ uk Останні 3:33. Годинники знову пішли.
 ru Последние 3:33. Часы снова пошли.
 
 journal.caption.arc.vera.1
-cs Věra a její křížovka, verbuje celou kavárnu.
+cs Vera a její křížovka, verbuje celou kavárnu.
 en Vera and her crossword, recruiting the whole café.
 uk Віра і її кросворд — вербує всю кав'ярню.
 ru Вера и её кроссворд — вербует всё кафе.
 
 journal.caption.arc.vera.2
-cs Věra zkontrolovala stůl. Prošel.
+cs Vera zkontrolovala stůl. Prošel.
 en Vera inspected the table. It passed.
 uk Віра перевірила стіл. Пройшов.
 ru Вера проверила стол. Прошёл.
 
 journal.caption.arc.vera.3
-cs Věra a babiččina kulajda. U první lžíce zavřela oči.
+cs Vera a babiččina kulajda. U první lžíce zavřela oči.
 en Vera and grandma's dill soup. She closed her eyes on the first spoon.
 uk Віра й бабусина кулайда. На першій ложці вона заплющила очі.
 ru Вера и бабушкина кулайда. На первой ложке она закрыла глаза.
@@ -898,7 +898,7 @@ uk 3:33. Чоловік у старому пальті замовив чай.
 ru 3:33. Мужчина в старом пальто заказал чай.
 
 journal.caption.scene.vera_recipe
-cs Věra diktovala, já zapisovala: kulajda.
+cs Vera diktovala, já zapisovala: kulajda.
 en Vera dictated, I wrote it down: grandma's dill soup.
 uk Віра диктувала, я записувала: кулайда.
 ru Вера диктовала, я записывала: кулайда.
@@ -995,7 +995,7 @@ uk Мірек двічі стукає по стійці.
 ru Мирек дважды стучит по стойке.
 
 ritual.vera
-cs Věra srovná cukřenku.
+cs Vera srovná cukřenku.
 en Vera straightens the sugar bowl.
 uk Віра поправляє цукорницю.
 ru Вера поправляет сахарницу.

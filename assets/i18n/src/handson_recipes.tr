@@ -4,7 +4,7 @@
 
 # --- recipes: starters ---------------------------------------------------------------------------
 recipe.r_black.name
-cs Černá, jak ji dělala Lída
+cs Černá, jak ji dělala Lida
 en Black, like Lida made it
 uk Чорна, як у Ліди
 ru Чёрный, как у Лиды
@@ -300,7 +300,7 @@ uk Бабусина кулайда
 ru Бабушкина кулайда
 
 recipe.r_kulajda.desc
-cs Krémová polévka z hub a kopru s bramborem — Lídin recept.
+cs Krémová polévka z hub a kopru s bramborem — Lidin recept.
 en Creamy mushroom and dill soup with potato — Lida's own.
 uk Вершковий суп із грибами, кропом і картоплею — Лідин рецепт.
 ru Сливочный суп с грибами, укропом и картошкой — Лидин рецепт.
@@ -342,7 +342,7 @@ uk Вірин маковий колач, підігрітий
 ru Верин маковый колач, подогретый
 
 recipe.r_vera_kolac.desc
-cs Mák a tvaroh, prohřátý skrz naskrz, jak Věra trvá.
+cs Mák a tvaroh, prohřátý skrz naskrz, jak Vera trvá.
 en Poppy seed and curd cheese, warmed through, the way Vera insists.
 uk Мак і сир, прогрітий наскрізь, як наполягає Віра.
 ru Мак и творог, прогретый насквозь, как настаивает Вера.
@@ -916,7 +916,7 @@ uk Нове в книзі: {recipe}
 ru Новое в книге: {recipe}
 
 book.margin_note
-cs Lídina poznámka na okraji: …{ingredient}.
+cs Lidina poznámka na okraji: …{ingredient}.
 en Lida's margin note: …{ingredient}.
 uk Лідина нотатка на полях: …{ingredient}.
 ru Лидина пометка на полях: …{ingredient}.
@@ -940,7 +940,7 @@ uk Хтось зі стоянки таксі може знати.
 ru Кто-то со стоянки такси может знать.
 
 book.hint.vera
-cs Zeptej se Věry. Bude dělat, že ti to říct nechce.
+cs Zeptej se Very. Bude dělat, že ti to říct nechce.
 en Ask Vera. She'll pretend not to want to tell you.
 uk Спитай Віру. Вона вдаватиме, що не хоче розповідати.
 ru Спроси Веру. Она будет делать вид, что не хочет рассказывать.
@@ -1000,7 +1000,7 @@ uk Щось, що могло б прийти в посилці зі Львова
 ru Что-то, что могло бы прийти в посылке из Львова.
 
 book.gated.r_kulajda
-cs Zbytek by věděla Věra.
+cs Zbytek by věděla Vera.
 en Vera would know the rest of this one.
 uk Решту знає Віра.
 ru Остальное знает Вера.

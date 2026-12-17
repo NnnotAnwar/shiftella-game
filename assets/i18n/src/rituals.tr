@@ -312,7 +312,7 @@ en Shelves counted: about {n} portions in stock. I'll warn you early if anything
 uk Полиці пораховано: запасів приблизно на {n} порцій. Якщо щось закінчуватиметься, попереджу заздалегідь.
 ru Полки пересчитаны: запасов примерно на {n} порций. Если что-то будет заканчиваться, предупрежу заранее.
 
-# Grandma's habits (sim::rituals): Lída's note in her own hand once an item was done by hand
+# Grandma's habits (sim::rituals): Lida's note in her own hand once an item was done by hand
 # on rituals.habit_nights nights (same voice as note.*: short, plain, a little wise), and the
 # perk for good (lowercase; it follows "From now on: " / "Grandma's habit: ").
 habit.light_window.note

@@ -8,13 +8,13 @@ uk Ануар
 ru Ануар
 
 regular.guest_anwar.bio
-cs Tichý host, kolem třicítky. Sedne si k zásuvce, pracuje na notebooku, objedná ovesné flat white a kolem druhé odchází.
+cs Tichý host, něco před třicítkou. Sedne si k zásuvce, pracuje na notebooku, objedná si ovesné flat white a kolem druhé odchází.
 en A quiet guest, late twenties. Sits by the socket, works on his laptop, orders an oat flat white and leaves around two.
 uk Тихий гість, під тридцять. Сідає біля розетки, працює на ноутбуці, замовляє вівсяний флет вайт і йде близько другої.
 ru Тихий гость, под тридцать. Садится у розетки, работает за ноутбуком, заказывает флэт уайт на овсяном и уходит около двух.
 
 regular.guest_anwar.ambient.rain
-cs Mám rád, když za mě mluví déšť.
+cs Mám rád, když mluví jen déšť.
 en I like it when the rain does the talking.
 uk Люблю, коли замість мене говорить дощ.
 ru Люблю, когда вместо меня говорит дождь.
@@ -38,7 +38,7 @@ uk Уже північ? Курсору байдуже.
 ru Уже полночь? Курсору всё равно.
 
 regular.guest_anwar.ambient.late
-cs Dvě ráno je ta nejupřímnější hodina.
+cs Druhá ráno je nejupřímnější hodina.
 en Two in the morning is the most honest hour.
 uk Друга ночі — найчесніша година.
 ru Два часа ночи — самый честный час.
@@ -68,7 +68,7 @@ uk Чоловік біля розетки підводить очі від но�
 ru Мужчина у розетки поднимает глаза от ноутбука, будто удивлён, что его кто-то заметил.
 
 scene.anwar_talk_9.02
-cs Promiňte, trochu jsem se zamotal. Dělám malou hru. O noční kavárně v dešti.
+cs Promiňte, nějak jsem se do toho zabral. Dělám malou hru. O noční kavárně v dešti.
 en Sorry, I got a bit lost in it. I'm making a small game. About a night café in the rain.
 uk Вибачте, трохи захопився. Я роблю маленьку гру. Про нічну кав'ярню під дощем.
 ru Простите, немного увлёкся. Я делаю маленькую игру. Про ночное кафе под дождём.
@@ -128,13 +128,13 @@ uk Він закриває ноутбук, лишає біля чашки рів
 ru Он закрывает ноутбук, оставляет у чашки ровно столько, сколько нужно, и застёгивает пальто.
 
 scene.anwar_talk_24.06
-cs Můj vlak. Dobrou noc — a ať to světlo svítí.
+cs Jede mi vlak. Dobrou noc — a nechte to světlo svítit.
 en My train. Good night — and keep the light on.
 uk Мій поїзд. Добраніч — і хай це світло горить.
-ru Мой поезд. Спокойной ночи — и пусть этот свет горит.
+ru Мой поезд. Спокойной ночи — и не гасите свет.
 
 ui.ending.credits_thanks
-cs Díky, Anwar — za Shiftellu a za každou noční směnu, která je díky ní o kousek lehčí.
+cs Díky, Anware — za Shiftellu a za každou noční směnu, která je díky ní o kousek lehčí.
 en Thank you, Anwar — for Shiftella, and for every night shift it makes a little lighter.
 uk Дякуємо, Ануаре, — за Shiftella і за кожну нічну зміну, яку вона робить трохи легшою.
 ru Спасибо, Ануар, — за Shiftella и за каждую ночную смену, которую она делает чуточку легче.

@@ -7,7 +7,7 @@ uk Мірек
 ru Мирек
 
 regular.mirek.bio
-cs Miroslav Dvořák, 80. Poslední taxikář v Holešovicích, který ještě řídí sám. Každou noc černou a topinku. Platí přesně, dýško nedává.
+cs Miroslav Dvořák, 80. Poslední taxikář v Holešovicích, který ještě řídí sám. Každou noc si dá černou a topinku. Platí přesně, dýško nedává.
 en Miroslav Dvořák, 80. The last taxi driver in Holešovice who still drives himself. Black coffee and toast every night. Pays exact, never tips.
 uk Мирослав Дворжак, 80. Останній таксист у Голешовицях, який ще кермує сам. Щоночі чорна кава й грінка. Платить без решти, чайових не дає.
 ru Мирослав Дворжак, 80. Последний таксист в Голешовице, который ещё водит сам. Каждую ночь чёрный кофе и тост. Платит без сдачи, чаевых не оставляет.
@@ -19,28 +19,28 @@ uk Тут колись було повно до ранку. За Ліди.
 ru Здесь когда-то было полно до утра. При Лиде.
 
 regular.mirek.line.0b
-cs Roboti jezdí líp. Ale nevědí, kde se prodává nejlepší topinka.
+cs Roboti jezdí líp. Ale nevědí, kde dělají nejlepší topinky.
 en Robots drive better. But they don't know where the best toast is.
 uk Роботи їздять краще. Але не знають, де найкраща грінка.
 ru Роботы водят лучше. Но не знают, где лучший тост.
 
 regular.mirek.line.1a
-cs Nalej mi jako Lidě. Ona to věděla… no, nic.
+cs Nalej mi jako Lidě. Ona věděla… ale nic.
 en Pour it like you would for Lida. She knew… never mind.
 uk Наливай, як Ліді. Вона знала… та нічого.
-ru Наливай, как Лиде. Она знала… да ничего.
+ru Наливай, как Лиде. Она знала… а, неважно.
 
 regular.mirek.line.2a
-cs Ta tabule má malé písmo. Za to moje oči nemůžou.
+cs Ta tabule má moc malé písmo. Mýma očima to není.
 en That board has small letters. It's not my eyes.
 uk На тій дошці дрібні літери. Справа не в моїх очах.
-ru На той доске мелкие буквы. Дело не в моих глазах.
+ru Буквы на доске мелкие. Глаза тут ни при чём.
 
 regular.mirek.line.3a
-cs Dnes jsem přišel pěšky. Je to hezčí, než jsem myslel.
+cs Dneska jsem šel pěšky. Je to hezčí, než jsem čekal.
 en I walked here tonight. It's nicer than I thought.
 uk Сьогодні я прийшов пішки. Це приємніше, ніж я думав.
-ru Сегодня я пришёл пешком. Это приятнее, чем я думал.
+ru Сегодня пришёл пешком. Оказалось, приятнее, чем думал.
 
 regular.mirek.line.4a
 cs Dvacet gramů. A celý život.
@@ -61,7 +61,7 @@ uk Гана
 ru Гана
 
 regular.hana.bio
-cs Hana Janoušková, 38, noční sestra z okresní nemocnice. Pauza ve dvě, polévka po směně. Spěchá vždycky.
+cs Hana Janoušková, 38, noční sestra z místní nemocnice. Pauza ve dvě, polévka po směně. Pořád spěchá.
 en Hana Janoušková, 38, night nurse at the district hospital. Break at two, soup after the shift. Always in a hurry.
 uk Гана Яноушкова, 38, нічна медсестра районної лікарні. Перерва о другій, суп після зміни. Завжди поспішає.
 ru Гана Яноушкова, 38, ночная медсестра районной больницы. Перерыв в два, суп после смены. Всегда спешит.
@@ -79,7 +79,7 @@ uk …
 ru …
 
 regular.hana.line.1a
-cs Dnes tři příjmy a jeden porod. Holčička. Jmenuje se Lida, věřili byste?
+cs Dneska tři příjmy a jeden porod. Holčička. Jmenuje se Lida, představ si.
 en Three admissions and one birth tonight. A girl. Her name's Lida, would you believe it?
 uk Сьогодні три госпіталізації й одні пологи. Дівчинка. Назвали Лідою, уявляєш?
 ru Сегодня три госпитализации и одни роды. Девочка. Назвали Лидой, представляешь?
@@ -97,7 +97,7 @@ uk З Дрездена знову писали. Платять удвічі бі
 ru Из Дрездена снова писали. Платят вдвое больше. А здесь… здесь я знаю каждого.
 
 regular.hana.line.4a
-cs Rozhodla jsem se. Už opravdu.
+cs Rozhodla jsem se. Tentokrát doopravdy.
 en I've decided. For real this time.
 uk Я вирішила. Цього разу точно.
 ru Я решила. На этот раз точно.
@@ -111,7 +111,7 @@ ru Господин в сером пальто
 regular.guest_333.bio
 cs Přichází přesně ve 3:33, odchází ve 3:50. Čaj s citronem, dva cukry. Platí mincemi, které už nejsou penězi.
 en Arrives at exactly 3:33, leaves at 3:50. Tea with lemon, two sugars. Pays with coins that are no longer money.
-uk Приходить рівно о 3:33, іде о 3:50. Чай із лимоном, два цукри. Платить монетами, які вже не гроші.
+uk Приходить рівно о 3:33, іде о 3:50. Чай із лимоном, дві ложечки цукру. Платить монетами, які вже не гроші.
 ru Приходит ровно в 3:33, уходит в 3:50. Чай с лимоном, два сахара. Платит монетами, которые уже не деньги.
 
 regular.guest_333.line.0a
@@ -121,7 +121,7 @@ uk …
 ru …
 
 regular.guest_333.line.1a
-cs Vy si je nechte. Já je už nepotřebuju.
+cs Nechte si je. Mně už k ničemu nejsou.
 en You keep them. I don't need them anymore.
 uk Залиште собі. Мені вони вже ні до чого.
 ru Оставьте себе. Мне они уже ни к чему.
@@ -133,10 +133,10 @@ uk Досі світиться. Це добре.
 ru Всё ещё горит. Это хорошо.
 
 regular.guest_333.line.3a
-cs Jednou jsem jel. Vrátit se jsem nestihl.
+cs Jednou jsem odjel. Zpátky už jsem se nedostal.
 en I left once. I never managed to come back.
 uk Одного разу я поїхав. Повернутися не встиг.
-ru Однажды я уехал. Вернуться не успел.
+ru Однажды я уехал. Вернуться так и не получилось.
 
 regular.guest_333.line.4a
 cs Dnes zastaví. Cítím to.
@@ -151,25 +151,25 @@ uk Пані Віра
 ru Пани Вера
 
 regular.vera.bio
-cs Vera Soukupová, 83, vdova a Lidina spolužačka i soupeřka. Od půl jedné do tří luští křížovky. Na špinavý stůl je přísná.
+cs Vera Soukupová, 83, vdova, Lidina spolužačka a soupeřka. Od půl jedné do tří luští křížovky. Přísná na čisté stoly.
 en Vera Soukupová, 83, widow, Lida's classmate and rival. Does crosswords from half past midnight to three. Strict about dirty tables.
 uk Віра Соукупова, 83, вдова, Лідина однокласниця й суперниця. Розв'язує кросворди з пів на першу до третьої. Сувора до брудних столів.
 ru Вера Соукупова, 83, вдова, одноклассница и соперница Лиды. Решает кроссворды с половины первого до трёх. Строга к грязным столам.
 
 regular.vera.line.0a
-cs Lida by takhle neudělala.
+cs Lida by to takhle neudělala.
 en Lida wouldn't have done it like that.
 uk Ліда б так не зробила.
 ru Лида бы так не сделала.
 
 regular.vera.line.0b
-cs Osm písmen, „ten, kdo čeká". Hm.
+cs Osm písmen, „ta, která čeká“. Hm.
 en Eight letters, "one who waits". Hm.
 uk Вісім літер, «той, хто чекає». Гм.
 ru Восемь букв, «тот, кто ждёт». Хм.
 
 regular.vera.line.1a
-cs Pojďte sem, mladí. „Noční pták, pět písmen." Ne, Mirek to není.
+cs Pojďte sem, mladí. „Noční pták, pět písmen.“ Ne, Mirek to není.
 en Come here, young people. "Night bird, five letters." No, it isn't Mirek.
 uk Ходіть-но сюди, молодь. «Нічний птах, п'ять літер». Ні, це не Мірек.
 ru Идите-ка сюда, молодёжь. «Ночная птица, пять букв». Нет, это не Мирек.
@@ -181,13 +181,13 @@ uk Цей стіл чистий. Ліда була б… ну, задоволе�
 ru Этот стол чистый. Лида была бы… ну, довольна.
 
 regular.vera.line.3a
-cs Ještě talíř kulajdy. Pro vzpomínku.
+cs Ještě talíř kulajdy. Na staré časy.
 en Another bowl of dill soup. For old times' sake.
 uk Ще тарілку кулайди. На згадку.
-ru Ещё тарелку кулайды. На память.
+ru Ещё тарелку кулайды. По старой памяти.
 
 regular.vera.line.4a
-cs Zítra přivedu kamarádky. Připrav se.
+cs Zítra přivedu přítelkyně. Připrav se.
 en Tomorrow I'm bringing friends. Brace yourself.
 uk Завтра приведу подруг. Готуйся.
 ru Завтра приведу подруг. Готовься.
@@ -199,7 +199,7 @@ uk Філіп
 ru Филип
 
 regular.filip.bio
-cs Filip Kadlec, 22, student techniky. Celou noc u zásuvky s notebookem, každou hodinu černou. Platí málo, zůstává dlouho.
+cs Filip Kadlec, 22, student techniky. Celou noc u zásuvky s notebookem, každou hodinu jedno černé. Platí málo, sedí dlouho.
 en Filip Kadlec, 22, technical university student. All night by the socket with his laptop, a black coffee every hour. Pays little, stays long.
 uk Філіп Кадлец, 22, студент політеху. Цілу ніч біля розетки з ноутбуком, щогодини чорна кава. Платить мало, сидить довго.
 ru Филип Кадлец, 22, студент политеха. Всю ночь у розетки с ноутбуком, каждый час чёрный кофе. Платит мало, сидит долго.
@@ -217,10 +217,10 @@ uk Ще одну чорну. Ентропія зростає.
 ru Ещё один чёрный. Энтропия растёт.
 
 regular.filip.line.1a
-cs Kluci z ročníku se ptali, kde se dá učit v noci. Řekl jsem jim to. Promiňte.
+cs Kluci z ročníku se ptali, kde se dá v noci učit. Tak jsem jim to řekl. Promiň.
 en The guys from my year asked where you can study at night. I told them. Sorry.
 uk Хлопці з курсу питали, де можна вчитися вночі. Я сказав. Вибач.
-ru Ребята с курса спрашивали, где можно заниматься ночью. Я сказал. Прости.
+ru Ребята с курса спрашивали, где можно заниматься ночью. Я им сказал. Извини.
 
 regular.filip.line.2a
 cs …
@@ -229,7 +229,7 @@ uk …
 ru …
 
 regular.filip.line.3a
-cs Opravný termín v pátek. Držte mi palce.
+cs V pátek mám opravák. Drž mi palce.
 en Resit on Friday. Keep your fingers crossed.
 uk Перескладання в п'ятницю. Тримай за мене кулаки.
 ru Пересдача в пятницу. Держи за меня кулаки.
@@ -247,7 +247,7 @@ uk Радек
 ru Радек
 
 regular.radek.bio
-cs Radek Macek, 52, výpravčí. Dvakrát za noc „na pět minut", v jednu a v půl páté. Káva s sebou, hned.
+cs Radek Macek, 52, výpravčí. Dvakrát za noc „na pět minut“, v jednu a v půl páté. Káva s sebou, hned.
 en Radek Macek, 52, station dispatcher. Twice a night "for five minutes", at one and half past four. Coffee to go, now.
 uk Радек Мацек, 52, черговий по станції. Двічі за ніч «на п'ять хвилин» — о першій і о пів на п'яту. Кава з собою, негайно.
 ru Радек Мацек, 52, дежурный по станции. Дважды за ночь «на пять минут» — в час и в половине пятого. Кофе с собой, немедленно.
@@ -262,7 +262,7 @@ regular.radek.line.1a
 cs Dám vědět, kdyby měl rychlík zpoždění. Kvůli vašim zásobám.
 en I'll let you know if the express is running late. For your stock's sake.
 uk Попереджу, якщо експрес запізнюватиметься. Заради ваших запасів.
-ru Предупрежу, если экспресс будет опаздывать. Ради ваших запасов.
+ru Предупрежу, если экспресс опоздает. Вам ведь запасы рассчитывать.
 
 regular.radek.line.2a
 cs Poslední služba. Zvláštní pocit.
@@ -271,7 +271,7 @@ uk Остання зміна. Дивне відчуття.
 ru Последняя смена. Странное чувство.
 
 regular.radek.line.3a
-cs Víte, jak se v osmdesátém pátém zasekl rychlík v závějích? Sedněte si.
+cs Víte o tom rychlíku, co v pětaosmdesátém uvízl v závějích? Sedněte si.
 en Do you know about the express that got stuck in the snowdrifts in '85? Sit down.
 uk Знаєте, як у вісімдесят п'ятому експрес застряг у заметах? Сідайте.
 ru Знаете, как в восемьдесят пятом экспресс застрял в сугробах? Садитесь.
@@ -283,22 +283,22 @@ uk Лорі
 ru Лори
 
 regular.lori.bio
-cs Loreta „Lori" Benešová, 27, pouliční muzikantka. Hraje na nástupišti v dešti. Platí písničkou.
+cs Loreta „Lori“ Benešová, 27, pouliční muzikantka. Hraje na nástupišti v dešti. Platí písničkou.
 en Loreta "Lori" Benešová, 27, street musician. Plays on the platform in the rain. Pays with a song.
 uk Лорета «Лорі» Бенешова, 27, вулична музикантка. Грає на пероні під дощем. Платить піснею.
 ru Лорета «Лори» Бенешова, 27, уличная музыкантка. Играет на перроне под дождём. Платит песней.
 
 regular.lori.line.0a
 cs Prší. Nástupiště v Holešovicích má nejlepší akustiku v Praze.
-en It's raining. Holešovice's platform has the best acoustics in Prague.
+en It's raining. The platform at Holešovice has the best acoustics in Prague.
 uk Іде дощ. Перон у Голешовицях має найкращу акустику в Празі.
-ru Идёт дождь. У перрона в Голешовице лучшая акустика в Праге.
+ru Дождь. Лучшая акустика в Праге — на перроне в Голешовице.
 
 regular.lori.line.1a
-cs Jedna pro paní s křížovkou. Ta se mračí nejhezčeji.
+cs Tahle je pro paní s křížovkou. Mračí se ze všech nejhezčeji.
 en This one's for the crossword lady. She frowns the prettiest.
 uk Ця — для пані з кросвордом. Вона найгарніше хмуриться.
-ru Эта — для пани с кроссвордом. Она красивее всех хмурится.
+ru Эта песня — для пани с кроссвордом. Она красивее всех хмурится.
 
 regular.lori.line.2a
 cs Pódium! Opravdové! No, skoro.
@@ -315,13 +315,13 @@ ru Сегодня играю по-настоящему. Скажи всем.
 # Everyday hellos on walking in (regulars.ron `greetings`), in turn with the stage lines
 
 regular.mirek.hello.1
-cs Dobrý večer, děvče. To samé co vždycky.
+cs Večer, holka. To co vždycky.
 en Evening, girl. The usual.
-uk Добрий вечір, дівчинко. Як завжди.
-ru Добрый вечер, девочка. Как обычно.
+uk Добрий вечір, дівчино. Як завжди.
+ru Вечер добрый, девочка. Как обычно.
 
 regular.mirek.hello.2
-cs Na silnicích je dnes klid.
+cs Na silnicích je dneska klid.
 en Quiet on the roads tonight.
 uk На дорогах сьогодні тихо.
 ru На дорогах сегодня тихо.
@@ -330,7 +330,7 @@ regular.mirek.hello.3
 cs Kolena hlásí déšť. Nikdy se nepletou.
 en My knees say rain. They're never wrong.
 uk Коліна кажуть, буде дощ. Вони не помиляються.
-ru Колени говорят — будет дождь. Они не ошибаются.
+ru Колени ноют — к дождю. Они не врут.
 
 regular.mirek.hello.4
 cs Černou, a nešetři.
@@ -342,7 +342,7 @@ regular.hana.hello.1
 cs Ahoj! Neptej se, to byla noc.
 en Hi! Don't ask, it's been a night.
 uk Привіт! Не питай, ну й ніч.
-ru Привет! Не спрашивай, ну и ночка.
+ru Привет! Не спрашивай. Ну и ночка.
 
 regular.hana.hello.2
 cs Pět minut klidu. Jen pět.
@@ -351,13 +351,13 @@ uk П'ять хвилин тиші. Лише п'ять.
 ru Пять минут тишины. Всего пять.
 
 regular.hana.hello.3
-cs Tvoje káva je o parník lepší než ta naše.
+cs Tvoje kafe strčí to naše do kapsy.
 en Your coffee beats ours by a mile.
 uk Твоя кава в сто разів краща за нашу.
 ru Твой кофе в сто раз лучше нашего.
 
 regular.hana.hello.4
-cs Ještě stojíš? Já taky, nějak.
+cs Ještě stojíš? Já taky. Ani nevím jak.
 en Still standing? Me too, somehow.
 uk Ще тримаєшся? Я теж, якось.
 ru Ещё держишься? Я тоже, кое-как.
@@ -408,7 +408,7 @@ regular.vera.hello.4
 cs Hm. Zase to tu voní jako u ní.
 en Mm. It smells like her café again.
 uk Гм. Тут знову пахне, як у неї.
-ru Хм. Здесь снова пахнет, как у неё.
+ru М-м. Опять пахнет, как у Лиды.
 
 regular.filip.hello.1
 cs Ahoj! Je moje zásuvka volná?
@@ -417,16 +417,16 @@ uk Привіт! Моя розетка вільна?
 ru Привет! Моя розетка свободна?
 
 regular.filip.hello.2
-cs Další noc s učením. Kávu, prosím.
+cs Další noc nad skripty. Kafe, prosím.
 en Another night of studying. Coffee, please.
 uk Ще одна ніч за навчанням. Каву, будь ласка.
 ru Ещё одна ночь за учёбой. Кофе, пожалуйста.
 
 regular.filip.hello.3
-cs Já a můj notebook přejeme dobrý večer.
+cs Můj notebook a já přejeme dobrý večer.
 en My laptop and I say good evening.
 uk Я і мій ноутбук кажемо: добрий вечір.
-ru Я и мой ноутбук говорим: добрый вечер.
+ru Мы с ноутбуком говорим: добрый вечер.
 
 regular.filip.hello.4
 cs Kdybych usnul, vzbuď mě ve čtyři.
@@ -441,7 +441,7 @@ uk Добрий вечір. З собою, як завжди.
 ru Добрый вечер. С собой, как всегда.
 
 regular.radek.hello.2
-cs Dneska všechno na čas. Skoro.
+cs Dneska jede všechno včas. Skoro.
 en Everything on time tonight. Almost.
 uk Сьогодні все за розкладом. Майже.
 ru Сегодня всё по расписанию. Почти.
@@ -450,7 +450,7 @@ regular.radek.hello.3
 cs Vedete to tu jako jízdní řád. Myslím to hezky.
 en You run this place like a timetable. I mean that kindly.
 uk Ви ведете це місце, як розклад. Кажу це по-доброму.
-ru Вы ведёте это место, как расписание. Я по-доброму.
+ru У вас тут всё как по расписанию. Это комплимент.
 
 regular.radek.hello.4
 cs Pět minut, pak zpátky k vlakům.
@@ -462,7 +462,7 @@ regular.lori.hello.1
 cs Ahoj! Mám v hlavě novou písničku.
 en Hey! Got a new song stuck in my head.
 uk Привіт! У мене в голові нова пісня.
-ru Привет! У меня в голове новая песня.
+ru Привет! В голове крутится новая песня.
 
 regular.lori.hello.2
 cs Prsty mám zmrzlé. Něco teplého?
