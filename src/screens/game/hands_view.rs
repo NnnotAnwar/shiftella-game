@@ -12,7 +12,7 @@ use crate::content::Content;
 use crate::content::handson::Taste;
 use crate::map::TILE;
 use crate::render::{
-    self, OrderMark, TasteIcon, draw_order_mark, draw_queue_chips, draw_tip_coin, draw_tip_float,
+    self, OrderMark, TasteIcon, draw_order_mark, draw_queue_chips, draw_tip_coin,
     draw_wish_bubble, emote_anchor, queue_chip_rects,
 };
 use crate::ui::RectExt;
@@ -899,16 +899,8 @@ pub fn draw_world(
             true,
         );
     }
-    // floats: "+38 Kč" over the jar, "Perfect · Lovely" over a served guest
-    for f in &g.hands.floats {
-        let age = t - f.born;
-        if age < 0.0 {
-            continue;
-        }
-        let args = super::resolve_args(loc, &f.args);
-        let text = wv::tr_args(loc, &f.text, &args);
-        draw_tip_float(f.at, &text, age);
-    }
+    // (the floats — "+38 Kč" over the jar, "Perfect · Lovely" over a served guest — are
+    // drawn in screen space by `hands_ui::floats`, at a readable size at any zoom)
     // the swipe hint over a dirt blot (a click, not a swipe)
     if let Some((tile, since)) = g.hands.swipe_hint {
         let age = t - since;

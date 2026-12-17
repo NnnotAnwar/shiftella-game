@@ -197,6 +197,70 @@ pub fn hud(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     tip_jar(g, ui, cx);
 }
 
+/// How long a float shows (s); it rises and fades over that.
+const FLOAT_SECS: f32 = 1.4;
+
+/// The small floats over the café ("+38 Kč" over the jar, "Perfect · Lovely" over a served
+/// guest, "The milk is out" over the fridge), drawn in screen space so they keep a readable
+/// size at any zoom and follow the text size. One per piece (a newer one over the same stove
+/// replaces the older), and floats that would cross are stacked instead of overprinted.
+pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    if g.world.phase() != Phase::Night || g.hands.floats.is_empty() {
+        return;
+    }
+    let loc = cx.loc;
+    let t = ui.theme.clone();
+    let now = g.time;
+    // newest first: the newest float sits where it was born, older ones make room above
+    let mut live: Vec<&hands::Float> = g
+        .hands
+        .floats
+        .iter()
+        .filter(|f| (0.0..FLOAT_SECS).contains(&(now - f.born)))
+        .collect();
+    live.sort_by(|a, b| b.born.total_cmp(&a.born));
+    let mut seen: Vec<Vec2> = Vec::new();
+    let mut placed: Vec<Rect> = Vec::new();
+    let st = t.small_medium().weight(crate::ui::Weight::SemiBold);
+    let pad = vec2(6.0, 2.0);
+    for f in live {
+        // one float per piece / guest: the newest says what is happening now
+        if seen.iter().any(|p| p.distance(f.at) < 4.0) {
+            continue;
+        }
+        seen.push(f.at);
+        let age = now - f.born;
+        let k = age / FLOAT_SECS;
+        let fade = (1.0 - k).powf(0.7) * (age / 0.12).min(1.0);
+        let args = super::resolve_args(&loc, &f.args);
+        let text = super::world_view::tr_args(&loc, &f.text, &args);
+        if text.is_empty() {
+            continue;
+        }
+        let anchor = world_to_ui(g, ui, f.at);
+        let rise = 6.0 + 18.0 * (1.0 - (1.0 - k).powi(2));
+        let w = ui.fonts.measure(&text, &st) + pad.x * 2.0;
+        let h = st.line_h() + pad.y * 2.0;
+        let mut r = Rect::new(anchor.x - w / 2.0, anchor.y - rise - h, w, h);
+        // stack over the ones already placed (a few steps at most)
+        for _ in 0..6 {
+            match placed.iter().find(|p| p.overlaps(&r)) {
+                Some(p) => r.y = p.y - h - 2.0,
+                None => break,
+            }
+        }
+        placed.push(r);
+        fill_rrect(r, h / 2.0, with_a(t.ink, 0.55 * fade));
+        let col = with_a(Color::from_hex(0xffd88a), fade);
+        ui.fonts.draw(
+            &text,
+            r.x + pad.x,
+            ui.fonts.baseline_in(r, &st),
+            &st.color(col),
+        );
+    }
+}
+
 fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let content = cx.content;
     let loc = cx.loc;

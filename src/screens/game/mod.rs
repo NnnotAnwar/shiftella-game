@@ -1888,6 +1888,8 @@ impl GameScreen {
         } else if stories_ui::talk_ui(self, ui, cx, dt) {
             // the storm's 03:00 talk holds the café (letterbox, dialogue)
         } else {
+            // the floats over the café first: every card and panel covers them
+            hands_ui::floats(self, ui, cx);
             signature_ui::board(self, ui, cx);
             hud::draw(self, ui, cx);
             if self.summary.is_none() {
