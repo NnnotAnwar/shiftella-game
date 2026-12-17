@@ -1,6 +1,6 @@
 # Vendored crates
 
-Patches are numbered across all vendored crates (1–12 miniquad, 13– quad-snd).
+Patches are numbered across all vendored crates (1–12 miniquad, 13–15 quad-snd, 16– macroquad).
 
 ## `miniquad` 0.4.11 (patched)
 
@@ -225,3 +225,40 @@ When bumping macroquad/quad-snd, check whether upstream stopped asserting on a m
 device; if so drop `vendor/quad-snd`, the `[patch.crates-io]` entry and the direct dependency
 (and the game's status check), otherwise re-copy the new version from
 `~/.cargo/registry/src/*/quad-snd-*` and re-apply `git log -p -- vendor/quad-snd`.
+
+## `macroquad` 0.4.16 (patched)
+
+An unmodified copy of `macroquad` 0.4.16 from crates.io (`src/`, licences, README; the
+`Cargo.toml` without its examples and tests), wired in through `[patch.crates-io]`, plus the
+patches below (marked `[shiftella patch]`, all in `src/text/atlas.rs`).
+
+### Why
+
+Hitches when new text appears (a toast, a card, the summary, a first Russian letter): every
+glyph added to a font atlas marked it dirty, and the next use re-uploaded the **whole** atlas
+texture (1024² or 2048² RGBA: 4–16 MB per font face) — 10–15 ms on an M-series Mac, one at
+60 ms, a few times a minute; more on integrated graphics. Glyphs were also copied pixel by
+pixel through `f32` colours.
+
+### What the patch does
+
+16. **Partial atlas uploads.** `cache_sprite` keeps the rectangle written since the last
+    upload; `texture()` uploads only that (`texture_update_part`), a few KB. A regrowth still
+    makes a new texture from the whole image (as before).
+17. **Row copies** of a glyph into the atlas instead of `get_pixel` / `set_pixel` per pixel
+    (the same bytes: the `u8 → f32 → u8` round trip is exact for all 256 values).
+18. `[lints.rust]` in its `Cargo.toml` keeps it as quiet as the crates.io build (a path
+    dependency's warnings are not capped): its `one_screenshot` cfg, `static_mut_refs`,
+    `mismatched_lifetime_syntaxes`.
+
+Measured (three autoplayed nights ×3 — en night 27, cs night 5, ru night 12 — 3000 frames
+each at 1280×720 and 1920×1080, `SHIFTELLA_PROFILE`, M-series Mac): frames over 8 ms went
+from 27 to 6 in all, the worst from 12–60 ms to 8–17 ms; a frame that rasterises new glyphs
+costs 3–5 ms on average (was 4–6).
+
+### Updating
+
+When bumping macroquad, check whether its atlas uploads only what changed; if so drop
+`vendor/macroquad` and its `[patch.crates-io]` line, otherwise re-copy the new version from
+`~/.cargo/registry/src/*/macroquad-*` (drop the `[[example]]` / `[[test]]` tables from its
+`Cargo.toml`) and re-apply `git log -p -- vendor/macroquad`.

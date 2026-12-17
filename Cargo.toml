@@ -26,7 +26,9 @@ opt-level = 3
 
 # miniquad 0.4.11 with a fix for a stale texture-binding cache (black text after a font atlas
 # regrows) and Windows DPI / fullscreen fixes; quad-snd 0.2.8 (macroquad's audio) that runs
-# silent instead of panicking when there is no audio output device. See vendor/README.md.
+# silent instead of panicking when there is no audio output device; macroquad 0.4.16 whose
+# font atlases upload only the glyphs added, not the whole texture. See vendor/README.md.
 [patch.crates-io]
+macroquad = { path = "vendor/macroquad" }
 miniquad = { path = "vendor/miniquad" }
 quad-snd = { path = "vendor/quad-snd" }
