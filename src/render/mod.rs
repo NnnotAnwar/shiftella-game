@@ -28,6 +28,10 @@
 //! - Floors / walls: [`draw_floor`]`("floor_wood"|"floor_tile"|"floor_carpet"|"pavement", tile)`,
 //!   [`draw_wall`]`(tile, WallMask::compute(..), WallKind)`, [`window_glass_rect`],
 //!   [`StaticLayer`] — a render-target cache of the static parts.
+//! - Floor dressing (static layer, after every floor tile): [`draw_floor_wear`] along
+//!   [`cafe_wear_paths`], [`draw_floor_marks`]; the sidewalk in front of the café:
+//!   [`draw_sidewalk_static`] (static) + [`draw_sidewalk_live`] and [`sidewalk_lights`]
+//!   (every frame). `Lighting::window_rain` adds rain shadows to the windows' light.
 //! - Street: [`draw_outside`]`(rect, t)`, [`draw_train`], [`outside_lights`],
 //!   [`draw_holo_sign`], [`Weather`] (`draw_rain`, `draw_window_rain`).
 //! - Depth: [`RenderQueue`] — `push_*` with a key, then `flush()`.
@@ -95,9 +99,10 @@ pub mod colors;
 pub mod dawn;
 pub mod draw;
 mod equipment;
-pub mod faces;
 pub mod exterior;
+pub mod faces;
 mod festive;
+mod floor_fx;
 mod furniture;
 mod handson;
 mod helper_ring;
@@ -120,6 +125,10 @@ pub use equipment::{
 pub use festive::{
     GarlandSpan, GarlandStyle, Garlands, advent_wreath_lights, bow, draw_advent_wreath,
     draw_tip_jar,
+};
+pub use floor_fx::{
+    WearPath, cafe_wear_paths, draw_bar_mat, draw_doormat, draw_floor_marks, draw_floor_wear,
+    draw_sidewalk_live, draw_sidewalk_static, sidewalk_lights,
 };
 pub use furniture::{
     COUNTER_H, FURNITURE_IDS, FurnitureState, JOIN_E, JOIN_N, JOIN_S, JOIN_W, counter_joins,

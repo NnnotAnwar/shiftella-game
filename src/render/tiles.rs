@@ -184,66 +184,124 @@ pub fn draw_floor(kind: &str, tile: Vec2) {
             }
         }
         _ if decor().floor == FloorVariant::Parquet => draw_parquet(p, tx, ty),
-        _ => {
-            // wood: 4 planks per tile, staggered seams (tinted by the decor theme)
-            let st = decor();
-            let ph = TILE / 4.0;
-            let tones = [0x83594a, 0x7a5243, 0x8c6150, 0x734c3e, 0x7f5647];
-            for row in 0..4 {
-                let gy = ty * 4 + row;
-                let y = p.y + row as f32 * ph;
-                // a plank is 3 tiles long, shifted per row
-                let offset = (hash01(gy as u32 * 7 + 3) * 3.0 * TILE).floor();
-                let board_len = 3.0 * TILE;
-                let local = (p.x + offset).rem_euclid(board_len);
-                let seam_x = p.x + (board_len - local);
-                let segs: [(f32, f32, i32); 2] = if seam_x < p.x + TILE {
-                    [(p.x, seam_x, 0), (seam_x, p.x + TILE, 1)]
-                } else {
-                    [(p.x, p.x + TILE, 0), (0.0, 0.0, 9)]
-                };
-                for (x0, x1, k) in segs {
-                    if k == 9 || x1 - x0 < 0.5 {
-                        continue;
-                    }
-                    let board_id = ((p.x + offset) / board_len).floor() as i32 + k;
-                    let tone = tones[(hash((gy * 31 + board_id * 17) as u32) % 5) as usize];
-                    let base = mix(Color::from_hex(tone), st.floor_tint, st.floor_mix);
-                    rect_v(x0, y, x1 - x0, ph, tint_light(base, 0.04), shade(base, 0.9));
-                    // grain
-                    for g in 0..2 {
-                        let gy2 = y + 4.0 + g as f32 * 6.0 + hash2(gy, board_id + g) * 3.0;
-                        draw_line(x0, gy2, x1, gy2, 0.7, alpha(shade(base, 0.75), 0.35));
-                    }
-                }
-                if seam_x < p.x + TILE {
-                    draw_line(
-                        seam_x,
-                        y + 0.5,
-                        seam_x,
-                        y + ph - 0.5,
-                        1.0,
-                        alpha(Color::from_hex(0x2c1c1a), 0.6),
-                    );
-                }
-                draw_line(
-                    p.x,
-                    y + ph - 0.5,
-                    p.x + TILE,
-                    y + ph - 0.5,
-                    1.0,
-                    alpha(Color::from_hex(0x2c1c1a), 0.55),
-                );
-                draw_line(
-                    p.x,
-                    y + 0.6,
-                    p.x + TILE,
-                    y + 0.6,
-                    0.8,
-                    alpha(tint_light(Color::from_hex(tones[0]), 0.3), 0.25),
-                );
+        _ => draw_planks(p, ty),
+    }
+}
+
+/// Average length of a floor board (world px); real boards run 80..240 px.
+const BOARD_CELL: f32 = 2.5 * TILE;
+
+/// The butt joint of row `gy` inside cell `k` (world x): one joint per cell, anywhere in its
+/// middle 60 %, so neighbouring rows never line up and boards differ in length.
+fn board_joint(gy: i32, k: i32) -> f32 {
+    let off = hash01(gy as u32 * 7 + 3) * BOARD_CELL;
+    k as f32 * BOARD_CELL + off + BOARD_CELL * (0.2 + 0.6 * hash2(gy * 13 + 5, k))
+}
+
+/// The board of row `gy` around world x: (id, start x, end x).
+fn board_at(gy: i32, x: f32) -> (i32, f32, f32) {
+    let off = hash01(gy as u32 * 7 + 3) * BOARD_CELL;
+    let mut k = ((x - off) / BOARD_CELL).floor() as i32;
+    if board_joint(gy, k) > x {
+        k -= 1;
+    }
+    (k, board_joint(gy, k), board_joint(gy, k + 1))
+}
+
+/// Wooden planks, 4 rows per tile: boards of mixed length with staggered butt joints, each its
+/// own tone (warm, reddish or greyed), a soft sheen along its length, grain, now and then a
+/// knot, two nail heads at each joint. Deterministic per board, tinted by the decor theme.
+fn draw_planks(p: Vec2, ty: i32) {
+    let st = decor();
+    let ph = TILE / 4.0;
+    let gap = Color::from_hex(0x2c1c1a);
+    let dark = Color::from_hex(0x684233);
+    let light = Color::from_hex(0x9a6b58);
+    let red = Color::from_hex(0x8c5444);
+    let grey = Color::from_hex(0x7a5c50);
+    for row in 0..4 {
+        let gy = ty * 4 + row;
+        let y = p.y + row as f32 * ph;
+        let (x_end, mut x) = (p.x + TILE, p.x);
+        while x < x_end - 0.01 {
+            let (id, b0, b1) = board_at(gy, x + 0.01);
+            let x1 = b1.min(x_end);
+            let seed = (gy * 31 + id * 17) as u32;
+            let h = hash01(seed);
+            let mut base = mix(dark, light, hash01(seed ^ 0x5bd1));
+            if h > 0.82 {
+                base = mix(base, red, 0.45);
+            } else if h < 0.14 {
+                base = mix(base, grey, 0.5);
             }
+            let base = mix(base, st.floor_tint, st.floor_mix);
+            // sheen: a slow brightness wave along the board (continuous across tiles)
+            let len = (b1 - b0).max(1.0);
+            let phase = hash01(seed ^ 0x9e37) * std::f32::consts::TAU;
+            let sheen = |xx: f32| 0.95 + 0.07 * ((xx - b0) / len * 3.1 + phase).sin();
+            let (cl, cr) = (shade(base, sheen(x)), shade(base, sheen(x1)));
+            quad(
+                [vec2(x, y), vec2(x1, y), vec2(x1, y + ph), vec2(x, y + ph)],
+                [
+                    tint_light(cl, 0.05),
+                    tint_light(cr, 0.05),
+                    shade(cr, 0.88),
+                    shade(cl, 0.88),
+                ],
+            );
+            // grain: two or three long fibres at a board-fixed height
+            let fibres = 2 + (hash(seed ^ 0x77) % 2) as i32;
+            for g in 0..fibres {
+                let fy = y + 3.0 + hash2(gy * 5 + g, id) * (ph - 6.0);
+                let a = 0.18 + 0.2 * hash2(id + g, gy);
+                draw_line(x, fy, x1, fy, 0.7, alpha(shade(base, 0.72), a));
+            }
+            // a knot (only fully inside this tile, so the next tile can't cut it)
+            if hash01(seed ^ 0x4c1) > 0.7 {
+                let kx = b0 + len * (0.2 + 0.6 * hash01(seed ^ 0x2f));
+                if kx > p.x + 6.0 && kx < x_end - 6.0 && kx > x + 4.0 && kx < x1 - 4.0 {
+                    let ky = y + ph * (0.35 + 0.3 * hash01(seed ^ 0x13));
+                    ellipse(kx, ky, 5.0, 2.6, alpha(shade(base, 0.86), 0.8));
+                    ellipse(kx, ky, 3.2, 1.6, alpha(shade(base, 0.7), 0.85));
+                    ellipse(kx - 0.6, ky - 0.4, 1.4, 0.8, alpha(shade(base, 0.5), 0.9));
+                }
+            }
+            // the joint at the board's start: a dark gap, a lit bevel, two nail heads
+            if (b0 - x).abs() < 0.02 && b0 > p.x + 0.01 {
+                draw_line(b0, y + 0.5, b0, y + ph - 0.5, 1.0, alpha(gap, 0.6));
+                draw_line(
+                    b0 + 1.0,
+                    y + 1.0,
+                    b0 + 1.0,
+                    y + ph - 1.5,
+                    0.8,
+                    alpha(tint_light(base, 0.3), 0.25),
+                );
+                for (nx, ny) in [(b0 - 3.0, y + 4.0), (b0 + 3.5, y + ph - 4.5)] {
+                    if nx > p.x + 1.5 && nx < x_end - 1.5 {
+                        draw_circle(nx, ny, 0.8, alpha(shade(base, 0.55), 0.5));
+                    }
+                }
+            }
+            x = x1;
         }
+        // the long gaps between rows, and the lit top edge of each row
+        draw_line(
+            p.x,
+            y + ph - 0.5,
+            p.x + TILE,
+            y + ph - 0.5,
+            1.0,
+            alpha(gap, 0.5),
+        );
+        draw_line(
+            p.x,
+            y + 0.6,
+            p.x + TILE,
+            y + 0.6,
+            0.8,
+            alpha(tint_light(light, 0.3), 0.2),
+        );
     }
 }
 
@@ -282,6 +340,18 @@ fn draw_parquet(p: Vec2, tx: i32, ty: i32) {
         0.8,
         alpha(tint_light(Color::from_hex(tones[2]), 0.3), 0.2),
     );
+}
+
+/// The puddle on pavement tile (tx, ty), if it has one: (centre in world px, half width).
+/// Shared with the live wet reflections (`floor_fx::draw_sidewalk_live`).
+pub(super) fn pavement_puddle(tx: i32, ty: i32) -> Option<(Vec2, f32)> {
+    if hash2(tx * 3 + 1, ty * 7 + 5) <= 0.74 {
+        return None;
+    }
+    let p = vec2(tx as f32, ty as f32) * TILE;
+    let cx = p.x + TILE * (0.3 + hash2(tx, ty + 9) * 0.4);
+    let cy = p.y + TILE * (0.35 + hash2(tx + 4, ty) * 0.3);
+    Some((vec2(cx, cy), 16.0 + hash2(tx + 2, ty + 2) * 10.0))
 }
 
 /// Wet street cobbles (as in `draw_outside`): stones in staggered rows,
@@ -328,10 +398,8 @@ fn draw_pavement(p: Vec2, tx: i32, ty: i32) {
         }
     }
     // a puddle on roughly every fourth tile
-    if hash2(tx * 3 + 1, ty * 7 + 5) > 0.74 {
-        let cx = p.x + TILE * (0.3 + hash2(tx, ty + 9) * 0.4);
-        let cy = p.y + TILE * (0.35 + hash2(tx + 4, ty) * 0.3);
-        let w = 16.0 + hash2(tx + 2, ty + 2) * 10.0;
+    if let Some((pc, w)) = pavement_puddle(tx, ty) {
+        let (cx, cy) = (pc.x, pc.y);
         ellipse_v(
             cx,
             cy,

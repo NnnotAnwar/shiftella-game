@@ -162,6 +162,9 @@ pub struct Lighting {
     /// The hall's coziness 0..1 (0.5 = neutral): higher = warmer lamps, softer shadows,
     /// more bloom (`design/handson.md` §11.3). See also `draw_dust_motes`.
     pub coziness: f32,
+    /// Rain on the windows 0..2 (`Weather::intensity`): the panes of moonlight on the floor
+    /// get the moving shadows of the streaks running down the glass. 0 = dry.
+    pub window_rain: f32,
     /// The render target the view camera draws into (`None` = the screen).
     out: Option<RenderTarget>,
 }
@@ -234,6 +237,7 @@ impl Lighting {
             resolution: 0.5,
             bloom: 1.0,
             coziness: 0.5,
+            window_rain: 0.0,
             out: None,
         }
     }
@@ -300,6 +304,58 @@ impl Lighting {
                 0.45 * TILE,
                 a,
             );
+            self.add_window_panes(g, floor, strength, i as u32);
+        }
+    }
+
+    /// The window's four panes laid on the floor as soft lavender patches (stretched and
+    /// drifting right with distance, like the beam), split by the shadows of the glazing
+    /// bars. In the rain each pane is cut into strips whose light wavers and dips as the
+    /// streaks run down the glass.
+    fn add_window_panes(&mut self, g: Rect, floor: f32, strength: f32, seed: u32) {
+        let col = Color::from_hex(0x9fb0ff);
+        let top = floor + 0.12 * TILE;
+        let depth = 1.5 * TILE;
+        // the glazing bars as in `tiles::draw_window`: one upright, one transom at 38 %
+        let bar = 3.0;
+        let mx = g.w / 2.0;
+        let split = 0.38;
+        let skew = |y: f32| 0.22 * (y - floor);
+        let rain = self.window_rain.clamp(0.0, 2.0);
+        let t = self.time;
+        // dry: one patch per pane; rain: strips that can each be shadowed
+        let cols = if rain > 0.01 { 6 } else { 1 };
+        for (ry0, ry1) in [(0.0, split), (split, 1.0)] {
+            let y0 = top + ry0 * depth + if ry0 > 0.0 { bar * 0.5 } else { 0.0 };
+            let y1 = top + ry1 * depth - if ry1 < 1.0 { bar * 0.5 } else { 0.0 };
+            // fade with depth: the far end of the patch is dimmer
+            let fade = |y: f32| 1.0 - 0.6 * ((y - top) / depth).clamp(0.0, 1.0);
+            for (cx0, cx1) in [(2.0, mx - bar * 0.5), (mx + bar * 0.5, g.w - 2.0)] {
+                let w = (cx1 - cx0) / cols as f32;
+                for k in 0..cols {
+                    let (a, b) = (g.x + cx0 + k as f32 * w, g.x + cx0 + (k + 1) as f32 * w);
+                    let mut i = 0.26 * strength;
+                    if rain > 0.01 {
+                        let s = seed
+                            .wrapping_mul(97)
+                            .wrapping_add((cx0 as u32) * 13 + k as u32);
+                        // a streak passes this strip now and then: its shadow dips the light
+                        let n = noise1(t * (0.6 + 0.5 * hash01(s)) + hash01(s ^ 7) * 40.0, s);
+                        let dip = ((n - 0.55) / 0.45).clamp(0.0, 1.0);
+                        i *= 1.0 - (0.25 + 0.45 * dip) * (rain * 0.7).min(1.0);
+                    }
+                    let (c0, c1) = (alpha(col, i * fade(y0)), alpha(col, i * fade(y1)));
+                    self.add_quad(
+                        [
+                            vec2(a + skew(y0), y0),
+                            vec2(b + skew(y0), y0),
+                            vec2(b + skew(y1), y1),
+                            vec2(a + skew(y1), y1),
+                        ],
+                        [c0, c0, c1, c1],
+                    );
+                }
+            }
         }
     }
 

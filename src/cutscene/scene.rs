@@ -455,6 +455,34 @@ impl CafeScene {
             (map.height as f32 + 3.0) * TILE,
         );
         let mut low = Vec::new();
+        // the same floor dressing as the live café: the worn path from the door to the
+        // counter, scuffs, the doormat
+        let find = |want: Tile| {
+            let mut span: Option<(usize, usize, usize)> = None; // (row, x0, x1), lowest row
+            for y in 0..map.height {
+                for x in 0..map.width {
+                    if map.get(x, y) == Some(want) {
+                        span = match span {
+                            Some((r, a, b)) if r == y => Some((r, a.min(x), b.max(x))),
+                            _ => Some((y, x, x)),
+                        };
+                    }
+                }
+            }
+            span
+        };
+        let door = find(Tile::Door);
+        let counter = find(Tile::Counter).map(|(r, a, b)| {
+            (
+                a as f32 * TILE,
+                (b + 1) as f32 * TILE,
+                (r + 1) as f32 * TILE - 8.0,
+            )
+        });
+        let wear = cafe_wear_paths(
+            door.map(|(r, a, b)| vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE),
+            counter,
+        );
         let statics = self.statics.get_or_insert_with(StaticLayer::new);
         statics.build(static_rect, 2.0, || {
             for y in 0..map.height {
@@ -464,6 +492,23 @@ impl CafeScene {
                         draw_floor(floor_kind(x, y), vec2(x as f32, y as f32));
                     }
                 }
+            }
+            for y in 0..map.height {
+                for x in 0..map.width {
+                    let tile = map.get(x, y).unwrap_or(Tile::Floor);
+                    if !matches!(tile, Tile::Wall | Tile::Window)
+                        && floor_kind(x, y) == "floor_wood"
+                    {
+                        let p = vec2(x as f32, y as f32);
+                        draw_floor_wear(p, &wear);
+                        if tile != Tile::Door {
+                            draw_floor_marks(p);
+                        }
+                    }
+                }
+            }
+            if let Some((r, a, b)) = door {
+                draw_doormat((a as f32 * TILE, (b + 1) as f32 * TILE), r as f32 * TILE);
             }
             for y in 0..map.height {
                 for x in 0..map.width {

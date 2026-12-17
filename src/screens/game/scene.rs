@@ -97,6 +97,10 @@ pub struct WorldScene {
     pub doors_opened_at: Option<f32>,
     /// Placed pieces not drawn this frame (build mode: the group being dragged).
     pub hidden_furniture: Vec<u32>,
+    /// The sidewalk in front of the café (world rect of the street rows) and the door's x
+    /// range over it: wet reflections, the lamp pools, the doorstep.
+    sidewalk: Option<Rect>,
+    door_x: Option<(f32, f32)>,
 }
 
 impl Default for WorldScene {
@@ -147,6 +151,8 @@ impl WorldScene {
             sec_per_minute: 1.5,
             doors_opened_at: None,
             hidden_furniture: Vec::new(),
+            sidewalk: None,
+            door_x: None,
         }
     }
 
@@ -282,6 +288,43 @@ impl WorldScene {
             (g.height as f32 + 3.0) * TILE,
         );
         let mut low = Vec::new();
+        // the door (bottom-most door tiles) and the sidewalk rows below the café
+        let mut door: Option<(i32, i32, i32)> = None; // (row, x0, x1)
+        let mut street_rows: Option<(i32, i32)> = None;
+        for y in 0..g.height {
+            for x in 0..g.width {
+                match tile(x, y).map(|t| t.kind) {
+                    Some(sim::TileKind::Door) => {
+                        door = match door {
+                            Some((r, a, b)) if r == y => Some((r, a.min(x), b.max(x))),
+                            Some(d) if d.0 > y => Some(d),
+                            _ => Some((y, x, x)),
+                        }
+                    }
+                    Some(sim::TileKind::Street) => {
+                        street_rows =
+                            Some(street_rows.map_or((y, y), |(a, b)| (a.min(y), b.max(y))))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.door_x = door.map(|(_, a, b)| (a as f32 * TILE, (b + 1) as f32 * TILE));
+        self.sidewalk = street_rows.map(|(a, b)| {
+            Rect::new(
+                0.0,
+                a as f32 * TILE,
+                w as f32 * TILE,
+                (b - a + 1) as f32 * TILE,
+            )
+        });
+        let counter = fx::counter_span(world, content);
+        let wear = cafe_wear_paths(
+            door.map(|(r, a, b)| vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE),
+            counter,
+        );
+        let door_row = door.map(|d| d.0 as f32 * TILE);
+        let (sidewalk, door_x) = (self.sidewalk, self.door_x);
         let statics = self.statics.get_or_insert_with(StaticLayer::new);
         // the hall wears the theme; the bar and the kitchen (tiles) keep the base look
         set_decor(vis.style);
@@ -307,6 +350,31 @@ impl WorldScene {
                         }
                     }
                 }
+            }
+            // the floor's life: the worn path, scuffs (over every floor tile, under the walls)
+            for y in 0..g.height {
+                for x in 0..g.width {
+                    let Some(t) = tile(x, y) else { continue };
+                    if t.floor != sim::Floor::Wood
+                        || !matches!(t.kind, sim::TileKind::Floor | sim::TileKind::Door)
+                    {
+                        continue;
+                    }
+                    let p = vec2(x as f32, y as f32);
+                    draw_floor_wear(p, &wear);
+                    if t.kind == sim::TileKind::Floor {
+                        draw_floor_marks(p);
+                    }
+                }
+            }
+            if let (Some(d), Some(y)) = (door_x, door_row) {
+                draw_doormat(d, y);
+            }
+            if let Some((x0, x1, front)) = counter {
+                draw_bar_mat(x0 + 0.3 * TILE, x1 - 0.3 * TILE, front + 8.0);
+            }
+            if let Some(r) = sidewalk {
+                draw_sidewalk_static(r, door_x, &look);
             }
             for y in 0..g.height {
                 for x in 0..g.width {
@@ -607,6 +675,13 @@ impl WorldScene {
                     );
                 }
             }
+        }
+        // the sidewalk: wet reflections of the lamps and the door, puddles, rain rings
+        if let Some(r) = self.sidewalk {
+            let wet = weather.intensity.min(1.0).max(look.wet * 0.7).max(0.3);
+            let cafe = if blackout { 0.2 } else { level };
+            let town = if blackout { 0.0 } else { 1.0 - city_dark };
+            draw_sidewalk_live(r, self.door_x, wet, weather.intensity, town, cafe, &look, t);
         }
         // rain over the sidewalk in front of the door
         let walk = Rect::new(
@@ -1051,6 +1126,7 @@ impl WorldScene {
         lighting.coziness = if cs.is_some() { 0.6 } else { vis.coziness };
         lighting.begin(cam, ambient);
         lighting.set_time(t);
+        lighting.window_rain = weather.intensity;
         lighting.add_window_light(if blackout { 0.55 } else { 0.35 + 0.65 * level });
         if !blackout {
             // a soft warm fill over the whole interior: the café reads as a lit room against
@@ -1102,6 +1178,13 @@ impl WorldScene {
                 )
                 .flicker(if sold { 0.0 } else { 0.1 }),
             );
+        }
+        if let Some(r) = self.sidewalk {
+            let cafe = if blackout { 0.2 } else { level };
+            let town = if blackout { 0.0 } else { 1.0 - city_dark };
+            for l in sidewalk_lights(r, self.door_x, town, cafe) {
+                lighting.add_light(l);
+            }
         }
         let spill = if sold {
             promo_window.filter(|_| sold_lit).map(|w| (w, 1.0))
