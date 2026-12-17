@@ -378,7 +378,12 @@ fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         for a in g.anchors.iter().filter(|a| {
             matches!(
                 a.0,
-                "hud.camera" | "hud.backstep" | "hud.storm" | "hud.window_lamp"
+                "hud.camera"
+                    | "hud.backstep"
+                    | "hud.storm"
+                    | "hud.window_lamp"
+                    // the sandbox's happening chip beside the meter (town life)
+                    | "hud.happening"
             ) && a.1.y < rr.bottom()
                 && a.1.bottom() > rr.y
         }) {
