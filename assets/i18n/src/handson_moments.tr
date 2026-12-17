@@ -10,10 +10,10 @@ uk Прохання поставити платівку
 ru Просьба поставить пластинку
 
 moment.m_record_request.text
-cs „Karolino, nemáš něco takového… víš co. Jako za starých časů?“
+cs „Karolino, nenašla by se deska… taková jako za starých časů?“
 en "Karolina, have you got something a bit… you know. Like the old days?"
-uk «Кароліно, у вас є щось таке… ну, розумієте. Як у старі часи?»
-ru «Каролина, у тебя есть что-нибудь такое… ну, понимаешь. Как в старые времена?»
+uk «Кароліно, а знайдеться платівка… така, як у старі часи?»
+ru «Каролина, а найдётся пластинка… такая, как в старые времена?»
 
 moment.m_record_request.opt.put_on
 cs Pustit
@@ -133,9 +133,9 @@ uk Хтось із вусами
 ru Кто-то с усами
 
 moment.m_station_cat.text
-cs Nádražní kocour sedí u dveří, mokrý a důstojný, a dělá, že se na tebe nedívá.
+cs Nádražní kočka sedí u dveří, mokrá a důstojná, a dělá, že se na tebe nedívá.
 en The station cat sits by the door, wet and dignified, pretending not to look at you.
-uk Вокзальний кіт сидить біля дверей, мокрий і гідний, і вдає, що не дивиться на тебе.
+uk Вокзальна кішка сидить біля дверей, мокра й сповнена гідності, і вдає, що не дивиться на тебе.
 ru Вокзальная кошка сидит у двери, мокрая и полная достоинства, и делает вид, что не смотрит на тебя.
 
 moment.m_station_cat.opt.milk
@@ -152,7 +152,7 @@ ru Кусочек ветчины
 
 moment.m_station_cat.opt.scratch
 cs Podrbat za ušima
-en Scratch its ears
+en Scratch her ears
 uk Почухати за вушком
 ru Почесать за ушком
 
@@ -163,15 +163,15 @@ uk Хлеп, хлеп, хлеп. Повільне кліпання — це ко
 ru Кошка не спеша лакает. Медленно моргает — это кошачье «спасибо».
 
 moment.m_station_cat.result.ham
-cs Šunka zmizí dřív, než dopadne. Kocour zůstane o chvilku déle.
+cs Šunka zmizí dřív, než dopadne. Kočka zůstane o chvilku déle.
 en The ham is gone before it lands. The cat stays a little longer.
-uk Шинка зникає, ще не долетівши. Кіт лишається трохи довше.
+uk Шинка зникає, ще не долетівши. Кішка лишається трохи довше.
 ru Ветчина исчезает, не долетев до пола. Кошка остаётся чуть дольше.
 
 moment.m_station_cat.result.scratch
 cs Jestli tě zná, opře se. Jestli ne, odejde s velkou důstojností.
-en If it knows you, it leans in. If it doesn't, it leaves with great dignity.
-uk Якщо він тебе знає — притиснеться. Якщо ні — піде з великою гідністю.
+en If she knows you, she leans in. If she doesn't, she leaves with great dignity.
+uk Якщо вона тебе знає — притиснеться. Якщо ні — піде з великою гідністю.
 ru Если она тебя знает — прильнёт. Если нет — уйдёт с огромным достоинством.
 
 moment.m_station_cat.expired
@@ -557,9 +557,9 @@ uk Свічку у вікно
 ru Свечу в окно
 
 moment.m_first_snow.result.call_all
-cs Hosté, tým, i kocour — všichni u okna a nikdo nic neříká.
+cs Hosté, tým, i kočka — všichni u okna a nikdo nic neříká.
 en Guests, crew, even the cat — everyone at the window, saying nothing at all.
-uk Гості, команда, навіть кіт — усі біля вікна, і ніхто нічого не каже.
+uk Гості, команда, навіть кішка — усі біля вікна, і ніхто нічого не каже.
 ru Гости, команда, даже кошка — все у окна, и никто ничего не говорит.
 
 moment.m_first_snow.result.candle
@@ -958,15 +958,15 @@ ru Всё кафе аплодирует. Чёрт кланяется.
 
 # --- m_cat_name -------------------------------------------------------------------------------------------------------------------------------------------------
 moment.m_cat_name.title
-cs Kocour potřebuje jméno
+cs Kočka potřebuje jméno
 en The cat needs a name
-uk Котові потрібне ім'я
+uk Кішці потрібне ім'я
 ru Кошке нужно имя
 
 moment.m_cat_name.text
-cs Kocour tu teď bydlí. Všichni souhlasí. Je čas, aby měl jméno.
-en The cat lives here now. Everyone agrees. It's time it had a name.
-uk Кіт тепер живе тут. Усі згодні. Час йому мати ім'я.
+cs Kočka tu teď bydlí. Všichni souhlasí. Je čas, aby měla jméno.
+en The cat lives here now. Everyone agrees. It's time she had a name.
+uk Кішка тепер живе тут. Усі згодні. Час їй мати ім'я.
 ru Кошка теперь живёт здесь. Все согласны. Пора ей обзавестись именем.
 
 moment.m_cat_name.opt.vlak
@@ -980,18 +980,18 @@ moment.m_cat_name.opt.lidka
 
 moment.m_cat_name.result.vlak
 cs Vlak, jako ty vlaky, na které se dívá. Ani nezvedne hlavu. To znamená ano.
-en Vlak — Czech for "train", like the trains it watches. It doesn't look up. That means yes.
-uk Vlak — чеською «поїзд», як ті, за якими він стежить. Навіть голови не підводить. Отже, так.
+en Vlak — Czech for "train", like the trains she watches. She doesn't look up. That means yes.
+uk Vlak — чеською «поїзд», як ті, за якими вона стежить. Навіть голови не підводить. Отже, так.
 ru Vlak — по-чешски «поезд», как те, за которыми она следит. Даже головы не поднимает. Значит, да.
 
 moment.m_cat_name.result.kofi
 cs Kofi. Očichá ti hrnek, jako by to potvrzoval.
-en Kofi. It sniffs your cup as if to confirm.
-uk Kofi. Він обнюхує твою чашку, ніби підтверджує.
+en Kofi. She sniffs your cup as if to confirm.
+uk Kofi. Вона обнюхує твою чашку, ніби підтверджує.
 ru Kofi. Она обнюхивает твою чашку, будто подтверждает.
 
 moment.m_cat_name.result.lidka
-cs Lidka. Stočí se v babiččině křesle, jako by to věděl odjakživa.
-en Lidka. It curls up in Grandma's chair, as if it always knew.
-uk Lidka. Він згортається клубочком у бабусиному кріслі, ніби завжди знав.
+cs Lidka. Stočí se v babiččině křesle, jako by to věděla odjakživa.
+en Lidka. She curls up in Grandma's chair, as if she always knew.
+uk Lidka. Вона згортається клубочком у бабусиному кріслі, ніби завжди знала.
 ru Lidka. Она сворачивается клубком в бабушкином кресле, будто всегда это знала.

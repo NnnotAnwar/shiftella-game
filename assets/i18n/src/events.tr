@@ -571,52 +571,52 @@ uk Голографічна вивіска над дверима блимає т
 ru Голографическая вывеска над дверью мигает то «CAFÉ NOCTURNE», то «МЫ ЖДЁМ». Прохожие останавливаются.
 
 event.station_cat.title
-cs Nádražní kocour
+cs Nádražní kočka
 en The station cat
-uk Вокзальний кіт
-ru Вокзальный кот
+uk Вокзальна кішка
+ru Вокзальная кошка
 
 event.station_cat.text
-cs Zrzavý, drzý, s natrženým uchem. Dívá se na smetanu.
+cs Zrzavá, drzá, s natrženým uchem. Dívá se na smetanu.
 en Ginger, cheeky, with a torn ear. Eyeing the cream.
-uk Рудий, нахабний, з надірваним вухом. Дивиться на вершки.
-ru Рыжий, наглый, с надорванным ухом. Смотрит на сливки.
+uk Руда, нахабна, з надірваним вухом. Дивиться на вершки.
+ru Рыжая, наглая, с надорванным ухом. Смотрит на сливки.
 
 event.station_cat.choice.feed
 cs Nakrmit (−10 Kč)
-en Feed him (−10 CZK)
+en Feed her (−10 CZK)
 uk Нагодувати (−10 Kč)
 ru Накормить (−10 Kč)
 
 event.station_cat.result.feed
-cs Kocour zamňoukal. Asi „díky".
+cs Kočka zamňoukala. Asi „díky“.
 en The cat meowed. Probably "thanks".
-uk Кіт нявкнув. Мабуть, «дякую».
-ru Кот мяукнул. Наверное, «спасибо».
+uk Кішка нявкнула. Мабуть, «дякую».
+ru Кошка мяукнула. Наверное, «спасибо».
 
 event.station_cat.choice.shoo
 cs Odehnat
-en Shoo him away
+en Shoo her away
 uk Прогнати
 ru Прогнать
 
 event.station_cat.result.shoo
-cs Kocour odešel s uraženou důstojností.
+cs Kočka odešla s uraženou důstojností.
 en The cat left with offended dignity.
-uk Кіт пішов з ображеною гідністю.
-ru Кот ушёл с оскорблённым достоинством.
+uk Кішка пішла з ображеною гідністю.
+ru Кошка ушла с оскорблённым достоинством.
 
 event.cat_stays.title
-cs Kocour zůstává
+cs Kočka zůstává
 en The cat stays
-uk Кіт лишається
-ru Кот остаётся
+uk Кішка лишається
+ru Кошка остаётся
 
 event.cat_stays.text
-cs Třetí noc za sebou. Kocour si lehl na topení a prohlásil kavárnu za svou. Teď tu taky pracuje.
-en The third night in a row. The cat lay down on the radiator and declared the café his. He works here now, too.
-uk Третя ніч поспіль. Кіт розлігся на батареї й оголосив кав'ярню своєю. Тепер він теж тут працює.
-ru Третья ночь подряд. Кот развалился на батарее и объявил кафе своим. Теперь он тоже здесь работает.
+cs Třetí noc za sebou. Kočka si lehla na topení a prohlásila kavárnu za svou. Teď tu taky pracuje.
+en The third night in a row. The cat lay down on the radiator and declared the café hers. She works here now, too.
+uk Третя ніч поспіль. Кішка розляглася на батареї й оголосила кав'ярню своєю. Тепер вона теж тут працює.
+ru Третья ночь подряд. Кошка развалилась на батарее и объявила кафе своим. Теперь она тоже здесь работает.
 
 event.forgotten_item.title
 cs Zapomenutá věc

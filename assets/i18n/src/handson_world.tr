@@ -385,8 +385,8 @@ ru Полка для конвертов и историй. Меломаны у �
 furniture.cat_bed.name
 cs Pelíšek pro kočku
 en Cat bed
-uk Лежанка для кота
-ru Лежанка для кота
+uk Лежанка для кішки
+ru Лежанка для кошки
 
 furniture.cat_bed.desc
 cs Kulatý polštář u topení. Někdo si ho zabere.
@@ -474,46 +474,46 @@ uk Незнайомець біля дверей
 ru Незнакомец у двери
 
 cat.level.2
-cs Kocour už sedí na rohožce.
+cs Kočka už sedí na rohožce.
 en The cat sits on the doormat now.
-uk Кіт уже сидить на килимку біля дверей.
-ru Кот уже сидит на коврике у двери.
+uk Кішка вже сидить на килимку біля дверей.
+ru Кошка уже сидит на коврике у двери.
 
 cat.level.3
-cs Kocour sleduje konvičku s mlékem. Co takhle kočičí hlava v pěně?
+cs Kočka sleduje konvičku s mlékem. Co takhle kočičí hlava v pěně?
 en The cat watches the milk jug. Maybe a cat face in the foam?
-uk Кіт стежить за молочником. Може, котяча мордочка на піні?
-ru Кот следит за молочником. Может, кошачья мордочка на пенке?
+uk Кішка стежить за молочником. Може, котяча мордочка на піні?
+ru Кошка следит за молочником. Может, кошачья мордочка на пенке?
 
 cat.level.4
-cs Kocour přišel dovnitř a usnul pod topením.
+cs Kočka přišla dovnitř a usnula pod topením.
 en The cat came inside and fell asleep under the radiator.
-uk Кіт зайшов усередину й заснув під батареєю.
-ru Кот зашёл внутрь и уснул под батареей.
+uk Кішка зайшла всередину й заснула під батареєю.
+ru Кошка зашла внутрь и уснула под батареей.
 
 cat.level.6
-cs Kocour má vlastní místo na lavici u okna.
-en The cat has its own spot on the window seat.
-uk Кіт має власне місце на лавці біля вікна.
-ru У кота своё место на скамье у окна.
+cs Kočka má vlastní místo na lavici u okna.
+en The cat has her own spot on the window seat.
+uk Кішка має власне місце на лавці біля вікна.
+ru У кошки своё место на скамье у окна.
 
 cat.level.8
-cs Kocour za tebou chodí všude. Teď tu pracuje.
-en The cat follows you around. It works here now.
-uk Кіт ходить за тобою всюди. Тепер він тут працює.
-ru Кот ходит за тобой повсюду. Теперь он здесь работает.
+cs Kočka za tebou chodí všude. Teď tu pracuje.
+en The cat follows you around. She works here now.
+uk Кішка ходить за тобою всюди. Тепер вона тут працює.
+ru Кошка ходит за тобой повсюду. Теперь она здесь работает.
 
 cat.level.10
-cs Kocour je rodina.
+cs Kočka je rodina.
 en The cat is family.
-uk Кіт — член родини.
-ru Кот — член семьи.
+uk Кішка — член родини.
+ru Кошка — член семьи.
 
 cat.level_up
-cs Nádražní kocour: {level}
+cs Nádražní kočka: {level}
 en The station cat: {level}
-uk Вокзальний кіт: {level}
-ru Вокзальный кот: {level}
+uk Вокзальна кішка: {level}
+ru Вокзальная кошка: {level}
 
 cat.name.vlak
 * Vlak
@@ -670,10 +670,10 @@ uk {name}: «Саме те».
 ru {name}: «То, что надо».
 
 journal.caption.cat_level
-cs Kocour zůstal. Myslím, že tu teď bydlí.
-en The cat stayed. I think it lives here now.
-uk Кіт залишився. Здається, тепер він тут живе.
-ru Кот остался. Кажется, теперь он здесь живёт.
+cs Kočka zůstala. Myslím, že tu teď bydlí.
+en The cat stayed. I think she lives here now.
+uk Кішка залишилася. Здається, тепер вона тут живе.
+ru Кошка осталась. Кажется, теперь она здесь живёт.
 
 journal.caption.full_house
 cs Všechny židle obsazené. Babička by to milovala.
@@ -1092,10 +1092,10 @@ uk Моя зміна тривала дванадцять годин. Завдя�
 ru Моя смена длилась двенадцать часов. Благодаря этому — всего одиннадцать.
 
 thanks.g11
-cs Pozdravujte kocoura!
+cs Pozdravujte kočku!
 en Say hi to the cat!
-uk Привіт котові!
-ru Привет коту!
+uk Привіт кішці!
+ru Привет кошке!
 
 thanks.g12
 cs Díky, že jste se neptala. A za koláč.
@@ -1182,10 +1182,10 @@ uk Чайові й секрет: це моє улюблене місце.
 ru Чаевые и секрет: это моё любимое место.
 
 thanks.g26
-cs Kocour mi ukradl ubrousek. Tohle je už druhý.
+cs Kočka mi ukradla ubrousek. Tohle je už druhý.
 en The cat stole my napkin. This is the second one.
-uk Кіт поцупив мою серветку. Це вже друга.
-ru Кот стащил мою салфетку. Это уже вторая.
+uk Кішка поцупила мою серветку. Це вже друга.
+ru Кошка стащила мою салфетку. Это уже вторая.
 
 thanks.g27
 cs Z nočního oddělení, s unavenou láskou.

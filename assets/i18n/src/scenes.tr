@@ -88,7 +88,7 @@ ru Ты включаешь бабушкину лампу в окне — ту с
 scene.opening.15
 cs Z ulice je teď kavárna jedno rozsvícené okno. Kdesi u kolejí se zastaví nádražní kočka a dívá se.
 en From the street, the café is one lit window now. Somewhere by the tracks, the station cat stops and looks.
-uk З вулиці кав'ярня тепер — одне освітлене вікно. Десь біля колій зупиняється вокзальна кицька й дивиться.
+uk З вулиці кав'ярня тепер — одне освітлене вікно. Десь біля колій зупиняється вокзальна кішка й дивиться.
 ru С улицы кафе теперь — одно светящееся окно. Где-то у путей останавливается вокзальная кошка и смотрит.
 
 # --- scene mirek_first
@@ -1876,8 +1876,8 @@ ru В кафе тихо. Несколько чашек, несколько ст�
 
 scene.ending_light.14
 cs Dojdeš k oknu. Venku se Holešovice probouzejí: první samořízená tramvaj, dron s rohlíky, nádražní kočka na cestě domů.
-en You walk to the window. Outside, Holešovice is waking up: the first self-driving tram, a drone carrying bread, the station cat on its way home.
-uk Ти підходиш до вікна. Надворі прокидаються Голешовиці: перший безпілотний трамвай, дрон із хлібом, вокзальна кицька, що йде додому.
+en You walk to the window. Outside, Holešovice is waking up: the first self-driving tram, a drone carrying bread, the station cat on her way home.
+uk Ти підходиш до вікна. Надворі прокидаються Голешовиці: перший безпілотний трамвай, дрон із хлібом, вокзальна кішка, що йде додому.
 ru Ты подходишь к окну. Снаружи просыпаются Голешовице: первый беспилотный трамвай, дрон с хлебом, вокзальная кошка, бредущая домой.
 
 scene.ending_light.15
