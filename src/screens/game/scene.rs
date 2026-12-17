@@ -1800,7 +1800,7 @@ impl WorldScene {
                 Facing::Right => -1.0,
                 Facing::Left => 1.0,
                 _ => {
-                    if seed % 2 == 0 {
+                    if seed.is_multiple_of(2) {
                         1.0
                     } else {
                         -1.0

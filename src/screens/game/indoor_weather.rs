@@ -216,7 +216,7 @@ mod tests {
     fn walk_in(tr: &mut WetTrail, key: (u8, u32), steps: u32, b: Option<Brought>) -> f32 {
         let mut now = 0.0;
         for i in 0..steps {
-            let feet = vec2(10.0 * TILE, -1.0 * TILE + i as f32 * 6.0);
+            let feet = vec2(10.0 * TILE, -TILE + i as f32 * 6.0);
             tr.step(hall(), [(key, feet, false)], now, b);
             now += 0.1;
         }
@@ -308,7 +308,7 @@ mod tests {
         for step in 0..600u32 {
             let people: Vec<_> = (0..40u32)
                 .map(|g| {
-                    let y = -1.0 * TILE + ((step + g * 13) % 120) as f32 * 6.0;
+                    let y = -TILE + ((step + g * 13) % 120) as f32 * 6.0;
                     ((1, g), vec2((2 + g % 16) as f32 * TILE, y), false)
                 })
                 .collect();
