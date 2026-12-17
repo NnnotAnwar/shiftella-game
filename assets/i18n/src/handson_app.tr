@@ -234,7 +234,7 @@ ru Гостей, хотевших «{taste}»: {n} — может, чего-то
 
 app.insight.coziness
 cs Sál byl: {level}. Nejslabší místo: {weakest}
-en The hall was {level}; the weakest part: {weakest}.
+en The hall was {level}; the weakest part: {weakest}
 uk Зала була: {level}. Найслабше місце: {weakest}
 ru Зал был: {level}. Слабое место: {weakest}
 

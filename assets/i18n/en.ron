@@ -182,7 +182,7 @@
     "app.handover.regular": "{name} was asking about you. Probably coming back.",
     "app.handover.signature": "— {name}",
     "app.insight.busiest_hour": "The busiest hour was {time}. Next {weekday} will probably be similar.",
-    "app.insight.coziness": "The hall was {level}; the weakest part: {weakest}.",
+    "app.insight.coziness": "The hall was {level}; the weakest part: {weakest}",
     "app.insight.helpers": "{summary}",
     "app.insight.tips": "Tips tonight: {tips}. Best rhythm: {streak} in a row.",
     "app.insight.trust": "{name} trusts the café a little more.",

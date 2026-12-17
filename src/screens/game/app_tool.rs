@@ -464,6 +464,28 @@ pub fn handover_picker(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -
     y - r.y
 }
 
+/// The helpers insight: the sim packs `summary=name:duty:n,…` (its busiest duty per helper);
+/// each becomes its `app.digest.helper_<duty>` line ("Kuba: cups washed — 42"), joined
+/// with " · ".
+fn helper_credits_text(loc: &Locale, args: &[(String, String)]) -> String {
+    let summary = args
+        .iter()
+        .find(|(k, _)| k == "summary")
+        .map_or("", |(_, v)| v.as_str());
+    summary
+        .split(',')
+        .filter_map(|c| {
+            let mut it = c.rsplitn(3, ':');
+            let (n, duty, name) = (it.next()?, it.next()?, it.next()?);
+            Some(loc.trf(
+                &format!("app.digest.helper_{duty}"),
+                &[("name", name), ("n", n)],
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
 /// The digest's insights (≤ 4) as rows with a deep link each. Returns the height used.
 pub fn insights(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -> f32 {
     let loc = cx.loc;
@@ -476,11 +498,15 @@ pub fn insights(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -> f32 {
     }
     let mut y = r.y;
     for (i, ins) in s.insights.iter().take(4).enumerate() {
-        let text = wv::tr_args(
-            &loc,
-            &ins.key,
-            &super::journal_ui::sys_args(&loc, &ins.args),
-        );
+        let text = if ins.key == "app.insight.helpers" {
+            helper_credits_text(&loc, &ins.args)
+        } else {
+            wv::tr_args(
+                &loc,
+                &ins.key,
+                &super::journal_ui::sys_args(&loc, &ins.args),
+            )
+        };
         let link = loc.tr_owned(&link_key(ins.link));
         let lw = ui.fonts.measure(&link, &t.key()) + 22.0;
         let lines = ui

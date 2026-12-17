@@ -24,20 +24,20 @@ ru Что кафе дало тебе этой ночью
 purchases.line.seats.one
 cs Nová místa: {guests} host si měl kam sednout, další přišli navíc (asi {drawn}) · {money}
 en New seats: {guests} guest found a place, about {drawn} more walked in · {money}
-uk Нові місця: {guests} гість знайшов де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
-ru Новые места: {guests} гость нашёл где сесть, ещё зашли благодаря им (около {drawn}) · {money}
+uk Нові місця: {guests} гість знайшов де сісти, ще близько {drawn} зайшли · {money}
+ru Новые места: {guests} гость нашёл где сесть, ещё около {drawn} зашли · {money}
 
 purchases.line.seats.few
 cs Nová místa: {guests} hosté si měli kam sednout, další přišli navíc (asi {drawn}) · {money}
 en New seats: {guests} guests found a place, about {drawn} more walked in · {money}
-uk Нові місця: {guests} гості знайшли де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
-ru Новые места: {guests} гостя нашли где сесть, ещё зашли благодаря им (около {drawn}) · {money}
+uk Нові місця: {guests} гості знайшли де сісти, ще близько {drawn} зайшли · {money}
+ru Новые места: {guests} гостя нашли где сесть, ещё около {drawn} зашли · {money}
 
 purchases.line.seats.many
 cs Nová místa: {guests} hostů si mělo kam sednout, další přišli navíc (asi {drawn}) · {money}
 en New seats: {guests} guests found a place, about {drawn} more walked in · {money}
-uk Нові місця: {guests} гостей знайшли де сісти, ще зайшли завдяки їм (близько {drawn}) · {money}
-ru Новые места: {guests} гостей нашли где сесть, ещё зашли благодаря им (около {drawn}) · {money}
+uk Нові місця: {guests} гостей знайшли де сісти, ще близько {drawn} зайшли · {money}
+ru Новые места: {guests} гостей нашли где сесть, ещё около {drawn} зашли · {money}
 
 purchases.line.seats_found.one
 cs Nová místa: {guests} host si měl kam sednout · {money}

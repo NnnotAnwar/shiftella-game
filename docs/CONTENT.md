@@ -20,7 +20,7 @@ content.validate(&i18n).map_err(|v| v.join("\n"))?;
 |---|---|
 | `Lang { Cs, En, Uk, Ru }`, `Lang::ALL` | picker order CZ, EN, UA, RU. `code()` → `cs/en/uk/ru`, `short_label()` → `CZ/EN/UA/RU`, `native_name()`, `from_code("ua")`. Serde-serializable (for settings); a saved `Sk` and the code `sk` read as `Cs`. |
 | `I18n::tr(lang, key) -> &str` | fallback `lang → en → key` |
-| `I18n::trf(lang, key, &[("name", "Mirek")])` | fills `{name}` |
+| `I18n::trf(lang, key, &[("name", "Mirek")])` | fills `{name}`; if `key.one/.few/.many` exist it picks the form by the arg `n`, else the first whole-number arg (so a sim line key with a count just gets a plural set in the `.tr` file; a bare `key` beside the set covers counts that aren't whole, "2.5 tiles") |
 | `I18n::trn(lang, "ui.count.guests", n, &[])` | plural: picks `.one/.few/.many`, sets `{n}` |
 | `plural_form(lang, n)` | en: 1/other · cs: 1 / 2–4 / other · uk, ru: East Slavic rules (21 → one, 22 → few, 11–14 → many) |
 | `format_money(lang, czk)` | `1 250 Kč` (cs/uk/ru, no-break spaces; decimal comma) · `1,250 CZK` (en); negatives use `−` |
