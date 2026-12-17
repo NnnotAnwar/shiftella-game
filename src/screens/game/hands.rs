@@ -2222,6 +2222,7 @@ impl GameScreen {
             // (the night's opening hint in a windowed run) would hold the clock for good
             self.reading.clear();
             self.time += dt;
+            self.scene.life_t += dt;
             self.hands.night_real += dt;
             if self.overlay_open() {
                 self.hands.overlay_real += dt;

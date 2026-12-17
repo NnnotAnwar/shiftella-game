@@ -101,12 +101,13 @@ pub fn person_pose(v: &AgentView, t: f32) -> PersonPose {
     let mut feet = vec2(v.feet.0, v.feet.1);
     if let Some((x, y)) = v.seat_tile {
         feet = render::sit_anchor(vec2(x as f32, y as f32) * TILE, f);
-    } else if v.pose == sim::Pose::Idle && v.look.staff {
-        // a helper standing still is never a statue: a slow weight shift and, every few
-        // seconds, a glance aside (each person on their own rhythm)
+    } else if v.pose == sim::Pose::Idle {
+        // nobody standing still is a statue: a slow weight shift and, every few seconds, a
+        // glance aside (each person on their own rhythm; a waiting guest a little calmer)
         let ph = (v.look.seed % 997) as f32 * 0.37;
-        feet.x += (t * 0.45 + ph).sin() * 1.1;
-        let period = 6.5 + (v.look.seed % 5) as f32 * 0.6;
+        let sway = if v.look.staff { 1.1 } else { 0.8 };
+        feet.x += (t * 0.45 + ph).sin() * sway;
+        let period = if v.look.staff { 6.5 } else { 8.5 } + (v.look.seed % 5) as f32 * 0.6;
         let cyc = (t + ph * 3.0) / period;
         if cyc.fract() < 0.17 {
             let left = (cyc.floor() as i64 + v.look.seed as i64).rem_euclid(2) == 0;

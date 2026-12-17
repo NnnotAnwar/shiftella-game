@@ -8,12 +8,12 @@ use super::furniture::{
     seat_base_sort_key,
 };
 use super::look::Facing;
-use super::look::{Expression, PersonLook, PersonPose};
-use super::person::{draw_person_ex, draw_selection, person_sort_key};
+use super::look::{Expression, Life, PersonLook, PersonPose};
+use super::person::{draw_person_life, draw_selection, person_sort_key};
 use super::tiles::{WallKind, WallMask, draw_wall, wall_sort_key};
 
 enum Cmd<'a> {
-    Person(&'a PersonLook, PersonPose, Expression),
+    Person(&'a PersonLook, PersonPose, Expression, Life),
     Furniture(&'a str, Vec2, (u8, u8), FurnitureState),
     /// A part of a sofa / armchair whose sitters face away from the camera.
     Seat(&'a str, Vec2, (u8, u8), FurnitureState, SeatPart),
@@ -49,7 +49,18 @@ impl<'a> RenderQueue<'a> {
     }
 
     pub fn push_person_ex(&mut self, look: &'a PersonLook, pose: PersonPose, expr: Expression) {
-        self.push(person_sort_key(&pose), Cmd::Person(look, pose, expr));
+        self.push_person_life(look, pose, expr, Life::plain(pose.t));
+    }
+
+    /// A person in the café with their small life (the action clock, sips, glances).
+    pub fn push_person_life(
+        &mut self,
+        look: &'a PersonLook,
+        pose: PersonPose,
+        expr: Expression,
+        life: Life,
+    ) {
+        self.push(person_sort_key(&pose), Cmd::Person(look, pose, expr, life));
     }
 
     /// Selection ring under a person.
@@ -114,7 +125,7 @@ impl<'a> RenderQueue<'a> {
             .sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         for (_, _, cmd) in self.items.drain(..) {
             match cmd {
-                Cmd::Person(look, pose, expr) => draw_person_ex(look, &pose, expr),
+                Cmd::Person(look, pose, expr, life) => draw_person_life(look, &pose, expr, &life),
                 Cmd::Furniture(sprite, o, size, st) => draw_furniture(sprite, o, size, &st),
                 Cmd::Seat(sprite, o, size, st, part) => draw_seat_part(sprite, o, size, &st, part),
                 Cmd::Wall(tile, mask, kind) => draw_wall(tile, mask, kind),

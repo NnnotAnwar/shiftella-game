@@ -57,6 +57,52 @@ pub struct PersonPose {
     pub t: f32,
 }
 
+/// The small life of a person in the café, beyond the pose (render-only, staged by the game
+/// screen; see `person::draw_person_life`). Cutscenes, polaroids and menus don't use it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Life {
+    /// The action clock (s): the walk cycle, work hands and the gestures below. It stops
+    /// while the game is paused, so nobody walks on the spot or sips in a frozen frame;
+    /// breathing and blinking keep `PersonPose::t`.
+    pub act: f32,
+    /// A seated guest's order on the table (profile sitters only): sips and bites.
+    pub order: Option<TableOrder>,
+    /// A seated guest glances about now and then (to the room, at the tablemate).
+    pub glances: bool,
+}
+
+impl Life {
+    /// No gestures; the action clock = the animation time.
+    pub fn plain(t: f32) -> Self {
+        Self {
+            act: t,
+            order: None,
+            glances: false,
+        }
+    }
+}
+
+/// What stands on the table in front of a seated guest (world px: its bottom point).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TableOrder {
+    pub at: Vec2,
+    pub kind: OrderKind,
+}
+
+/// A drink is lifted to the mouth (the table shows none meanwhile, see
+/// `person::seat_gesture`); food stays on its plate, a bite goes up on a fork / spoon.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum OrderKind {
+    /// `heat` 0 (cold) … 1 (just served): the steam over the cup. `glyph` — Karolina's own
+    /// cup (drawn as on the table), else the small café cup.
+    Drink {
+        heat: f32,
+        glyph: Option<super::handson::CupGlyph>,
+    },
+    /// `spoon`: soup (a spoon), else a bite of pastry / a plate.
+    Food { spoon: bool },
+}
+
 /// Speech-bubble icon over the head.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Emote {

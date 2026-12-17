@@ -15,7 +15,7 @@ use super::draw::*;
 use super::light::Light;
 use super::moments::{MomentMarkerKind, draw_moment_icon};
 use super::outside::world_text;
-use super::person::draw_steam;
+use super::person::draw_steam_ex;
 use super::season::star;
 use super::theme::snowflake;
 use crate::map::TILE;
@@ -884,11 +884,16 @@ pub fn draw_cup_glyph(c0: Vec2, size: f32, glyph: CupGlyph, art: Option<LatteArt
 /// A served cup on a table in the world (`p` — the bottom point on the table top):
 /// a little larger than `draw_cup`, so the latte-art glyph stays visible (§1.7).
 pub fn draw_served_cup(p: Vec2, glyph: CupGlyph, art: Option<LatteArt>, t: f32) {
+    draw_served_cup_ex(p, glyph, art, t, 1.0);
+}
+
+/// [`draw_served_cup`] cooling down: `heat` 0 (cold, no steam) … 1 (just served).
+pub fn draw_served_cup_ex(p: Vec2, glyph: CupGlyph, art: Option<LatteArt>, t: f32, heat: f32) {
     soft_shadow(p.x + 1.0, p.y, 7.0, 2.2, 0.35);
     let size = 13.0;
     draw_cup_glyph(p - vec2(0.0, size * 0.36), size, glyph, art);
-    if glyph.steams() {
-        draw_steam(p - vec2(0.0, size * 0.9), t, 0.55);
+    if glyph.steams() && heat > 0.02 {
+        draw_steam_ex(p - vec2(0.0, size * 0.9), t, 0.55, heat);
     }
 }
 

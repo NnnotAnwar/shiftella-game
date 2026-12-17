@@ -841,6 +841,80 @@ pub fn draw_person(look: &PersonLook, pose: &PersonPose) {
 
 /// A person with a chosen facial expression (for cutscenes).
 pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
+    draw_person_life(look, pose, expr, &Life::plain(pose.t));
+}
+
+fn smooth01(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+/// A seated guest's small gestures at the action clock `act` (see [`seat_gesture`]).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SeatGesture {
+    /// 0 (the hand rests on the knee) … 1 (it reached the order on the table).
+    pub reach: f32,
+    /// 0 (the hand at the table) … 1 (at the mouth).
+    pub lift: f32,
+    /// A drink is in the hand now: the table shows no cup.
+    pub in_hand: bool,
+    /// -1 … 1: a glance aside — `> 0` to the room (the head turns to us), `< 0` up at the
+    /// tablemate; 0 = settled.
+    pub glance: f32,
+}
+
+/// Seconds of one sip / bite: reach, lift, hold at the mouth, lower, back to the knee.
+const SIP: [f32; 5] = [0.45, 0.6, 0.9, 0.6, 0.45];
+
+/// A seated guest's gestures at the action clock `act`, on their own rhythm (`phase` 0..1):
+/// every 14–24 s a sip of the drink (or a bite), every 9–15 s a short glance aside, never
+/// both at once. Deterministic: the same `act` gives the same frame.
+pub fn seat_gesture(act: f32, phase: f32, order: bool, glances: bool) -> SeatGesture {
+    let mut g = SeatGesture::default();
+    if order {
+        let period = 14.0 + phase * 10.0;
+        let u = (act + phase * 41.0).rem_euclid(period);
+        let [a, b, c, d, e] = SIP;
+        let (t1, t2, t3, t4, t5) = (a, a + b, a + b + c, a + b + c + d, a + b + c + d + e);
+        if u < t5 {
+            g.reach = if u < t1 {
+                smooth01(u / a)
+            } else if u < t4 {
+                1.0
+            } else {
+                1.0 - smooth01((u - t4) / e)
+            };
+            g.lift = if u < t1 {
+                0.0
+            } else if u < t2 {
+                smooth01((u - t1) / b)
+            } else if u < t3 {
+                1.0
+            } else if u < t4 {
+                1.0 - smooth01((u - t3) / d)
+            } else {
+                0.0
+            };
+            g.in_hand = (t1..t4).contains(&u);
+        }
+    }
+    if glances && g.reach == 0.0 {
+        let period = 9.0 + phase * 6.0;
+        let v = act + phase * 23.0 + 3.0;
+        let w = v.rem_euclid(period);
+        let dur = 1.9;
+        if w < dur {
+            let k = smooth01(w / 0.3) * (1.0 - smooth01((w - (dur - 0.3)) / 0.3));
+            let to_room = (v / period).floor().rem_euclid(3.0) < 2.0;
+            g.glance = if to_room { k } else { -k };
+        }
+    }
+    g
+}
+
+/// A person with an expression and their café life: the action clock, a seated guest's
+/// sips, bites and glances ([`Life`]).
+pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, life: &Life) {
     let l = toned(look);
     if l.bot {
         draw_bot_world(&l, pose);
@@ -857,13 +931,22 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         s,
     };
     let t = pose.t;
+    let act = life.act;
     let side = matches!(pose.facing, Facing::Left | Facing::Right);
     let up = pose.facing == Facing::Up;
     let moving = matches!(pose.pose, Pose::Walk | Pose::Carry);
-    let ph = (t + l.phase * 3.0) * PI * 2.0 * 1.7;
+    let ph = (act + l.phase * 3.0) * PI * 2.0 * 1.7;
     let bob = if moving { ph.sin().abs() * 1.6 } else { 0.0 };
     let breath = ((t + l.phase * 7.0) * 2.1).sin() * 0.55;
     let sitting = pose.pose == Pose::Sit;
+    // a seated guest's sip / bite / glance (profile sitters reach their order on the table)
+    let dish = life.order.filter(|_| sitting && side);
+    let gest = if sitting {
+        seat_gesture(act, l.phase, dish.is_some(), life.glances)
+    } else {
+        SeatGesture::default()
+    };
+    let gesturing = dish.is_some() && gest.reach > 0.0;
 
     // Sitting towards us the thighs point at the camera: the hips are above the feet by the
     // seat height + the thigh depth (oblique projection), the knees below the hips.
@@ -875,7 +958,15 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
     } + bob;
     let sh_y = hip_y + 25.0 + breath * 0.5 - if l.elder { 1.0 } else { 0.0 };
     let head_y = sh_y + 15.0 + breath * 0.3;
-    let head_x = if side && l.elder { 1.5 } else { 0.0 };
+    // carrying a tray in profile: the head a touch forward (minding the cups); a guest facing
+    // us leans the head a little the way she glances
+    let head_x = if side && l.elder { 1.5 } else { 0.0 }
+        + if side && pose.pose == Pose::Carry {
+            1.2
+        } else {
+            0.0
+        }
+        + if !side && !up { gest.glance * 1.2 } else { 0.0 };
 
     // shadow
     let sp = pose.feet;
@@ -916,9 +1007,9 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
     let carry = pose.pose == Pose::Carry;
     // taking an order (profile only): pad up at the chest, the pen writing on it
     let order = pose.pose == Pose::Order && side;
-    let pen = (t * 5.0).sin() * 1.6;
-    let wk = (t * 6.0 + l.phase * 5.0).sin();
-    let wk2 = (t * 6.0 + l.phase * 5.0).cos();
+    let pen = (act * 5.0).sin() * 1.6;
+    let wk = (act * 6.0 + l.phase * 5.0).sin();
+    let wk2 = (act * 6.0 + l.phase * 5.0).cos();
 
     // tray (behind the body when seen from behind)
     let tray_y = hip_y + 12.0;
@@ -928,8 +1019,8 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
 
     // the far arm in profile / arms behind the body from behind while working
     let sleeve_long = !matches!(l.top_style, TopStyle::Tee | TopStyle::Scrubs);
-    let arm = |a: Vec2, h: Vec2, dark: f32| {
-        let mid = a + (h - a) * 0.55;
+    // an arm from the shoulder `a` over the elbow `mid` to the hand `h`
+    let arm_bent = |a: Vec2, mid: Vec2, h: Vec2, dark: f32| {
         let sleeve = shade(l.top, dark);
         r.cap(a, mid, 3.7, sleeve);
         let fore = if sleeve_long {
@@ -945,6 +1036,7 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         }
         r.ell(h.x, h.y, 3.0, 3.0, shade(l.skin, dark));
     };
+    let arm = |a: Vec2, h: Vec2, dark: f32| arm_bent(a, a + (h - a) * 0.55, h, dark);
 
     if side {
         let a = vec2(-0.5, sh_y - 2.5);
@@ -1387,7 +1479,10 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
             let end = r.p(10.0 + pen, sh_y - 4.0);
             draw_line(tip.x, tip.y, end.x, end.y, 1.6 * r.k, Color::from_hex(0x2c2a3e));
         }
-        arm(a, h, 1.0);
+        // (a sipping arm is drawn after the head: the cup goes in front of the face)
+        if !gesturing {
+            arm(a, h, 1.0);
+        }
     }
 
     // ── neck and head
@@ -1401,17 +1496,88 @@ pub fn draw_person_ex(look: &PersonLook, pose: &PersonPose, expr: Expression) {
         shade(l.skin, 0.8),
         shade(l.skin, 0.88),
     );
+    // a seated profile glancing to the room turns the head to us for a moment
+    let turned = side && gest.glance > 0.5;
+    let head = if turned {
+        Head {
+            facing: Facing::Down,
+            s: 1.0,
+            ..head
+        }
+    } else {
+        head
+    };
     head.hair_back();
     head.head_shape();
     if !up {
         let gaze = match pose.facing {
-            Facing::Down if sitting => vec2(0.0, 0.4),
+            Facing::Down if sitting => vec2(gest.glance, 0.4 - gest.glance.abs() * 0.4),
+            // up at the tablemate across the table
+            Facing::Left | Facing::Right if gest.glance < 0.0 => vec2(0.0, gest.glance * 0.9),
+            _ if turned => vec2(0.6 * s, 0.1),
+            _ if gesturing && gest.lift > 0.5 => vec2(0.0, 0.5),
             _ => Vec2::ZERO,
         };
         head.face(expr, blink_amount(t, l.phase), gaze);
     }
     head.hair_front();
     head.accessory();
+
+    // ── the sip / bite: the near arm takes the order from the table up to the mouth
+    if let Some(d) = dish.filter(|_| gesturing) {
+        let a = vec2(1.0, sh_y - 2.5);
+        let rest = vec2(9.0, hip_y + 4.0);
+        // the order in rig units (forward = +x, up = +y)
+        let to_rig = |w: Vec2| {
+            let v = (w - pose.feet) / r.k;
+            vec2(v.x * s, -v.y)
+        };
+        let dish_at = to_rig(d.at);
+        // the arm stretches towards it (it can't reach across the whole table)
+        let reach_pt = a + (dish_at + vec2(0.0, 4.0) - a).clamp_length_max(18.0);
+        let mouth = vec2(head_x + 9.5, head_y - 7.5);
+        let h = if gest.lift > 0.0 {
+            reach_pt.lerp(mouth + vec2(1.5, -2.0), gest.lift)
+        } else {
+            rest.lerp(reach_pt, gest.reach)
+        };
+        // the elbow drops below the shoulder as the hand comes up
+        let straight = a + (h - a) * 0.55;
+        let mid = straight.lerp(a + vec2(5.0, -12.0), gest.lift);
+        let held = gest.lift.max(0.0);
+        match d.kind {
+            OrderKind::Drink { heat, glyph } if gest.in_hand => {
+                // the cup slides from its spot on the table into the hand, then rides with it
+                let grip = h + vec2(3.0, -2.5);
+                let k_in = smooth01(held / 0.35);
+                let at = r.p(dish_at.x, dish_at.y).lerp(r.p(grip.x, grip.y), k_in);
+                match glyph {
+                    Some(g) => {
+                        let size = 10.0 * r.k;
+                        super::handson::draw_cup_glyph(at - vec2(0.0, size * 0.36), size, g, None);
+                        if g.steams() && heat > 0.02 {
+                            draw_steam_ex(at - vec2(0.0, size * 0.9), t, 0.45 * r.k, heat);
+                        }
+                    }
+                    None => draw_cup_ex(at, 0.8 * r.k, t, heat),
+                }
+            }
+            OrderKind::Food { spoon } if gest.lift > 0.0 => {
+                // a little fork / spoon with a bite on it, up from the plate
+                let tip = r.p(h.x + 4.5, h.y + 2.5);
+                let end = r.p(h.x - 1.0, h.y - 1.5);
+                draw_line(tip.x, tip.y, end.x, end.y, 1.0 * r.k, c::STEEL_LIGHT);
+                if spoon {
+                    ellipse(tip.x, tip.y, 1.8 * r.k, 1.1 * r.k, c::STEEL_LIGHT);
+                } else {
+                    let bite = Color::from_hex(0xd9a35f);
+                    ellipse(tip.x, tip.y - 0.6 * r.k, 1.7 * r.k, 1.3 * r.k, bite);
+                }
+            }
+            _ => {}
+        }
+        arm_bent(a, mid, h, 1.0);
+    }
 }
 
 /// A tray with a cup (and steam) in a waiter's hands.
@@ -1431,6 +1597,11 @@ fn draw_tray(p: Vec2, k: f32, t: f32, rx: f32) {
 
 /// A cup on a surface (`p` = the bottom point), optionally steaming.
 pub fn draw_cup(p: Vec2, k: f32, t: f32, steaming: bool) {
+    draw_cup_ex(p, k, t, if steaming { 1.0 } else { 0.0 });
+}
+
+/// A cup whose steam thins out as it cools: `heat` 0 (cold, none) … 1 (just served).
+pub fn draw_cup_ex(p: Vec2, k: f32, t: f32, heat: f32) {
     let w = 6.0 * k;
     let h = 5.0 * k;
     // handle
@@ -1458,8 +1629,8 @@ pub fn draw_cup(p: Vec2, k: f32, t: f32, steaming: bool) {
         0.9 * k,
         Color::from_hex(0x6b3e26),
     );
-    if steaming {
-        draw_steam(p - vec2(0.0, h + 1.0 * k), t, 0.6 * k);
+    if heat > 0.02 {
+        draw_steam_ex(p - vec2(0.0, h + 1.0 * k), t, 0.6 * k, heat);
     }
 }
 
@@ -1508,8 +1679,15 @@ pub fn draw_paper_cup(p: Vec2, k: f32) {
 
 /// Steam: a few wavy wisps rising and fading. Stateless.
 pub fn draw_steam(base: Vec2, t: f32, strength: f32) {
+    draw_steam_ex(base, t, strength, 1.0);
+}
+
+/// Steam of a cooling drink: `heat` 0..1 thins the wisps (fainter, one fewer when lukewarm).
+pub fn draw_steam_ex(base: Vec2, t: f32, strength: f32, heat: f32) {
+    let heat = heat.clamp(0.0, 1.0);
     let seed = (base.x * 13.0 + base.y * 7.0) as i32 as u32;
-    for i in 0..3 {
+    let wisps = if heat < 0.45 { 2 } else { 3 };
+    for i in 0..wisps {
         let life = 1.8;
         let off = i as f32 / 3.0 * life + hash01(seed + i) * 0.3;
         let a = ((t + off) % life) / life; // 0..1 age
@@ -1520,7 +1698,8 @@ pub fn draw_steam(base: Vec2, t: f32, strength: f32) {
         let y = base.y - rise;
         let fade = (a * (1.0 - a) * 4.0).clamp(0.0, 1.0);
         let r = (2.2 + a * 3.5) * strength.max(0.4) * 1.3;
-        glow(x, y, r, Color::new(0.93, 0.92, 1.0, 0.33 * fade));
+        let a = 0.33 * fade * (0.25 + 0.75 * heat);
+        glow(x, y, r, Color::new(0.93, 0.92, 1.0, a));
     }
 }
 
@@ -2548,6 +2727,43 @@ mod tests {
         assert!(
             person_sort_key(&p) > chair.y,
             "but the guest is in front of the table above"
+        );
+    }
+
+    #[test]
+    fn seated_gestures_are_occasional_and_smooth() {
+        for phase in [0.0, 0.37, 0.81] {
+            let frames: Vec<SeatGesture> = (0..6000)
+                .map(|i| seat_gesture(i as f32 / 60.0, phase, true, true))
+                .collect();
+            let sipping = frames.iter().filter(|g| g.reach > 0.0).count();
+            let glancing = frames.iter().filter(|g| g.glance != 0.0).count();
+            // 100 s: a few sips (each ~3 s) and glances, mostly sitting still
+            assert!((300..2000).contains(&sipping), "{phase}: sipping {sipping}");
+            assert!(
+                (150..2000).contains(&glancing),
+                "{phase}: glancing {glancing}"
+            );
+            assert!(
+                frames.iter().all(|g| !(g.reach > 0.0 && g.glance != 0.0)),
+                "never both at once"
+            );
+            assert!(
+                frames.iter().all(|g| g.lift == 0.0 || g.in_hand),
+                "lifted = in hand"
+            );
+            for w in frames.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                assert!((a.reach - b.reach).abs() < 0.1, "{phase}: reach jumps");
+                assert!((a.lift - b.lift).abs() < 0.1, "{phase}: lift jumps");
+            }
+        }
+        // no order: no sips
+        assert!((0..3000).all(|i| seat_gesture(i as f32 / 30.0, 0.5, false, true).reach == 0.0));
+        // deterministic
+        assert_eq!(
+            seat_gesture(12.3, 0.4, true, true),
+            seat_gesture(12.3, 0.4, true, true)
         );
     }
 

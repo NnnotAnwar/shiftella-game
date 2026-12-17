@@ -128,18 +128,18 @@ pub use furniture::{
 pub use handson::{
     CupGlyph, LatteArt, OrderMark, QUEUE_CHIP, QUEUE_LIFT, QueueIcon, TIP_COLLECT_SECS,
     TIP_SPAWN_SECS, TasteIcon, TipCoin, draw_cup_glyph, draw_latte_art, draw_order_mark,
-    draw_queue_chips, draw_queue_icon, draw_rhythm_glow, draw_served_cup, draw_taste_icon,
-    draw_tip_coin, draw_tip_float, draw_wish_bubble, heart, icon_scale_for_zoom, marker_shapes,
-    queue_chip_rects, set_marker_shapes, set_world_icon_scale, sparkle, tip_coin_light,
-    world_icon_scale,
+    draw_queue_chips, draw_queue_icon, draw_rhythm_glow, draw_served_cup, draw_served_cup_ex,
+    draw_taste_icon, draw_tip_coin, draw_tip_float, draw_wish_bubble, heart, icon_scale_for_zoom,
+    marker_shapes, queue_chip_rects, set_marker_shapes, set_world_icon_scale, sparkle,
+    tip_coin_light, world_icon_scale,
 };
 pub use helper_ring::{
     HELPER_CHIP, HelperIcon, PastimeIcon, draw_helper_ring, draw_pastime_icon, draw_pastime_prop,
 };
 pub use light::{CozyGrade, Light, Lighting, ambient_blackout, ambient_for};
 pub use look::{
-    Accessory, Emote, Expression, FacialHair, Facing, HairStyle, PersonLook, PersonPose, Pose,
-    Tone, TopStyle,
+    Accessory, Emote, Expression, FacialHair, Facing, HairStyle, Life, OrderKind, PersonLook,
+    PersonPose, Pose, TableOrder, Tone, TopStyle,
 };
 pub use moments::{
     CANDLE_LIGHT_SECS, MARKER_LIFT, MARKER_PULSE, MomentMarker, MomentMarkerKind,
@@ -152,9 +152,10 @@ pub use outside::{
     window_spill_lights, world_text, world_text_rot, world_text_width,
 };
 pub use person::{
-    draw_actor_highlight, draw_cup, draw_emote, draw_emote_ex, draw_laptop, draw_paper_cup,
-    draw_person, draw_person_ex, draw_portrait, draw_selection, draw_shiftella_logo, draw_steam,
-    emote_anchor, person_sort_key, sit_anchor,
+    SeatGesture, draw_actor_highlight, draw_cup, draw_cup_ex, draw_emote, draw_emote_ex,
+    draw_laptop, draw_paper_cup, draw_person, draw_person_ex, draw_person_life, draw_portrait,
+    draw_selection, draw_shiftella_logo, draw_steam, draw_steam_ex, emote_anchor, person_sort_key,
+    seat_gesture, sit_anchor,
 };
 pub use polaroid::{
     PolaroidLayout, PolaroidStyle, SceneSnap, SnapActor, SnapCup, SnapFloor, SnapProp,

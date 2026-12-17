@@ -1601,6 +1601,11 @@ impl GameScreen {
         // 3:33 — everything holds its breath
         if self.clock_stop <= 0.0 {
             self.time += dt;
+            // the people's gestures stop with the game (pause, photo mode, a story card…):
+            // nobody walks on the spot or sips in a held frame; by day nothing is held
+            if !self.frozen() || self.world.phase() == Phase::Day {
+                self.scene.life_t += dt;
+            }
         }
         let loc = cx.loc;
         // faces for avatars: baked before anything of this frame is drawn

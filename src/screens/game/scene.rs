@@ -21,6 +21,8 @@ use sim::{AgentRef, AgentView, World};
 
 /// Seconds a train needs to cross the strip behind the café.
 const TRAIN_SECONDS: f32 = 7.5;
+/// Game minutes a hot drink on a table steams before it has cooled (a guest stays 20–30).
+const COOL_MINUTES: f32 = 16.0;
 
 fn akey(a: AgentRef) -> (u8, u32) {
     match a {
@@ -66,6 +68,13 @@ pub struct WorldScene {
     pub sim_steps: u64,
     /// Guests served by Karolina: their cup glyph (+ latte art) on the table.
     pub served: HashMap<u32, (CupGlyph, Option<LatteArt>)>,
+    /// The people's action clock (real seconds; the screen stops it while the game is
+    /// paused): walk cycles, work hands, a seated guest's sips and glances. Breathing,
+    /// blinking, steam and the weather keep the frame's `t`.
+    pub life_t: f32,
+    /// A seated guest's order: what and since which sim step it stands on the table (the
+    /// steam over a hot drink thins out as it cools).
+    order_since: HashMap<u32, (String, u64)>,
     /// Dirt blots being mopped: tile → `t` when the mop went over it (a little shine).
     pub shine: Vec<((i32, i32), f32)>,
     /// Tonight's season / theme / garlands (read from the sim each frame).
@@ -124,6 +133,8 @@ impl WorldScene {
             cat_feet: None,
             sim_steps: 0,
             served: HashMap::new(),
+            life_t: 0.0,
+            order_since: HashMap::new(),
             shine: Vec::new(),
             vis: Visuals::default(),
             garlands: None,
@@ -701,7 +712,38 @@ impl WorldScene {
         for v in people {
             looks.push(self.look(&v.look));
         }
-        let poses: Vec<PersonPose> = people.iter().map(|v| wv::person_pose(v, t)).collect();
+        let life_t = self.life_t;
+        let poses: Vec<PersonPose> = people
+            .iter()
+            .map(|v| PersonPose {
+                // breathing and blinking go on; the gestures follow the action clock
+                t,
+                ..wv::person_pose(v, life_t)
+            })
+            .collect();
+        // how warm each seated guest's order still is (sim steps since it came)
+        let steps = self.sim_steps;
+        let mut seen_orders = Vec::new();
+        for v in people {
+            if let (AgentRef::Guest(id), Some(item), sim::Pose::Sit) = (v.agent, &v.holding, v.pose)
+            {
+                seen_orders.push(id);
+                let e = self
+                    .order_since
+                    .entry(id)
+                    .or_insert_with(|| (item.clone(), steps));
+                if e.0 != *item {
+                    *e = (item.clone(), steps);
+                }
+            }
+        }
+        self.order_since.retain(|id, _| seen_orders.contains(id));
+        let heat_of = |id: u32| {
+            self.order_since.get(&id).map_or(1.0, |(_, since)| {
+                let minutes = steps.saturating_sub(*since) as f32 / sim::TICKS_PER_MINUTE as f32;
+                (1.0 - minutes / COOL_MINUTES).clamp(0.0, 1.0)
+            })
+        };
 
         // tiles under a table (a seated guest's cup goes on the table in front of them)
         let table_tiles: std::collections::HashSet<(i32, i32)> = world
@@ -731,7 +773,54 @@ impl WorldScene {
             if Some(v.agent) == selected {
                 q.push_selection(pose);
             }
-            q.push_person(look, *pose);
+            // a seated guest's order on the table (where it stands, what it is) — the guest
+            // reaches for it now and then (profile sitters), see `render::seat_gesture`
+            let seated_order = (v.pose == sim::Pose::Sit)
+                .then(|| seated_order(v, pose, &table_tiles))
+                .flatten();
+            let guest = matches!(v.agent, AgentRef::Guest(_));
+            let served = match v.agent {
+                AgentRef::Guest(id) => self.served.get(&id).copied(),
+                AgentRef::Staff(_) => None,
+            };
+            let glyph = v
+                .holding
+                .as_deref()
+                .map(|m| served.map_or_else(|| super::hands::cup_of(content, m), |s| s.0));
+            let heat = match v.agent {
+                AgentRef::Guest(id) => heat_of(id),
+                AgentRef::Staff(_) => 1.0,
+            };
+            let order = match (seated_order, glyph) {
+                (Some(SeatedOrder::Table { at, .. }), Some(g)) if guest => Some(TableOrder {
+                    // (Karolina's bigger cups stand a little lower, see below)
+                    at: at + vec2(0.0, if served.is_some() { 6.0 } else { 0.0 }),
+                    kind: match g {
+                        CupGlyph::Pastry | CupGlyph::Plate => OrderKind::Food { spoon: false },
+                        CupGlyph::Soup => OrderKind::Food { spoon: true },
+                        _ => OrderKind::Drink {
+                            heat: if g.steams() { heat } else { 0.0 },
+                            glyph: served.map(|s| s.0),
+                        },
+                    },
+                }),
+                _ => None,
+            };
+            // (profile sitters only; the quiet guy's table holds his laptop, not a cup)
+            let order = order.filter(|_| {
+                matches!(pose.facing, Facing::Left | Facing::Right)
+                    && v.look.preset.as_deref() != Some("anwar")
+            });
+            let life = Life {
+                act: life_t,
+                order,
+                glances: guest && v.pose == sim::Pose::Sit,
+            };
+            let gest = (v.pose == sim::Pose::Sit)
+                .then(|| seat_gesture(life_t, look.phase, order.is_some(), life.glances));
+            let cup_in_hand = gest.is_some_and(|g| g.in_hand)
+                && matches!(order.map(|o| o.kind), Some(OrderKind::Drink { .. }));
+            q.push_person_life(look, *pose, Expression::Neutral, life);
             // to go (no free seat): the paper cup in hand once served; while they wait, a
             // small paper cup over their head says what they are waiting for
             if v.to_go && v.pose != sim::Pose::Sit {
@@ -756,57 +845,46 @@ impl WorldScene {
                 }
             }
             // props: a cup in front of seated guests, the laptop of the quiet guy
-            if v.pose == sim::Pose::Sit {
-                let f = pose.facing;
-                let dir = match f {
-                    Facing::Left => vec2(-1.0, 0.0),
-                    Facing::Right => vec2(1.0, 0.0),
-                    Facing::Up => vec2(0.0, -1.0),
-                    Facing::Down => vec2(0.0, 1.0),
-                };
-                // (a sofa facing away from its table: the cup stays in hand)
-                let at_table = v.seat_tile.is_some_and(|(sx, sy)| {
-                    table_tiles.contains(&(sx + dir.x as i32, sy + dir.y as i32))
-                });
-                if v.seat_tile.is_some() && !at_table && v.holding.is_some() {
-                    let side = if f == Facing::Left { -13.0 } else { 13.0 };
-                    let at = pose.feet + vec2(side, -34.0);
+            match seated_order {
+                Some(SeatedOrder::InHand(at)) if v.holding.is_some() => {
+                    // (a sofa facing away from its table: the cup stays in hand)
                     let phase = pose.feet.x * 0.03;
                     q.push_custom(person_sort_key(pose) + 0.02, move || {
-                        draw_cup(at, 0.75, t + phase, true)
+                        draw_cup_ex(at, 0.75, t + phase, heat)
                     });
-                } else if let Some((sx, sy)) = v.seat_tile {
-                    let table = vec2(sx as f32, sy as f32) + dir;
+                }
+                Some(SeatedOrder::Table { table, seat, at }) => {
+                    let key = table.y * TILE + TILE;
+                    let f = pose.facing;
                     if v.look.preset.as_deref() == Some("anwar") {
                         let side = if f == Facing::Left { 0.58 } else { 0.42 };
-                        let at = (table + vec2(side, 0.5)) * TILE - vec2(0.0, 24.0);
-                        q.push_custom(table.y * TILE + TILE + 0.01, move || draw_laptop(at, f, t));
-                    } else if v.holding.is_some() {
-                        let side = if f == Facing::Left { 0.7 } else { 0.3 };
-                        let at = (table + vec2(side, 0.42)) * TILE - vec2(0.0, 30.0);
-                        let phase = (sx * 7 + sy * 3) as f32;
-                        // Karolina's own cups show their glyph (and the latte art)
-                        let served = match v.agent {
-                            AgentRef::Guest(id) => self.served.get(&id).copied(),
-                            AgentRef::Staff(_) => None,
-                        };
-                        match served {
-                            Some((glyph, art)) => {
-                                q.push_custom(table.y * TILE + TILE + 0.02, move || {
-                                    draw_served_cup(at + vec2(0.0, 6.0), glyph, art, t + phase)
-                                });
-                            }
-                            None => q.push_custom(table.y * TILE + TILE + 0.02, move || {
-                                draw_cup(at, 0.85, t + phase, true)
-                            }),
+                        let lap = (table + vec2(side, 0.5)) * TILE - vec2(0.0, 24.0);
+                        q.push_custom(key + 0.01, move || draw_laptop(lap, f, t));
+                    } else if let Some(g) = glyph.filter(|_| !cup_in_hand) {
+                        let phase = (seat.0 * 7 + seat.1 * 3) as f32;
+                        let hot = if g.steams() { heat } else { 0.0 };
+                        // Karolina's own cups show their glyph (and the latte art); the food
+                        // the helpers bring shows its plate / bowl, their drinks the café cup
+                        let art = served.and_then(|s| s.1);
+                        if served.is_some()
+                            || matches!(g, CupGlyph::Pastry | CupGlyph::Plate | CupGlyph::Soup)
+                        {
+                            q.push_custom(key + 0.02, move || {
+                                draw_served_cup_ex(at + vec2(0.0, 6.0), g, art, t + phase, hot)
+                            });
+                        } else {
+                            q.push_custom(key + 0.02, move || {
+                                draw_cup_ex(at, 0.85, t + phase, hot)
+                            });
                         }
                     }
                 }
+                _ => {}
             }
         }
         // the helpers' pastime props (a cup and cloth, a broom, a glass of water…)
         if cs.is_none() {
-            super::staff_life_view::push_props(world, people, &mut q, t);
+            super::staff_life_view::push_props(world, people, &mut q, life_t);
         }
         // the scene's own actors
         let actor_poses: Vec<PersonPose> = cs
@@ -1295,4 +1373,44 @@ mod bar_light_tests {
         assert!(deep > dusk * 1.5, "dusk {dusk}, deep {deep}");
         assert!(deep <= INTERIOR_FILL_STRENGTH && dusk > 0.0);
     }
+}
+
+/// Where a seated person's order is: on the table in front (`at` = the cup's bottom point;
+/// `table` = that tile, `seat` = the seat tile) or, on a seat that faces away from any table,
+/// in the hand.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum SeatedOrder {
+    Table {
+        table: Vec2,
+        seat: (i32, i32),
+        at: Vec2,
+    },
+    InHand(Vec2),
+}
+
+fn seated_order(
+    v: &AgentView,
+    pose: &PersonPose,
+    table_tiles: &std::collections::HashSet<(i32, i32)>,
+) -> Option<SeatedOrder> {
+    let (sx, sy) = v.seat_tile?;
+    let f = pose.facing;
+    let dir = match f {
+        Facing::Left => vec2(-1.0, 0.0),
+        Facing::Right => vec2(1.0, 0.0),
+        Facing::Up => vec2(0.0, -1.0),
+        Facing::Down => vec2(0.0, 1.0),
+    };
+    let at_table = table_tiles.contains(&(sx + dir.x as i32, sy + dir.y as i32));
+    if !at_table && v.holding.is_some() {
+        let side = if f == Facing::Left { -13.0 } else { 13.0 };
+        return Some(SeatedOrder::InHand(pose.feet + vec2(side, -34.0)));
+    }
+    let table = vec2(sx as f32, sy as f32) + dir;
+    let side = if f == Facing::Left { 0.7 } else { 0.3 };
+    Some(SeatedOrder::Table {
+        table,
+        seat: (sx, sy),
+        at: (table + vec2(side, 0.42)) * TILE - vec2(0.0, 30.0),
+    })
 }

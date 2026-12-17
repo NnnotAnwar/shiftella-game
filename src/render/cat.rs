@@ -365,7 +365,11 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
     let breathe = (t * 2.1).sin();
     let open = blink(t, feet.x.abs() % 1.7);
     let content = affection > 0.9;
-    let twitch = if (t % 5.3) < 0.18 { -1.4 } else { 0.0 };
+    let twitch = if ((t + feet.x.abs() % 3.1 * 1.7) % 5.3) < 0.18 {
+        -1.4
+    } else {
+        0.0
+    };
     let shadow_rx = match pose {
         CatPose::Walk => 16.0,
         CatPose::Sleep => 16.0,
@@ -551,14 +555,38 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
         CatPose::Sleep => {
             let slow = (t * 1.1).sin();
             let b = 1.0 + 0.04 * slow;
+            // asleep but not stuffed: now and then the tail tip flicks, an ear twitches at a
+            // dream, and once in a long while one sleepy eye peeks (each on its own rhythm)
+            let seed = feet.x.abs() % 3.1;
+            let flick = {
+                let u = (t + seed * 2.3) % (6.1 + seed);
+                if u < 0.6 {
+                    (u / 0.6 * PI * 2.0).sin() * 2.2
+                } else {
+                    0.0
+                }
+            };
+            let dream = if (t + seed * 4.1) % (8.3 + seed) < 0.16 {
+                -1.3
+            } else {
+                0.0
+            };
+            let peek = {
+                let u = (t + seed * 5.7) % (15.0 + seed * 2.0);
+                if u < 1.6 {
+                    (u / 1.6 * PI).sin() * 0.45
+                } else {
+                    0.0
+                }
+            };
             // tail wraps around the front
             tail(
                 &x,
                 [
                     vec2(-12.0, -3.0),
                     vec2(-14.0, 2.0),
-                    vec2(4.0, 3.5),
-                    vec2(13.0, 0.0),
+                    vec2(4.0, 3.5 + flick * 0.3),
+                    vec2(13.0, -flick),
                 ],
                 2.8,
                 2.0,
@@ -584,7 +612,7 @@ pub fn draw_cat_ex(feet: Vec2, look: &CatLook, pose: CatPose, t: f32, affection:
             // front paws tucked under the chin
             x.ell(9.0, -2.2, 3.2, 1.7, coat.cream, shade(coat.cream, 0.9));
             let h = vec2(8.0, -8.5 * b);
-            head(&x, h, coat, t, 0.0, true, 0.0);
+            head(&x, h, coat, t, peek, peek < 0.25, dream);
             // floating z's
             for i in 0..3 {
                 let ph = ((t * 0.45) + i as f32 / 3.0).fract();
