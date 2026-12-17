@@ -79,13 +79,14 @@ fn grandmas_board_stands_beside_the_door_not_mid_floor() {
     let w = World::new_story(&c, Difficulty::Cozy);
     let t = w.signature_board_tile(&c).expect("room by the door");
     assert_by_the_door(&w.grid, t, "grandma's café");
-    // the door is the two tiles at the bottom left: the board leans on the front wall right
-    // of the doorway, far from the counter and the register line
-    assert_eq!(t, (3, 14));
+    // the door is the two tiles in the back wall (x 22–23): the board leans on the back wall
+    // beside the doorway, off the register line
+    assert_eq!(t.1, 1, "{t:?}");
+    assert!((20..=25).contains(&t.0) && !(22..=23).contains(&t.0), "{t:?}");
     assert!(
         w.grid
-            .tile(t.0, t.1 + 1)
-            .is_some_and(|i| i.kind == TileKind::Wall),
+            .tile(t.0, t.1 - 1)
+            .is_some_and(|i| matches!(i.kind, TileKind::Wall | TileKind::Window)),
         "against the wall"
     );
     let line: Vec<(i32, i32)> = super::guests::registers(&w, &c)

@@ -71,9 +71,16 @@ fn default_layout_is_well_formed() {
     let c = content();
     let w = World::new_story(&c, Difficulty::Cozy);
     let g = w.grid();
-    assert_eq!((g.width, g.height), (30, 18));
-    assert_eq!(g.tile(1, 15).unwrap().kind, TileKind::Door);
-    assert_eq!(g.tile(5, 17).unwrap().kind, TileKind::Street);
+    // the café's 16 rows, and above them (0.3.11: the door faces the station) the street:
+    // the back wall's thickness, two rows of sidewalk, the road, the platform
+    assert_eq!((g.width, g.height, g.y0), (30, 22, -6));
+    assert_eq!(g.tile(22, 0).unwrap().kind, TileKind::Door);
+    assert_eq!(g.tile(5, -3).unwrap().kind, TileKind::Street);
+    assert_eq!(g.tile(5, 15).unwrap().kind, TileKind::Wall);
+    // grandma's old café (saves from before 0.3.11 keep it): the door in the front wall
+    for (i, row) in grid::DEFAULT_LAYOUT_0_3.lines().enumerate() {
+        assert_eq!(row.chars().count(), 30, "0.3 row {i}");
+    }
     for tag in [
         "register",
         "station:coffee",
@@ -203,8 +210,11 @@ fn placement_never_blocks_the_door() {
     let c = content();
     let mut w = World::new_story(&c, Difficulty::Cozy);
     let (ex, ey) = w.grid().entrance();
+    // a step further in from the door (it is in the back wall: further in is down)
+    let door = w.grid().door_tiles()[0];
+    let dy = (ey - door.1).signum();
     let mut blocked = false;
-    for (x, y) in [(ex, ey - 1), (ex + 1, ey), (ex + 1, ey - 1), (ex, ey)] {
+    for (x, y) in [(ex, ey + dy), (ex + 1, ey), (ex + 1, ey + dy), (ex, ey)] {
         if let Err(e) = w.apply(&c, place("plant_small", x, y)) {
             assert_eq!(e, CommandError::BlocksPath);
             blocked = true;

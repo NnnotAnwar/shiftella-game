@@ -1106,8 +1106,11 @@ mod tests {
         )
         .unwrap();
         let (feet, side) = board_feet(&mut g, &c).expect("a place");
-        assert_eq!(side, 1.0, "right of the door: it reaches away from it");
         let tile = g.world.signature_board_tile(&c).expect("by the door");
+        // beside the door, and it reaches away from it
+        let dx = g.world.grid().door_tiles()[0].0;
+        assert_eq!(side, (tile.0 - dx).signum() as f32);
+        assert_ne!(side, 0.0, "beside the door, not in front of it");
         let door = g.world.grid().door_tiles();
         let near = door.iter().any(|d| {
             let dc = vec2((d.0 as f32 + 0.5) * TILE, (d.1 as f32 + 0.5) * TILE);

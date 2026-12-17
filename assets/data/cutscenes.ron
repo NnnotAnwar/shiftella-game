@@ -3,10 +3,13 @@
 #![enable(implicit_some)]
 (
     spots: {
-        "door": (1, 14), "entrance": (2, 13), "window_table": (4, 2), "window_chair": (3, 2),
+        "door": (22, 1), "entrance": (23, 2), "street_door": (22, -2), "window_table": (4, 2), "window_chair": (3, 2),
         "bar": (21, 11), "bar_front": (21, 9), "kitchen": (18, 12), "register": (25, 11),
         "center": (14, 6), "corner_table": (12, 8), "quiet_corner": (26, 4), "stage": (24, 6),
         "outside_window": (5, -1), "platform": (14, -3),
+        // the door is in the back wall, facing the station (0.3.11): `door` the floor just
+        // inside it, `street_door` the sidewalk in front of it (where people from the platform
+        // walk to before they come in)
         // grandma's lamp in the window (the floor lamp under the first window), the floor in
         // front of it, the window seen from the street, a stool at the bar, grandma's photo,
         // the café's sign out front.
@@ -46,7 +49,8 @@
                 Line(speaker: "announcer", expression: Neutral, text_key: "scene.opening.02"),
                 Narration(text_key: "scene.opening.03"),
                 Line(speaker: "player", expression: Thinking, text_key: "scene.opening.04"),
-                Camera(focus: Spot("outside_window"), zoom: 1.6),
+                // across the road to the door under the sign (in the back wall, facing the station)
+                Camera(focus: Spot("street_door"), zoom: 1.6),
                 Narration(text_key: "scene.opening.05"),
                 Narration(text_key: "scene.opening.06"),
                 Line(speaker: "grandma", expression: Smile, text_key: "scene.opening.07"),

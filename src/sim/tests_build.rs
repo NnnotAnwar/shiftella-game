@@ -426,7 +426,7 @@ fn the_back_room_opens_from_night_15_and_keeps_the_old_cafe_in_place() {
     // the street continues outside
     assert!(
         w.grid()
-            .tile(w.grid().width - 1, w.grid().height - 1)
+            .tile(w.grid().width - 1, w.grid().street_row())
             .is_some_and(|t| t.kind == TileKind::Street)
     );
     // grandma's tables: 4 more seats, every one reachable by a guest from the door

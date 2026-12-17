@@ -93,6 +93,8 @@ mod tests_closing;
 #[cfg(test)]
 mod tests_combos;
 #[cfg(test)]
+mod tests_door;
+#[cfg(test)]
 mod tests_double_serve;
 #[cfg(test)]
 mod tests_equipment;
@@ -246,6 +248,7 @@ pub(crate) fn trains_tick(w: &mut World, content: &Content) {
                     wish: false,
                     crowd: true,
                     held: 0,
+                    platform: true,
                 });
                 left -= size;
             }
@@ -626,7 +629,9 @@ impl World {
         let hall: Vec<(i32, i32)> = (0..self.grid.height)
             .flat_map(|y| (0..self.grid.width).map(move |x| (x, y)))
             .filter(|t| {
+                // (the floor: never the doorway in the wall)
                 self.grid.room(t.0, t.1) == Room::Hall
+                    && self.grid.is_indoor_floor(t.0, t.1)
                     && self.grid.walkable(t.0, t.1)
                     && self.grid.object_at(t.0, t.1).is_none()
             })

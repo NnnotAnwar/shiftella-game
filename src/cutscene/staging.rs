@@ -20,8 +20,10 @@ pub const TRAIN_STOP: f32 = 0.492;
 /// The door of the train standing at the platform (world px, feet): where you step out in
 /// the opening and where people board.
 pub const TRAIN_DOOR: Vec2 = vec2(14.6 * TILE, -4.92 * TILE);
-/// The end of the platform towards the café's door: people walk off here before they come
-/// in through the door, and come out here after leaving through it.
+/// Where people walk off to before they come in through the café's door, and come out after
+/// leaving through it. A marker: the player puts it on the sidewalk in front of the live café's
+/// door (in its back wall, facing the station — `CutscenePlayer::platform_end`), or for an old
+/// save's café (its door on the street below) here, at the end of the platform towards it.
 pub const PLATFORM_END: Vec2 = vec2(9.0 * TILE, -4.9 * TILE);
 
 /// One item of the play queue.
@@ -515,8 +517,9 @@ pub const INSTALLER_AT: [Vec2; 2] = [vec2(19.6 * TILE, -1.72 * TILE), vec2(22.4 
 
 /// Where Lori sings on the platform, under the shelter (world px, feet).
 pub const SINGER_ON_PLATFORM: Vec2 = vec2(14.5 * TILE, -5.0 * TILE);
-/// Where she walks off along the platform towards the café's door before coming in.
-const SINGER_OFF: (i32, i32) = (9, -3);
+/// Where she walks off towards the café's door before coming in: the sidewalk in front of it
+/// (the live café's spot: an old save's door is away from the station — the platform's end).
+const SINGER_OFF: &str = "street_door";
 
 /// Lori's first night (night 11, 22:40): she is on the platform singing when the camera gets
 /// there, walks off along it towards the café, the door bell rings, and she comes in through
@@ -535,7 +538,7 @@ fn lori_platform(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         if top && matches!(step, CutsceneStep::ActorEnter { actor, .. } if actor == "lori") {
             out.push(Op::Step(CutsceneStep::ActorExit {
                 actor: lori(),
-                to_tile: crate::content::Place::Tile(SINGER_OFF.0, SINGER_OFF.1),
+                to_tile: crate::content::Place::Spot(SINGER_OFF.into()),
             }));
             out.push(sfx("sfx_door_bell", 1.0));
         }
@@ -543,6 +546,10 @@ fn lori_platform(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     }
     out
 }
+
+/// Where Karolina stops on the sidewalk in the opening, beside the door by the sign (feet,
+/// world px; the door is in the back wall, x 22–23).
+pub const OPENING_AT_DOOR: Vec2 = vec2(24.3 * TILE, -2.25 * TILE);
 
 fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
     let player = || "player".to_string();
@@ -556,14 +563,19 @@ fn opening(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
         if is_text(step, "scene.opening.03") {
             out.push(Op::Stage(Stage::TrainDepart));
         }
+        // across the road to the café: she stops by its door, under the sign (grandma's key
+        // under the mat, her letter), then goes in
         if is_text(step, "scene.opening.04") {
             out.push(Op::Stage(Stage::Walk {
                 actor: player(),
-                to: vec2(6.4, -2.15) * TILE,
+                to: OPENING_AT_DOOR,
             }));
         }
         if matches!(step, CutsceneStep::Sfx { id, .. } if id == "sfx_door_bell") {
-            out.push(Op::Stage(Stage::Hide { actor: player() }));
+            out.push(Op::Stage(Stage::WalkOff {
+                actor: player(),
+                to: PLATFORM_END,
+            }));
             out.push(Op::Stage(Stage::HandLight {
                 actor: player(),
                 on: true,

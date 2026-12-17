@@ -10,7 +10,7 @@ use macroquad::prelude::*;
 use crate::camera::WorldCamera;
 use crate::map::{CAFE_LAYOUT, Map, TILE, Tile};
 use crate::render::colors as pal;
-use crate::render::draw::{alpha, mix, radial, rrect_v, soft_shadow};
+use crate::render::draw::{alpha, mix, radial, rect_v, rrect_v, soft_shadow};
 use crate::render::*;
 
 use super::actors::Actor;
@@ -479,8 +479,15 @@ impl CafeScene {
                 (r + 1) as f32 * TILE - 8.0,
             )
         });
+        // (in from a door in the back wall is down, from one in the front wall up)
+        let inward = |r: usize| if r == 0 { 1.0 } else { -1.0 };
         let wear = cafe_wear_paths(
-            door.map(|(r, a, b)| vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE),
+            door.map(|(r, a, b)| {
+                (
+                    vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE,
+                    inward(r),
+                )
+            }),
             counter,
         );
         let statics = self.statics.get_or_insert_with(StaticLayer::new);
@@ -508,7 +515,12 @@ impl CafeScene {
                 }
             }
             if let Some((r, a, b)) = door {
-                draw_doormat((a as f32 * TILE, (b + 1) as f32 * TILE), r as f32 * TILE);
+                let span = (a as f32 * TILE, (b + 1) as f32 * TILE);
+                draw_doormat(span, r as f32 * TILE, inward(r));
+                // the doorstep out on the station side's sidewalk, above the back wall
+                if r == 0 {
+                    draw_doorstep_above(span, -1.5 * TILE, &SeasonLook::default());
+                }
             }
             for y in 0..map.height {
                 for x in 0..map.width {
@@ -525,6 +537,12 @@ impl CafeScene {
                             low.push((pos, m, wall_kind(tile)));
                         } else {
                             draw_wall(pos, m, wall_kind(tile));
+                            // the door in the back wall: out to the street above
+                            if tile == Tile::Door && y == 0 && m.has(WallMask::FLOOR_S) {
+                                let door = |x: usize| map.get(x, y) == Some(Tile::Door);
+                                let west = x > 0 && door(x - 1);
+                                draw_back_door(pos, m.height(), west, door(x + 1), true);
+                            }
                         }
                     }
                 }
@@ -565,6 +583,16 @@ impl CafeScene {
             draw_holo_sign(sign, "Café Nocturne", t);
         }
         self.weather.draw_rain(self.street, t);
+        // people out on the station side go behind the café's walls (through the door in
+        // the back wall they pass into the doorway)
+        let mut oq = RenderQueue::new();
+        for a in actors {
+            let pose = a.pose(t);
+            if !a.gone && a.alpha > 0.01 && pose.feet.y < OUTSIDE_FEET {
+                push_actor(&mut oq, a, pose, t);
+            }
+        }
+        oq.flush();
         if let Some(st) = &self.statics {
             st.draw();
         }
@@ -620,19 +648,11 @@ impl CafeScene {
         }
         let poses: Vec<PersonPose> = actors.iter().map(|a| a.pose(t)).collect();
         for (a, pose) in actors.iter().zip(&poses) {
-            if a.gone || a.alpha <= 0.01 {
+            // (out on the station side: drawn behind the walls, before them)
+            if a.gone || a.alpha <= 0.01 || pose.feet.y < OUTSIDE_FEET {
                 continue;
             }
-            if a.suitcase {
-                let feet = pose.feet;
-                let side = if pose.facing == Facing::Left {
-                    16.0
-                } else {
-                    -16.0
-                };
-                q.push_custom(feet.y + 0.5, move || draw_suitcase(feet + vec2(side, 0.0)));
-            }
-            q.push_person(&a.look, *pose);
+            push_actor(&mut q, a, *pose, t);
         }
         q.flush();
 
@@ -839,4 +859,120 @@ fn build_furniture(map: &Map) -> Vec<Piece> {
         v.push(Piece::at("stool", x, 9.0, (1, 1)));
     }
     v
+}
+
+/// A scene's actor into `q`: the suitcase beside them, grandma's lamp in Šindelář's arms.
+pub fn push_actor<'a>(
+    q: &mut RenderQueue<'a>,
+    a: &'a Actor,
+    pose: PersonPose,
+    t: f32,
+) {
+    if a.suitcase {
+        let feet = pose.feet;
+        let side = if pose.facing == Facing::Left {
+            16.0
+        } else {
+            -16.0
+        };
+        q.push_custom(feet.y + 0.5, move || draw_suitcase(feet + vec2(side, 0.0)));
+    }
+    if a.carry_lamp {
+        // grandma's lamp carried at an angle across his body, lit, off the floor,
+        // in his hands — it travels with him
+        let feet = pose.feet;
+        let (foot, dir, key) = match pose.facing {
+            Facing::Left => (vec2(14.0, -28.0), vec2(-0.62, -0.78), 0.6),
+            Facing::Right => (vec2(-14.0, -28.0), vec2(0.62, -0.78), 0.6),
+            Facing::Down => (vec2(-12.0, -24.0), vec2(0.5, -0.86), 0.6),
+            Facing::Up => (vec2(12.0, -26.0), vec2(-0.5, -0.86), -0.6),
+        };
+        let bob = if pose.pose == Pose::Walk {
+            (t * 9.0).sin().abs() * 1.5
+        } else {
+            0.0
+        };
+        let skin = a.look.skin;
+        let at = feet + foot - vec2(0.0, bob);
+        q.push_custom(feet.y + key, move || {
+            crate::render::exterior::draw_held_lamp(at, dir, 100.0, true, skin)
+        });
+    }
+    q.push_person(&a.look, pose);
+}
+
+/// Feet above this (world px) are out on the station side — the sidewalk, the road, the
+/// platform — drawn before the café's walls, which hide them; from it down to the café's
+/// floor is the doorway through the back wall, drawn over it.
+pub const OUTSIDE_FEET: f32 = -1.4 * TILE;
+
+/// The door in the tall back wall (0.3.11), over the wall `draw_wall` drew on `tile` (`h` its
+/// height): two door tiles side by side make one double door (`east`: the leaves meet at
+/// this tile's east edge), and with `out` the wall's top above it is the doorway through the
+/// wall to the street (worn boards, the light from inside), framed by jambs at its ends.
+pub fn draw_back_door(tile: Vec2, h: f32, west: bool, east: bool, out: bool) {
+    let x0 = tile.x * TILE;
+    let face_bot = (tile.y + 1.0) * TILE;
+    let face_top = face_bot - h;
+    if out {
+        // the doorway's floor through the wall's thickness (over the wall's cut)
+        let (top, bot) = (face_top - TILE, face_top);
+        rect_v(
+            x0,
+            top,
+            TILE,
+            TILE,
+            Color::from_hex(0x4a3346),
+            Color::from_hex(0x5e4050),
+        );
+        let mut y = top + 9.0;
+        while y < bot - 2.0 {
+            draw_line(x0, y, x0 + TILE, y, 1.0, alpha(Color::from_hex(0x2a1c30), 0.5));
+            y += 11.0;
+        }
+        // the light from inside, under the door
+        rect_v(
+            x0,
+            bot - 0.45 * TILE,
+            TILE,
+            0.45 * TILE,
+            alpha(pal::AMBER, 0.0),
+            alpha(pal::AMBER, 0.16),
+        );
+        // the jambs: the wall's cut ends here
+        let jamb = Color::from_hex(0x2e2546);
+        if !west {
+            draw_rectangle(x0, top, 5.0, TILE, jamb);
+            draw_line(x0 + 5.0, top, x0 + 5.0, bot, 1.0, alpha(pal::LAVENDER_RIM, 0.3));
+        }
+        if !east {
+            draw_rectangle(x0 + TILE - 5.0, top, 5.0, TILE, jamb);
+        }
+    }
+    if east {
+        // the two leaves meet: the frame and the dark panels carried across the seam, the
+        // meeting line, the two handles
+        let x = x0 + TILE;
+        rect_v(
+            x - 11.0,
+            face_top + 10.0,
+            22.0,
+            h - 10.0,
+            pal::WOOD_LIGHT,
+            pal::WOOD,
+        );
+        rect_v(
+            x - 8.0,
+            face_top + 14.0,
+            16.0,
+            h - 14.0,
+            Color::from_hex(0x2a1f3c),
+            Color::from_hex(0x3b2a40),
+        );
+        draw_line(x, face_top + 14.0, x, face_bot, 1.5, Color::from_hex(0x1c1428));
+        let hy = face_top + 14.0 + (h - 14.0) * 0.52;
+        for dx in [-6.0, 6.0] {
+            draw_rectangle(x + dx - 1.5, hy - 7.0, 3.0, 14.0, Color::from_hex(0xd9a85c));
+        }
+    }
 }

@@ -12,7 +12,7 @@ use super::world_view::{self as wv, sim};
 use crate::camera::WorldCamera;
 use crate::content::Content;
 use crate::cutscene::CutscenePlayer;
-use crate::cutscene::scene::{draw_suitcase, is_lamp_sprite};
+use crate::cutscene::scene::{OUTSIDE_FEET, draw_back_door, is_lamp_sprite, push_actor};
 use crate::map::TILE;
 use crate::render::colors as pal;
 use crate::render::draw::{alpha, mix, radial};
@@ -55,6 +55,10 @@ pub struct WorldScene {
     /// Cached views of this frame.
     pub people: Vec<AgentView>,
     size: (i32, i32),
+    /// The grid's first row (`Grid::y0`: negative when the street is above the café) and the
+    /// café's own rows (`0..cafe_h`, walls included).
+    y0: i32,
+    cafe_h: i32,
     /// Per agent: (feet at the previous tick, feet at the last tick, that tick).
     tracks: HashMap<(u8, u32), (Vec2, Vec2, u64)>,
     /// The station cat walking after Karolina, the same way (feet at the previous step, at
@@ -103,6 +107,9 @@ pub struct WorldScene {
     door_x: Option<(f32, f32)>,
     /// The back wall's spots for the restored station photos and platform clock (world px).
     wall_spots: (Option<Vec2>, Option<Vec2>),
+    /// The door is in the back wall, out onto the station side's sidewalk (0.3.11): its
+    /// light and reflection go there (that sidewalk is the street's, `outside`).
+    door_above: bool,
 }
 
 impl Default for WorldScene {
@@ -134,6 +141,8 @@ impl WorldScene {
             emote_started: HashMap::new(),
             people: Vec::new(),
             size: (30, 18),
+            y0: 0,
+            cafe_h: 16,
             tracks: HashMap::new(),
             cat_track: None,
             cat_feet: None,
@@ -156,6 +165,7 @@ impl WorldScene {
             sidewalk: None,
             door_x: None,
             wall_spots: (None, None),
+            door_above: false,
         }
     }
 
@@ -165,25 +175,43 @@ impl WorldScene {
     }
 
     fn indoor_rows(&self) -> i32 {
-        // the sim adds two street rows below the café frame
-        (self.size.1 - 2).max(1)
+        self.cafe_h.max(1)
+    }
+
+    /// The street runs below the café (an old save's café, its door in the front wall), not
+    /// above it on the station side.
+    fn street_below(&self) -> bool {
+        self.y0 + self.size.1 > self.cafe_h
+    }
+
+    /// Feet out on the street (the cold, the rain): above the café's back wall, or below its
+    /// front wall in an old save.
+    fn outdoors(&self, feet_y: f32) -> bool {
+        feet_y < 0.0 || feet_y > self.indoor_rows() as f32 * TILE
     }
 
     /// The world area worth looking at (camera clamp): street strip, café, sidewalk.
     pub fn bounds(&self) -> Rect {
         let w = self.size.0 as f32 * TILE;
         let top = self.street.y + 1.5 * TILE;
-        let bottom = self.size.1 as f32 * TILE + 1.0 * TILE;
+        let bottom = (self.y0 + self.size.1).max(self.cafe_h) as f32 * TILE + 1.0 * TILE;
         Rect::new(-TILE, top, w + 2.0 * TILE, bottom - top)
     }
 
-    /// A camera that shows the whole café (+ the sidewalk) between the HUD bars.
+    /// A camera that shows the whole café (+ the sidewalk) between the HUD bars: the sidewalk
+    /// by its door, above the back wall (people walk by and come in there) or below the front
+    /// wall (an old save's café).
     pub fn overview_camera(&self, screen: Rect) -> WorldCamera {
+        let (top, bottom) = if self.street_below() {
+            (-TILE, (self.size.1 as f32 - 0.4) * TILE)
+        } else {
+            (-3.4 * TILE, (self.cafe_h as f32 + 0.3) * TILE)
+        };
         let view = Rect::new(
             -0.3 * TILE,
-            -TILE,
+            top,
             (self.size.0 as f32 + 0.6) * TILE,
-            (self.size.1 as f32 + 0.6) * TILE,
+            bottom - top,
         );
         let area = Rect::new(
             screen.x,
@@ -264,6 +292,8 @@ impl WorldScene {
         let vis = self.vis;
         let look = vis.look;
         self.size = (g.width, g.height);
+        self.y0 = g.y0;
+        self.cafe_h = g.cafe_rows().end;
         let w = g.width;
         self.street = Rect::new(
             -8.0 * TILE,
@@ -273,7 +303,8 @@ impl WorldScene {
         );
         self.street_lights = outside_lights(self.street);
         let tile = |x: i32, y: i32| g.tile(x, y);
-        let is_wall = |x: i32, y: i32| tile(x, y).is_some_and(|t| is_wall_kind(t.kind));
+        // (the back wall's thickness above row 0 is not drawn: the outside is the street's)
+        let is_wall = |x: i32, y: i32| y >= 0 && tile(x, y).is_some_and(|t| is_wall_kind(t.kind));
         let is_floor =
             |x: i32, y: i32| tile(x, y).is_some_and(|t| matches!(t.kind, sim::TileKind::Floor));
         self.glass.clear();
@@ -313,6 +344,12 @@ impl WorldScene {
             }
         }
         self.door_x = door.map(|(_, a, b)| (a as f32 * TILE, (b + 1) as f32 * TILE));
+        // a door in the back wall opens onto the street above (a new café's); one lower down
+        // onto an old save's sidewalk below
+        self.door_above = door.is_some_and(|(r, a, _)| {
+            tile(a, r - 1).is_some_and(|t| t.kind == sim::TileKind::Street)
+        });
+        let inward = if self.door_above { 1.0 } else { -1.0 };
         self.sidewalk = street_rows.map(|(a, b)| {
             Rect::new(
                 0.0,
@@ -323,11 +360,16 @@ impl WorldScene {
         });
         let counter = fx::counter_span(world, content);
         let wear = cafe_wear_paths(
-            door.map(|(r, a, b)| vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE),
+            door.map(|(r, a, b)| {
+                (
+                    vec2((a + b + 1) as f32 * 0.5, r as f32 + 0.5) * TILE,
+                    inward,
+                )
+            }),
             counter,
         );
         let door_row = door.map(|d| d.0 as f32 * TILE);
-        let (sidewalk, door_x) = (self.sidewalk, self.door_x);
+        let (sidewalk, door_x, door_above) = (self.sidewalk, self.door_x, self.door_above);
         let statics = self.statics.get_or_insert_with(StaticLayer::new);
         // the hall wears the theme; the bar and the kitchen (tiles) keep the base look
         set_decor(vis.style);
@@ -346,8 +388,12 @@ impl WorldScene {
                                 draw_floor(kind, p);
                             }
                             draw_floor_season(kind, p, &look);
-                            // the doorstep: a wet leaf, slushy footprints
-                            if tile(x, y + 1).is_some_and(|b| b.kind == sim::TileKind::Door) {
+                            // the doorstep: a wet leaf, slushy footprints (inside the door in
+                            // the back wall, or in an old save's front wall)
+                            let door = |y: i32| {
+                                y >= 0 && tile(x, y).is_some_and(|b| b.kind == sim::TileKind::Door)
+                            };
+                            if t.kind == sim::TileKind::Floor && (door(y + 1) || door(y - 1)) {
                                 draw_doorstep_season(p, &look);
                             }
                         }
@@ -387,7 +433,11 @@ impl WorldScene {
                 }
             }
             if let (Some(d), Some(y)) = (door_x, door_row) {
-                draw_doormat(d, y);
+                draw_doormat(d, y, inward);
+                if door_above {
+                    // the doorstep on the station side's cobbles, above the back wall
+                    draw_doorstep_above(d, y - 1.5 * TILE, &look);
+                }
             }
             if let Some((x0, x1, front)) = counter {
                 draw_bar_mat(x0 + 0.3 * TILE, x1 - 0.3 * TILE, front + 8.0);
@@ -412,6 +462,15 @@ impl WorldScene {
                         low.push((pos, m, kind));
                     } else {
                         draw_wall(pos, m, kind);
+                        // the door in the back wall: one double door, and its doorway
+                        // through the wall's thickness out to the street
+                        if kind == WallKind::Door && m.has(WallMask::FLOOR_S) {
+                            let door =
+                                |x: i32| tile(x, y).is_some_and(|e| e.kind == sim::TileKind::Door);
+                            let out = tile(x, y - 1)
+                                .is_some_and(|e| e.kind == sim::TileKind::Street);
+                            draw_back_door(pos, m.height(), door(x - 1), door(x + 1), out);
+                        }
                     }
                 }
             }
@@ -613,7 +672,7 @@ impl WorldScene {
         set_decor(vis.style);
         set_camera(cam);
         clear_background(pal::NIGHT_0);
-        let ms = vec2(self.size.0 as f32, self.size.1 as f32) * TILE;
+        let ms = vec2(self.size.0 as f32, (self.y0 + self.size.1).max(self.cafe_h) as f32) * TILE;
         radial(
             ms.x / 2.0,
             ms.y / 2.0 + TILE,
@@ -622,6 +681,41 @@ impl WorldScene {
             pal::VIOLET_NIGHT_1,
             alpha(pal::NIGHT_0, 0.0),
         );
+        // people (in a cutscene: the frozen night minus the ones the scene plays itself)
+        let mut looks = Vec::with_capacity(self.people.len());
+        let all_people = std::mem::take(&mut self.people);
+        let staged_people: Vec<AgentView>;
+        let people: &[AgentView] = match cs {
+            None => &all_people,
+            Some(p) => {
+                let staged: Vec<&str> = p.stage_cast().collect();
+                staged_people = all_people
+                    .iter()
+                    .filter(|v| !staged.contains(&wv::cast_id(&v.look)))
+                    .cloned()
+                    .map(|mut v| {
+                        // the clock is stopped: nobody walks on the spot
+                        if v.pose == sim::Pose::Walk {
+                            v.pose = sim::Pose::Idle;
+                        }
+                        v
+                    })
+                    .collect();
+                &staged_people
+            }
+        };
+        for v in people {
+            looks.push(self.look(&v.look));
+        }
+        let life_t = self.life_t;
+        let poses: Vec<PersonPose> = people
+            .iter()
+            .map(|v| PersonPose {
+                // breathing and blinking go on; the gestures follow the action clock
+                t,
+                ..wv::person_pose(v, life_t)
+            })
+            .collect();
         let train_p = match cs {
             Some(p) => p.train_progress().unwrap_or(-1.0),
             None => self.train.unwrap_or(-1.0),
@@ -641,6 +735,54 @@ impl WorldScene {
         weather.draw_rain(self.street, t);
         Snowfall::from_look(&look).draw(self.street, t);
         draw_falling_leaves(self.street, look.leaves * 0.7, 0.25 + weather.wind, t);
+        // the door's light on the station side's wet cobbles (before the people out there)
+        if let Some(d) = self.door_x.filter(|_| self.door_above) {
+            let wet = weather.intensity.min(1.0).max(look.wet * 0.7).max(0.3);
+            let cafe = if blackout { 0.2 } else { level };
+            let walk = Rect::new(0.0, -2.95 * TILE, self.size.0 as f32 * TILE, 1.45 * TILE);
+            draw_door_reflection_above(walk, d, wet, weather.intensity, cafe, &look, t);
+        }
+        // people out on the station side (above the back wall: the sidewalk, the road, the
+        // platform) go behind the café's walls — coming in, they pass the door in the back
+        // wall and step out of the doorway
+        {
+            let mut oq = RenderQueue::new();
+            for ((v, look), pose) in people.iter().zip(&looks).zip(&poses) {
+                if pose.feet.y >= OUTSIDE_FEET {
+                    continue;
+                }
+                if Some(v.agent) == selected {
+                    oq.push_selection(pose);
+                }
+                let life = Life {
+                    act: self.life_t,
+                    order: None,
+                    glances: false,
+                };
+                oq.push_person_life(look, *pose, Expression::Neutral, life);
+                // a to-go cup carried off up the sidewalk
+                if v.to_go && v.holding.is_some() {
+                    let feet = pose.feet;
+                    let side = match pose.facing {
+                        Facing::Left => -11.0,
+                        Facing::Right => 11.0,
+                        _ => 12.0,
+                    };
+                    let at = feet + vec2(side, -24.0);
+                    oq.push_custom(feet.y + 0.03, move || draw_paper_cup(at, 1.3));
+                }
+            }
+            if let Some(p) = cs {
+                for a in &p.actors {
+                    let pose = a.pose(t);
+                    if a.gone || a.alpha <= 0.01 || pose.feet.y >= OUTSIDE_FEET {
+                        continue;
+                    }
+                    push_actor(&mut oq, a, pose, t);
+                }
+            }
+            oq.flush();
+        }
         if let Some(st) = &self.statics {
             st.draw();
         }
@@ -719,15 +861,18 @@ impl WorldScene {
             let town = if blackout { 0.0 } else { 1.0 - city_dark };
             draw_sidewalk_live(r, self.door_x, wet, weather.intensity, town, cafe, &look, t);
         }
-        // rain over the sidewalk in front of the door
-        let walk = Rect::new(
-            -TILE,
-            self.indoor_rows() as f32 * TILE,
-            ms.x + 2.0 * TILE,
-            2.0 * TILE,
-        );
-        weather.draw_rain(walk, t + 3.1);
-        Snowfall::from_look(&look).draw(walk, t + 1.7);
+        // rain over an old save's sidewalk in front of the door (below the café; the station
+        // side's sidewalk is the street's, above)
+        if self.street_below() {
+            let walk = Rect::new(
+                -TILE,
+                self.indoor_rows() as f32 * TILE,
+                ms.x + 2.0 * TILE,
+                2.0 * TILE,
+            );
+            weather.draw_rain(walk, t + 3.1);
+            Snowfall::from_look(&look).draw(walk, t + 1.7);
+        }
 
         // furniture
         let placed = world.furniture();
@@ -797,41 +942,6 @@ impl WorldScene {
                 pieces.push(("pendant_lamp".to_string(), origin, (1, 1), st));
             }
         }
-        // people (in a cutscene: the frozen night minus the ones the scene plays itself)
-        let mut looks = Vec::with_capacity(self.people.len());
-        let all_people = std::mem::take(&mut self.people);
-        let staged_people: Vec<AgentView>;
-        let people: &[AgentView] = match cs {
-            None => &all_people,
-            Some(p) => {
-                let staged: Vec<&str> = p.stage_cast().collect();
-                staged_people = all_people
-                    .iter()
-                    .filter(|v| !staged.contains(&wv::cast_id(&v.look)))
-                    .cloned()
-                    .map(|mut v| {
-                        // the clock is stopped: nobody walks on the spot
-                        if v.pose == sim::Pose::Walk {
-                            v.pose = sim::Pose::Idle;
-                        }
-                        v
-                    })
-                    .collect();
-                &staged_people
-            }
-        };
-        for v in people {
-            looks.push(self.look(&v.look));
-        }
-        let life_t = self.life_t;
-        let poses: Vec<PersonPose> = people
-            .iter()
-            .map(|v| PersonPose {
-                // breathing and blinking go on; the gestures follow the action clock
-                t,
-                ..wv::person_pose(v, life_t)
-            })
-            .collect();
         // how warm each seated guest's order still is (sim steps since it came)
         let steps = self.sim_steps;
         let mut seen_orders = Vec::new();
@@ -884,6 +994,10 @@ impl WorldScene {
             self.push_restore_props(&mut q, world, &pieces, art, t);
         }
         for ((v, look), pose) in people.iter().zip(&looks).zip(&poses) {
+            // (out on the station side: drawn behind the walls, above)
+            if pose.feet.y < OUTSIDE_FEET {
+                continue;
+            }
             if Some(v.agent) == selected {
                 q.push_selection(pose);
             }
@@ -1006,40 +1120,10 @@ impl WorldScene {
             .unwrap_or_default();
         if let Some(p) = cs {
             for (a, pose) in p.actors.iter().zip(&actor_poses) {
-                if a.gone || a.alpha <= 0.01 {
+                if a.gone || a.alpha <= 0.01 || pose.feet.y < OUTSIDE_FEET {
                     continue;
                 }
-                if a.suitcase {
-                    let feet = pose.feet;
-                    let side = if pose.facing == Facing::Left {
-                        16.0
-                    } else {
-                        -16.0
-                    };
-                    q.push_custom(feet.y + 0.5, move || draw_suitcase(feet + vec2(side, 0.0)));
-                }
-                if a.carry_lamp {
-                    // grandma's lamp carried at an angle across his body, lit, off the floor,
-                    // in his hands — it travels with him
-                    let feet = pose.feet;
-                    let (foot, dir, key) = match pose.facing {
-                        Facing::Left => (vec2(14.0, -28.0), vec2(-0.62, -0.78), 0.6),
-                        Facing::Right => (vec2(-14.0, -28.0), vec2(0.62, -0.78), 0.6),
-                        Facing::Down => (vec2(-12.0, -24.0), vec2(0.5, -0.86), 0.6),
-                        Facing::Up => (vec2(12.0, -26.0), vec2(-0.5, -0.86), -0.6),
-                    };
-                    let bob = if pose.pose == Pose::Walk {
-                        (t * 9.0).sin().abs() * 1.5
-                    } else {
-                        0.0
-                    };
-                    let skin = a.look.skin;
-                    let at = feet + foot - vec2(0.0, bob);
-                    q.push_custom(feet.y + key, move || {
-                        crate::render::exterior::draw_held_lamp(at, dir, 100.0, true, skin)
-                    });
-                }
-                q.push_person(&a.look, *pose);
+                push_actor(&mut q, a, *pose, t);
             }
         }
         // roof leaks: a bucket under the drip
@@ -1236,6 +1320,13 @@ impl WorldScene {
                 lighting.add_light(l);
             }
         }
+        // the door in the back wall: its warm pool on the station side's sidewalk
+        if let Some(d) = self.door_x.filter(|_| self.door_above) {
+            let cafe = if blackout { 0.2 } else { level };
+            if let Some(l) = door_light(d, -1.9 * TILE, cafe) {
+                lighting.add_light(l);
+            }
+        }
         let spill = if sold {
             promo_window.filter(|_| sold_lit).map(|w| (w, 1.0))
         } else {
@@ -1338,24 +1429,25 @@ impl WorldScene {
         }
         // breath puffs for people out on the cold pavement
         if look.breath > 0.01 {
-            let street_y = self.indoor_rows() as f32 * TILE;
             for ((v, lk), pose) in people.iter().zip(&looks).zip(&poses) {
-                if v.feet.1 > street_y {
+                if self.outdoors(v.feet.1) {
                     draw_breath(lk, pose, t, look.breath);
                 }
             }
         }
-        draw_falling_leaves(
-            Rect::new(
-                -TILE,
-                self.indoor_rows() as f32 * TILE - 0.4 * TILE,
-                ms.x + 2.0 * TILE,
-                2.4 * TILE,
-            ),
-            look.leaves * 0.6,
-            0.2,
-            t + 4.0,
-        );
+        if self.street_below() {
+            draw_falling_leaves(
+                Rect::new(
+                    -TILE,
+                    self.indoor_rows() as f32 * TILE - 0.4 * TILE,
+                    ms.x + 2.0 * TILE,
+                    2.4 * TILE,
+                ),
+                look.leaves * 0.6,
+                0.2,
+                t + 4.0,
+            );
+        }
 
         // hover ring + emotes on top of the light (not in cutscenes)
         if cs.is_some() {

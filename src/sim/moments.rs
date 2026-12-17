@@ -126,8 +126,18 @@ fn window_tile(w: &World) -> Option<(i32, i32)> {
 
 fn street_tile(w: &World) -> (i32, i32) {
     let e = w.grid.entrance();
-    let s = (e.0, e.1 + 1);
-    if w.grid.walkable(s.0, s.1) { s } else { e }
+    // the door beside the entrance (above it in the back wall, below it in an old save's
+    // front wall)
+    [(0, 1), (0, -1), (1, 0), (-1, 0)]
+        .into_iter()
+        .map(|(dx, dy)| (e.0 + dx, e.1 + dy))
+        .find(|s| {
+            w.grid.walkable(s.0, s.1)
+                && w.grid
+                    .tile(s.0, s.1)
+                    .is_some_and(|t| t.kind == super::grid::TileKind::Door)
+        })
+        .unwrap_or(e)
 }
 
 /// Where the window shots look: the window furniture or the first window tile.

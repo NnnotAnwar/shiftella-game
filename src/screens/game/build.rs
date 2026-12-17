@@ -572,11 +572,8 @@ pub fn faces(g: &GameScreen, ui: &mut Ui, content: &Content, loc: &Locale) {
 
 /// The world view that matters for building: the indoor rooms with the back wall.
 fn hall_view(g: &GameScreen) -> Rect {
-    let rows = g
-        .world
-        .grid()
-        .height
-        .min(crate::map::CAFE_LAYOUT.len() as i32) as f32;
+    // (the café's own rows: not the street, above it or below an old save's)
+    let rows = g.world.grid().cafe_rows().end.max(1) as f32;
     let w = g.world.grid().width as f32;
     Rect::new(-0.3 * TILE, -TILE, (w + 0.6) * TILE, (rows + 1.1) * TILE)
 }

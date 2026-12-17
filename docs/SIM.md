@@ -354,6 +354,22 @@ DRINK_WITH_FOOD_CHANCE, REVIEW_WEIGHT, story_ramp}`, `staff::{STAFF_SPEED, TRAY,
 machine and register (open at its left end), a three-tile walkway, the back line of stove,
 oven spot, fridge, sink + drying rack, bin and back-bar shelves against the front wall; + street) and
 `world::STORY_INSTITUTIONS` (the story station: taxi rank, hospital, college).
+**The door faces the platform (0.3.11).** The door is in the back wall (x 22–23, under the sign,
+between the middle and the bar window); above it, in negative rows, the doorway through the
+wall's thickness, two sidewalk rows, the road and the platform (`'-'` `Floor::Road`, `'_'`
+`Floor::Platform`). `Grid::y0` (`#[serde(default)]`) is the first row: the café frame keeps
+rows 0..16 in every layout, so every coordinate, cutscene spot and placed piece stays put.
+Train passengers (`PendingSpawn::platform`) step off on the platform (`guests::platform_spot`,
+no RNG) and walk across to the door; walk-ins and pedestrians use the sidewalk's ends
+(`Grid::street_row`). Saves from before keep their café as it was (`y0` 0, the door in the
+front wall, the street below, `DEFAULT_LAYOUT_0_3`): all door logic goes through the grid
+(`door_tiles`, `entrance`, `door_out_dir`, `outside_door`, `street_edges`, `cafe_rows`), never
+fixed rows. Rendering: people with feet above `cutscene::scene::OUTSIDE_FEET` draw before the
+walls (the wall hides them), the doorway (`draw_back_door`) over it; `floor_fx` takes the way in
+(`cafe_wear_paths`, `draw_doormat`) and draws the doorstep / the door's light on the station
+side (`draw_doorstep_above`, `draw_door_reflection_above`). Cutscenes: spots `door` (inside it),
+`entrance`, `street_door` (the sidewalk in front); exits end in the doorway, the platform's
+comings and goings (`staging::PLATFORM_END`) resolve to it (an old save: the platform's end).
 
 ## 9. Hands-on: Karolina behind the counter (design/handson.md §1, §3, §10)
 

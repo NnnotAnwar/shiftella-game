@@ -16,6 +16,11 @@ type Tile = (i32, i32);
 
 const N4: [Tile; 4] = [(0, 1), (1, 0), (-1, 0), (0, -1)];
 
+/// An old save's café has its door on the street below, away from the station: people from
+/// the platform walk off along it to its end (where the singer went until 0.3.10) and come in
+/// through that door.
+const STREET_DOOR_FAR_SIDE: Tile = (9, -3);
+
 /// The live café's spots (only the ones that differ from, or aren't in, `cutscenes.ron`).
 pub fn live_spots(w: &World, content: &Content) -> Vec<(String, Tile)> {
     let defaults = &content.cutscenes.spots;
@@ -46,6 +51,34 @@ pub fn live_spots(w: &World, content: &Content) -> Vec<(String, Tile)> {
             .collect()
     };
     let mut out: HashMap<String, Tile> = HashMap::new();
+
+    // the door (the floor just inside it), a step further in, and the sidewalk outside it —
+    // in the back wall facing the station (0.3.11), or in an old save's front wall
+    let door_in = g.entrance();
+    if let Some((door, out_dir)) = g
+        .door_tiles()
+        .into_iter()
+        .filter(|d| N4.iter().any(|(dx, dy)| (d.0 + dx, d.1 + dy) == door_in))
+        .find_map(|d| g.door_out_dir(d).map(|o| (d, o)))
+    {
+        out.insert("door".into(), door_in);
+        let inward = (door_in.0 - door.0, door_in.1 - door.1);
+        let step = (door_in.0 + inward.0 + 1, door_in.1 + inward.1);
+        if let Some(t) = [step, (step.0 - 1, step.1), door_in]
+            .into_iter()
+            .find(|t| hall_floor(*t))
+        {
+            out.insert("entrance".into(), t);
+        }
+        // where people on the station side head for the door (an old save's door is on the
+        // far side: they walk off along the platform as before)
+        let street = if out_dir.1 < 0 {
+            (door.0, door.1 + 2 * out_dir.1)
+        } else {
+            STREET_DOOR_FAR_SIDE
+        };
+        out.insert("street_door".into(), street);
+    }
 
     // grandma's lamp in the window (or where it stood before Šindelář took it), the floor in
     // front of it, the window from the street

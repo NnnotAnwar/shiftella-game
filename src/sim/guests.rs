@@ -82,6 +82,10 @@ pub struct PendingSpawn {
     /// Minutes it has lingered so far.
     #[serde(default)]
     pub held: u32,
+    /// The train's passengers: they get off on the platform and walk in from there (across
+    /// the road to the door that faces it), not along the street.
+    #[serde(default)]
+    pub platform: bool,
 }
 
 /// Cozy: while her pressure ([`cozy_pressure`]: pending things + parties walking in or still
@@ -565,6 +569,7 @@ pub(crate) fn schedule_rush(
             wish: false,
             crowd: false,
             held: 0,
+            platform: false,
         });
         left -= size;
     }
@@ -686,6 +691,50 @@ pub(crate) fn spawn_party(
     leave_by: Option<u32>,
     force_wish: bool,
 ) -> Option<u32> {
+    spawn_party_from(
+        w,
+        content,
+        archetype,
+        size,
+        regular,
+        patience_mul,
+        spend_mul,
+        orders,
+        leave_by,
+        force_wish,
+        None,
+    )
+}
+
+/// Where a train's passengers get off: a platform tile by the train's doors (the middle of
+/// the café's frontage, a few tiles apart per party, no RNG: the world's stream stays as it
+/// was). `None` when the café has no platform side (an old save's street).
+pub(crate) fn platform_spot(w: &World, salt: u32) -> Option<(i32, i32)> {
+    let tiles = w.grid.platform_tiles();
+    if tiles.is_empty() {
+        return None;
+    }
+    // the train stands with its doors around the middle of the café (x ≈ 12–17)
+    let mid = w.grid.width / 2;
+    let x = mid - 3 + (salt.wrapping_mul(2_654_435_761) >> 29) as i32;
+    tiles.into_iter().min_by_key(|t| ((t.0 - x).abs(), t.0))
+}
+
+/// [`spawn_party`], starting at `from` (the platform) instead of a street edge.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn spawn_party_from(
+    w: &mut World,
+    content: &Content,
+    archetype: &str,
+    size: u32,
+    regular: Option<&str>,
+    patience_mul: f32,
+    spend_mul: f32,
+    orders: &[String],
+    leave_by: Option<u32>,
+    force_wish: bool,
+    from: Option<(i32, i32)>,
+) -> Option<u32> {
     // last call (05:15) and the closed doors: nobody new comes in
     if !w.doors_open() || w.minute() >= LAST_CALL {
         return None;
@@ -772,7 +821,7 @@ pub(crate) fn spawn_party(
     let id = w.alloc_id();
     let edges = w.grid.street_edges();
     let side = (w.rng.next_u64() % 2) as usize;
-    let start = edges[side];
+    let start = from.unwrap_or(edges[side]);
     let diff = content.difficulty(w.difficulty.id());
     let pmul = diff.map(|d| d.guest_patience_mul).unwrap_or(1.0) * patience_mul * early_ramp(w).1;
     let mut patience = reg
@@ -874,7 +923,10 @@ pub(crate) fn spawn_party(
             party: id,
             pos: (c.0 + offset.0, c.1 + offset.1),
             path: Vec::new(),
-            facing: if side == 0 {
+            facing: if from.is_some() {
+                // off the train, towards the café
+                Facing::Down
+            } else if side == 0 {
                 Facing::Right
             } else {
                 Facing::Left
@@ -1291,7 +1343,7 @@ pub(crate) fn set_goal(w: &mut World, gid: u32, goal: (i32, i32)) {
     let t = w.guests[i].tile();
     let from = (
         t.0.clamp(0, w.grid.width - 1),
-        t.1.clamp(0, w.grid.height - 1),
+        t.1.clamp(w.grid.y0, w.grid.y_end() - 1),
     );
     let path = w.paths.get(&w.grid, from, goal, true).or_else(|| {
         // fall back to staff mask (e.g. standing on a seat tile next to the bar)
@@ -1520,6 +1572,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
                     wish: false,
                     crowd: true,
                     held: 0,
+                    platform: false,
                 });
             } else {
                 spawn_party(w, content, &a, size, None, 1.0, 1.0, &[], None, false);
@@ -1555,7 +1608,13 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
     };
     for s in due {
         if m < LAST_CALL {
-            spawn_party(
+            // the train's passengers get off on the platform
+            let from = if s.platform {
+                platform_spot(w, w.next_id)
+            } else {
+                None
+            };
+            spawn_party_from(
                 w,
                 content,
                 &s.archetype,
@@ -1566,6 +1625,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
                 &s.orders,
                 None,
                 s.wish,
+                from,
             );
         }
     }

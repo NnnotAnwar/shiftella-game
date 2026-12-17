@@ -81,6 +81,8 @@ pub(super) fn lamp_xs(r: Rect) -> impl Iterator<Item = f32> {
     (0..)
         .map(move |i| first + i as f32 * step)
         .take_while(move |x| *x < r.x + r.w)
+        // none in front of the café's door (x 22–23, in the back wall since 0.3.11)
+        .filter(|x| !(21.5 * TILE..24.5 * TILE).contains(x))
 }
 
 /// Street lights for `Lighting` (lamps, their reflections).

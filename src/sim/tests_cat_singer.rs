@@ -77,6 +77,9 @@ fn follow_night(c: &Content, n: u32, seed: u64) -> (u32, u32, u32) {
             b.step(&mut w, c);
         }
         w.tick(c);
+        // (a minute that stopped the clock — a scene, an auto-pause — returns before anybody
+        // moves: the cat too, mid-step)
+        let froze = w.is_paused();
         bot::finish_cutscenes(&mut w, c);
         w.drain_events();
         let Some(cw) = w.sys.extras.follow.clone().filter(|_| cat::follows(&w)) else {
@@ -97,7 +100,7 @@ fn follow_night(c: &Content, n: u32, seed: u64) -> (u32, u32, u32) {
             if d > 0.01 {
                 assert_eq!(cw.act, CatAct::Walk, "{at}: moved {d} px without walking");
                 walked += 1;
-            } else {
+            } else if !froze {
                 assert_ne!(cw.act, CatAct::Walk, "{at}: walking on the spot");
             }
         }

@@ -1124,8 +1124,64 @@ impl CutscenePlayer {
     }
 
     fn door_px(&self) -> Vec2 {
-        let (x, y) = self.spot("door").unwrap_or((1, 14));
+        let (x, y) = self.spot("door").unwrap_or((22, 1));
         tile_feet(x, y)
+    }
+
+    /// The café's door is in its back wall, facing the station (0.3.11; an old save's café has
+    /// it in the front wall, on the street below).
+    fn door_faces_station(&self) -> bool {
+        self.spot("door").is_some_and(|(_, y)| y <= 2)
+            && self.spot("street_door").is_some_and(|(_, y)| y < 0)
+    }
+
+    /// The sidewalk just outside the door in the back wall (feet, world px): where people
+    /// from the platform walk to before they come in, and where they come out.
+    fn street_door_px(&self) -> Vec2 {
+        let (x, y) = self.spot("street_door").unwrap_or((22, -2));
+        tile_feet(x, y)
+    }
+
+    /// In the doorway of the door in the back wall (feet, world px): the wall hides whoever
+    /// stands here — people go in and come out of the café through it.
+    fn doorway_px(&self) -> Vec2 {
+        vec2(self.door_px().x, -0.3 * TILE)
+    }
+
+    /// Where people from the station side come out of the café's door to walk to the train
+    /// (the doorway, the door in the back wall) — or, for an old save's café, its door away
+    /// from the station, the platform's end as before.
+    fn platform_end(&self) -> Vec2 {
+        if self.door_faces_station() {
+            self.doorway_px()
+        } else {
+            staging::PLATFORM_END
+        }
+    }
+
+    /// The way in from the station side: to the sidewalk in front of the door and into the
+    /// doorway (an old save's café: off along the platform to its end).
+    fn way_in_from_outside(&self) -> Vec<Vec2> {
+        if self.door_faces_station() {
+            vec![self.street_door_px(), self.doorway_px()]
+        } else {
+            vec![staging::PLATFORM_END]
+        }
+    }
+
+    /// A walk out of the café ends in the doorway of the door in the back wall, out of sight
+    /// (from inside: to the door and through it; from the sidewalk in front of it: in).
+    fn out_of_the_door(&self, path: &mut Vec<Vec2>) {
+        if !self.door_faces_station() {
+            return;
+        }
+        let near = |a: Vec2, b: Vec2| a.distance(b) < 0.3 * TILE;
+        if path
+            .last()
+            .is_some_and(|p| near(*p, self.door_px()) || near(*p, self.street_door_px()))
+        {
+            path.push(self.doorway_px());
+        }
     }
 
     fn camera_to(&mut self, focus: &Focus, zoom: f32) {
@@ -1322,7 +1378,10 @@ impl CutscenePlayer {
             self.spawn(id, start);
         }
         let from = self.actor_mut(id).map(|a| a.pos).unwrap_or(to);
-        let path = find_path(self.nav.as_ref().unwrap_or(&self.scene.map), from, to);
+        let mut path = find_path(self.nav.as_ref().unwrap_or(&self.scene.map), from, to);
+        if exit {
+            self.out_of_the_door(&mut path);
+        }
         if let Some(a) = self.actor_mut(id) {
             a.exit_on_arrive = exit;
             a.walk(path);
@@ -1636,13 +1695,21 @@ impl CutscenePlayer {
                 }
             }
             Stage::Board { actor, from } => {
+                let from = if from == staging::PLATFORM_END {
+                    self.platform_end()
+                } else {
+                    from
+                };
                 // the doors slide open for them
                 self.sound("sfx_train_doors", 0.9);
                 let suitcase = actor == "player";
                 let door = staging::TRAIN_DOOR;
+                // (out of the door in the back wall: onto the sidewalk first)
+                let out = (from.distance(self.doorway_px()) < 1.0 && self.door_faces_station())
+                    .then(|| self.street_door_px());
                 let a = self.spawn(&actor, from);
                 a.suitcase = suitcase;
-                a.walk(vec![door]);
+                a.walk(out.into_iter().chain([door]).collect());
                 a.exit_on_arrive = true;
                 self.exited.insert(actor.clone());
                 self.active = Some(Active::Walk(actor));
@@ -1682,8 +1749,13 @@ impl CutscenePlayer {
                 a.facing = crate::render::Facing::Down;
             }
             Stage::WalkOff { actor, to } => {
+                let path = if to == staging::PLATFORM_END {
+                    self.way_in_from_outside()
+                } else {
+                    vec![to]
+                };
                 if let Some(a) = self.actor_mut(&actor) {
-                    a.walk(vec![to]);
+                    a.walk(path);
                     a.exit_on_arrive = true;
                     self.exited.insert(actor.clone());
                     self.active = Some(Active::Walk(actor));
@@ -2705,6 +2777,44 @@ mod tests {
                 "she comes in through the door, not from {at:?} (live {live:?})"
             );
         }
+    }
+
+    /// The door is in the back wall, facing the station (0.3.11): whoever leaves the café for
+    /// the platform (the stranger of 3:33 after the answer) crosses the back wall only through
+    /// the door, and the way in from the station side ends in its doorway.
+    #[test]
+    fn people_leave_and_come_in_through_the_door_in_the_back_wall() {
+        let (mut p, i18n, content) = setup();
+        let loc = Locale::new(&i18n, Lang::En);
+        assert!(p.door_faces_station());
+        let doorway = p.doorway_px();
+        let def = content.cutscene("answer").expect("answer");
+        p.start(def);
+        let mut prev: Option<Vec2> = None;
+        let mut crossed_at: Option<f32> = None;
+        let mut guard = 0;
+        while p.is_playing() && guard < 40_000 {
+            p.fast_forward_with(&loc, 1.0 / 30.0, &[0; 8]);
+            if let Some(a) = p.actors.iter().find(|a| a.id == "guest_333" && !a.gone) {
+                if let Some(b) = prev
+                    && b.y >= 0.0
+                    && a.pos.y < 0.0
+                {
+                    crossed_at = Some(a.pos.x);
+                }
+                prev = Some(a.pos);
+            }
+            guard += 1;
+        }
+        let x = crossed_at.expect("he leaves for the platform");
+        assert!(
+            (doorway.x - x).abs() < 1.0 * TILE,
+            "he crosses the back wall at x {x}, not through the door at {}",
+            doorway.x
+        );
+        let way = p.way_in_from_outside();
+        assert_eq!(way.last(), Some(&doorway));
+        assert!(way[0].y < 0.0 && way[0].distance(doorway) < 2.0 * TILE);
     }
 
     #[test]

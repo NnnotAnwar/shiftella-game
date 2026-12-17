@@ -37,19 +37,14 @@ fn from_night(w: &World, content: &Content) -> u32 {
 }
 
 /// Builds the widened grid: the old tiles at the same coordinates, the back room to the
-/// right of the old right wall, the street continued below, a doorway in the hall part.
+/// right of the old right wall, the street continued outside (above the café, or below it in
+/// an old save), a doorway in the hall part.
 fn widen(w: &mut World, content: &Content) -> Option<BackRoomState> {
     let old = &w.grid;
     let (ow, h) = (old.width, old.height);
     let nw = ow + BACK_COLS;
-    // the café's last indoor row (the front wall) = the row above the first street row
-    let street_from = (0..h)
-        .find(|&y| {
-            old.tile(ow - 1, y)
-                .is_some_and(|t| t.kind == TileKind::Street)
-        })
-        .unwrap_or(h);
-    let front = street_from - 1;
+    // the café's last indoor row (the front wall)
+    let front = old.cafe_rows().end - 1;
     if front < 4 {
         return None;
     }
@@ -95,11 +90,11 @@ fn widen(w: &mut World, content: &Content) -> Option<BackRoomState> {
         floor: Floor::Wood,
         room: Room::Hall,
     };
-    for y in 0..h {
+    for y in old.rows() {
         for x in 0..nw {
             let t = if x < ow {
-                let i = (y * ow + x) as usize;
-                let ni = (y * nw + x) as usize;
+                let i = old.idx(x, y).expect("an old tile");
+                let ni = ((y - old.y0) * nw + x) as usize;
                 g.objects[ni] = old.objects[i];
                 g.rugs[ni] = old.rugs[i];
                 g.blocked[ni] = old.blocked[i];
@@ -110,7 +105,9 @@ fn widen(w: &mut World, content: &Content) -> Option<BackRoomState> {
                 }
             } else {
                 let dx = x - ow;
-                if y >= street_from {
+                if y < 0 || y > front {
+                    // the outside goes on as it is (the street, the road, the platform, the
+                    // back wall's thickness)
                     old.tile(ow - 1, y).unwrap_or(wall)
                 } else if y == 0 {
                     if dx == 2 || dx == 3 {

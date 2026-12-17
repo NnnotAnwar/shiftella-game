@@ -324,6 +324,7 @@ pub(crate) fn on_night_start(w: &mut World, content: &Content) {
             // the nurse Karolina met on the tram comes on her own, never held back
             crowd: false,
             held: 0,
+            platform: false,
         });
     }
     w.walk.tonight = Some(id);

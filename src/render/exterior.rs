@@ -10,9 +10,9 @@
 //!   the cold NONSTOP 24 shop with no lamp ([`Facade::Nonstop`], signed earlier), or the dark,
 //!   closed café ([`Facade::Closed`]).
 //!
-//! One strip in its own units ([`VIEW_H`] tall, like [`super::dawn`]); the café's left end is
-//! its door, then grandma's window (the lamp), the middle window, the sign's post and the bar
-//! window — the same order as the top-down café. Built from the game's own pieces: the
+//! One strip in its own units ([`VIEW_H`] tall, like [`super::dawn`]); from the café's left end
+//! grandma's window (the lamp), the middle window, the door under the sign and the bar window —
+//! the same order as the top-down café's back wall, which faces the station (0.3.11). Built from the game's own pieces: the
 //! person rig, the furniture sprites (the floor lamp, round tables, chairs), the holo and
 //! NONSTOP signs, the promo screen. Stateless: the picture is a function of the
 //! [`ExteriorFrame`].
@@ -48,13 +48,17 @@ const HOUSE_X0: f32 = -170.0;
 const HOUSE_X1: f32 = 880.0;
 /// The three shop windows (x0, x1): grandma's (the lamp), the middle one, the bar's.
 const WINDOWS: [(f32, f32); 3] = [(20.0, 230.0), (290.0, 490.0), (630.0, 840.0)];
-/// The sign's post on the pavement, between the middle and the bar window.
+/// The sign's centre, over the door between the middle and the bar window.
 pub const SIGN_X: f32 = 560.0;
 /// The sign's panel on the fascia (half width).
 const SIGN_HALF_W: f32 = 104.0;
 /// Grandma's lamp in her window (its centre x).
 pub const LAMP_X: f32 = 202.0;
-/// The installers' van, left of the door.
+/// The café's door, under the sign between the middle and the bar window (x0, x1).
+const DOOR: (f32, f32) = (502.0, 560.0);
+/// The door's top (its frame reaches the pavement).
+const DOOR_TOP: f32 = 244.0;
+/// The installers' van, left of the house.
 const VAN_X: f32 = -470.0;
 
 /// What the café's front looks like.
@@ -780,8 +784,7 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
             );
         }
     }
-    // (no door on this side: the café's entrance is on the street behind; the left end of
-    // the house is wall)
+    draw_door(f, sk);
     if f.facade == Facade::Closed {
         // a note taped inside grandma's window: to let
         let (x0, _) = WINDOWS[0];
@@ -794,6 +797,47 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
             c::INK,
             true,
         );
+    }
+}
+
+/// The café's door under the sign (it faces the station, like the top-down café's): a wooden
+/// frame, the glass with the room's light behind it, the handle, a step onto the pavement.
+fn draw_door(f: &ExteriorFrame, sk: &Sky) {
+    let (x0, x1) = DOOR;
+    let w = x1 - x0;
+    let frame = lit(c::WOOD_PLUM, sk, 1.2);
+    let wood = lit(c::WOOD_DARK, sk, 1.0);
+    // the frame and the leaf
+    draw_rectangle(x0 - 6.0, DOOR_TOP - 6.0, w + 12.0, GROUND_Y - DOOR_TOP + 6.0, frame);
+    rect_v(x0, DOOR_TOP, w, GROUND_Y - DOOR_TOP, wood, shade(wood, 0.8));
+    // the glass: the room behind it (lit at work, dim when closed, cold after the sale)
+    let (top, bottom) = interior_light(f);
+    let glass = Rect::new(x0 + 8.0, DOOR_TOP + 8.0, w - 16.0, 62.0);
+    rect_v(glass.x, glass.y, glass.w, glass.h, top, bottom);
+    quad(
+        [
+            vec2(glass.x + glass.w * 0.2, glass.y),
+            vec2(glass.x + glass.w * 0.45, glass.y),
+            vec2(glass.x + glass.w * 0.15, glass.bottom()),
+            vec2(glass.x - glass.w * 0.05, glass.bottom()),
+        ],
+        [alpha(WHITE, 0.08); 4],
+    );
+    draw_rectangle_lines(glass.x, glass.y, glass.w, glass.h, 1.5, frame);
+    // the lower panel and the handle
+    let panel = Rect::new(x0 + 8.0, glass.bottom() + 10.0, w - 16.0, GROUND_Y - glass.bottom() - 18.0);
+    draw_rectangle_lines(panel.x, panel.y, panel.w, panel.h, 1.2, shade(wood, 0.7));
+    draw_rectangle(x1 - 12.0, glass.bottom() + 2.0, 4.0, 14.0, lit(Color::from_hex(0xd9a85c), sk, 1.4));
+    // the step
+    draw_rectangle(x0 - 10.0, GROUND_Y - 4.0, w + 20.0, 5.0, lit(c::WALL_TRIM, sk, 1.0));
+    // light out of the door onto the pavement
+    let spill = match f.facade {
+        Facade::Nocturne => Some(c::AMBER),
+        Facade::Nonstop => Some(NONSTOP_CYAN),
+        _ => None,
+    };
+    if let Some(col) = spill {
+        rect_v(x0, GROUND_Y - 2.0, w, 20.0, alpha(col, 0.12), alpha(col, 0.0));
     }
 }
 
@@ -812,10 +856,10 @@ fn draw_sign(f: &ExteriorFrame, sk: &Sky) {
         Facade::Closed => nocturne_panel(panel, f.t, false, sk),
         Facade::Nonstop => nonstop_panel(panel, f.t),
         Facade::Changing => {
-            // the franchise's panel bolted on; an installer up a ladder in the gap between the
-            // windows, below it, finishing the job
+            // the franchise's panel bolted on; an installer up a ladder beside the door, in the
+            // gap before the bar window, finishing the job
             nonstop_panel(panel, f.t);
-            let lx = SIGN_X + 4.0;
+            let lx = SIGN_X + 44.0;
             let rail = Color::from_hex(0xc9d2de);
             let top = fb + 2.0;
             let h = GROUND_Y - top;
@@ -1067,9 +1111,9 @@ fn draw_outside_people(f: &ExteriorFrame, sk: &Sky) {
     );
     // his hand on its end
     draw_circle(plate.right() + 1.0, plate.center().y, 3.6, look.skin);
-    // Šindelář along the pavement with grandma's lamp, to the van (he came round from the
-    // street-side door); the camera's glide keeps pace with him
-    let sx = (700.0 - 55.0 * t).max(VAN_X + 150.0);
+    // Šindelář out of the door with grandma's lamp and along the pavement to the van; the
+    // camera's glide keeps pace with him
+    let sx = (DOOR.0 + 0.5 * (DOOR.1 - DOOR.0) - 55.0 * t).max(VAN_X + 150.0);
     let walking = sx > VAN_X + 150.0;
     let pose = PersonPose {
         feet: vec2(sx, GROUND_Y + 4.0),

@@ -33,24 +33,34 @@ pub struct WearPath {
 }
 
 /// The café's worn paths: from the door to the guests' side of the counter and along it,
-/// and a fainter one up the hall. `door` — the door's centre on its tile row (world px),
-/// `counter` — `(x0, x1, front)` as `scene_fx::counter_span` gives it (front = bottom of
-/// the counter row − 8 px).
-pub fn cafe_wear_paths(door: Option<Vec2>, counter: Option<(f32, f32, f32)>) -> Vec<WearPath> {
-    let Some(d) = door else {
+/// and a fainter one up the hall. `door` — the door's centre on its tile row (world px) and
+/// which way is in from it (`-1.0` up, from a door in the front wall; `1.0` down, from the
+/// door in the back wall facing the station), `counter` — `(x0, x1, front)` as
+/// `scene_fx::counter_span` gives it (front = bottom of the counter row − 8 px).
+pub fn cafe_wear_paths(
+    door: Option<(Vec2, f32)>,
+    counter: Option<(f32, f32, f32)>,
+) -> Vec<WearPath> {
+    let Some((d, inward)) = door else {
         return Vec::new();
     };
     let mut v = Vec::new();
-    // in from the door: straight up out of the doorway, then bending towards the hall
-    let step_in = d + vec2(0.15 * TILE, -1.5 * TILE);
-    let turn = d + vec2(2.4 * TILE, -3.6 * TILE);
-    match counter {
-        Some((x0, x1, front)) => {
+    // towards the counter's end (or on into the hall)
+    let reach = counter.map(|(x0, _, front)| {
+        let lane = front + 8.0 - TILE - 0.45 * TILE;
+        vec2(x0 - 0.8 * TILE, lane + 0.1 * TILE)
+    });
+    let side = reach.map_or(1.0, |r| if r.x < d.x { -1.0 } else { 1.0 });
+    // in from the door: straight in out of the doorway, then bending towards the hall
+    let step_in = d + vec2(0.15 * TILE * side, 1.5 * TILE * inward);
+    let turn = d + vec2(2.4 * TILE * side, 3.6 * TILE * inward);
+    let threshold = d - vec2(0.0, 0.4 * TILE * inward);
+    match counter.zip(reach) {
+        Some(((x0, x1, front), reach)) => {
             // the guests' lane along the counter (the row in front of it)
             let lane = front + 8.0 - TILE - 0.45 * TILE;
-            let reach = vec2(x0 - 0.8 * TILE, lane + 0.1 * TILE);
             v.push(WearPath {
-                points: vec![d + vec2(0.0, 0.4 * TILE), step_in, turn, reach],
+                points: vec![threshold, step_in, turn, reach],
                 width: 0.62 * TILE,
                 strength: 1.0,
             });
@@ -77,10 +87,10 @@ pub fn cafe_wear_paths(door: Option<Vec2>, counter: Option<(f32, f32, f32)>) -> 
         }
         None => v.push(WearPath {
             points: vec![
-                d + vec2(0.0, 0.4 * TILE),
+                threshold,
                 step_in,
                 turn,
-                turn + vec2(4.0 * TILE, -2.0 * TILE),
+                turn + vec2(4.0 * TILE * side, 2.0 * TILE * inward),
             ],
             width: 0.6 * TILE,
             strength: 0.9,
@@ -222,11 +232,18 @@ pub fn draw_floor_marks(tile: Vec2) {
 }
 
 /// A coir doormat just inside the door (static layer): `door` = the door's x range, `y` =
-/// the top of the door's tile row. Bristly, worn in the middle, a faded plum border.
-pub fn draw_doormat(door: (f32, f32), y: f32) {
+/// the top of the door's tile row, `inward` which way is in (`-1.0` up: a door in the front
+/// wall; `1.0` down: the door in the back wall). Bristly, worn in the middle, a faded plum
+/// border.
+pub fn draw_doormat(door: (f32, f32), y: f32, inward: f32) {
     let (a, b) = door;
     let (x, w) = (a + 6.0, b - a - 12.0);
-    let (top, h) = (y - 0.62 * TILE, 0.5 * TILE);
+    let h = 0.5 * TILE;
+    let top = if inward < 0.0 {
+        y - 0.62 * TILE
+    } else {
+        y + 1.12 * TILE
+    };
     soft_shadow(x + w * 0.5, top + h * 0.6, w * 0.55, h * 0.6, 0.25);
     rrect_v(
         x,
@@ -361,15 +378,141 @@ pub fn sidewalk_lights(r: Rect, door: Option<(f32, f32)>, town: f32, cafe: f32) 
             );
         }
     }
-    if let Some((a, b)) = door.filter(|_| cafe > 0.01) {
-        v.push(Light::new(
-            vec2((a + b) * 0.5, r.y + 0.25 * TILE),
+    if let Some(d) = door {
+        v.extend(door_light(d, r.y + 0.25 * TILE, cafe));
+    }
+    v
+}
+
+/// The warm pool the open door throws onto the sidewalk in front of it (`door` = its x range,
+/// `y` = the pool's centre row, `cafe` = how lit the café is).
+pub fn door_light(door: (f32, f32), y: f32, cafe: f32) -> Option<Light> {
+    (cafe > 0.01).then(|| {
+        Light::new(
+            vec2((door.0 + door.1) * 0.5, y),
             1.9 * TILE,
             c::AMBER,
             0.55 * cafe,
-        ));
+        )
+    })
+}
+
+/// The door in the back wall, out onto the station side's sidewalk (static layer): the worn
+/// stone doorstep on the cobbles just above the wall (`wall_top` = the wall's top edge,
+/// `door` = the door's x range) and, in snow, the swept wet patch in front of it. (The
+/// sidewalk itself — cobbles, kerb, lamps — is the street's: `outside`.)
+pub fn draw_doorstep_above(door: (f32, f32), wall_top: f32, look: &SeasonLook) {
+    let (a, b) = door;
+    let (x, w, y) = (a - 6.0, b - a + 12.0, wall_top - 13.0);
+    // the wall's shadow at its foot, and the step's own
+    rect_v(
+        x - 10.0,
+        wall_top - 10.0,
+        w + 20.0,
+        10.0,
+        alpha(c::NIGHT_0, 0.0),
+        alpha(c::NIGHT_0, 0.35),
+    );
+    rrect_v(
+        x,
+        y,
+        w,
+        12.0,
+        3.0,
+        Color::from_hex(0x6a6288),
+        Color::from_hex(0x4e4770),
+    );
+    draw_line(
+        x + 4.0,
+        y + 1.5,
+        x + w - 4.0,
+        y + 1.5,
+        1.0,
+        alpha(c::LAVENDER_RIM, 0.4),
+    );
+    ellipse(
+        x + w * 0.5,
+        y + 6.0,
+        w * 0.3,
+        3.0,
+        alpha(c::LAVENDER_RIM, 0.08),
+    );
+    let s = look.snow_cover;
+    if s > 0.01 {
+        ellipse(
+            (a + b) * 0.5,
+            y - 12.0,
+            (b - a) * 0.55,
+            9.0,
+            alpha(SLUSH, 0.3 * s),
+        );
     }
-    v
+}
+
+/// The door's light on the wet cobbles of the station side's sidewalk `r` (every frame,
+/// before the people out there): a rippling column of warm streaks, brightest by the door at
+/// the sidewalk's bottom edge (the wall). `wet` / `rain` / `cafe` as in [`draw_sidewalk_live`].
+pub fn draw_door_reflection_above(
+    r: Rect,
+    door: (f32, f32),
+    wet: f32,
+    rain: f32,
+    cafe: f32,
+    look: &SeasonLook,
+    t: f32,
+) {
+    let wet = (wet * (1.0 - look.snow_cover * 0.85)).clamp(0.0, 1.0);
+    if wet <= 0.02 || cafe <= 0.01 {
+        return;
+    }
+    let x = (door.0 + door.1) * 0.5;
+    let (y0, y1) = (r.y + 0.15 * TILE, r.y + r.h - 0.1 * TILE);
+    reflection_column(x, cafe, c::AMBER_DEEP, 977, (y0, y1), wet, rain, t);
+}
+
+/// One light's reflection on wet stones: broken horizontal dashes stacked from `ys.0` to
+/// `ys.1` that ripple, wider and brighter towards `ys.1` (nearer the light), and the bright
+/// smear there.
+#[allow(clippy::too_many_arguments)]
+fn reflection_column(
+    x: f32,
+    k: f32,
+    col: Color,
+    seed: u32,
+    ys: (f32, f32),
+    wet: f32,
+    rain: f32,
+    t: f32,
+) {
+    let ripple = 1.0 + rain.min(2.0);
+    let (y0, y1) = ys;
+    let n = 22;
+    for i in 0..n {
+        let f = i as f32 / (n - 1) as f32;
+        let y = y0 + (y1 - y0) * f;
+        // nearer the light (the bottom) the streak is wider and brighter
+        let near = 0.35 + 0.65 * f;
+        let wob = noise1(t * 1.6 * ripple + i as f32 * 0.7, seed + i as u32);
+        let w = (6.0 + 12.0 * near) * (0.55 + 0.9 * wob);
+        let dx = (noise1(t * 0.9 * ripple + i as f32, seed ^ 0x55) - 0.5) * 4.0 * ripple;
+        let a = 0.42 * wet * k * near * (0.6 + 0.4 * wob);
+        let thick = 0.7 + 0.8 * hash01(seed.wrapping_add(i as u32 * 3));
+        capsule(
+            vec2(x - w + dx, y),
+            vec2(x + w + dx, y),
+            thick,
+            alpha(col, a),
+        );
+    }
+    // the bright smear nearest the light (kept inside the sidewalk)
+    radial(
+        x,
+        y1 - 0.3 * TILE,
+        1.1 * TILE,
+        0.26 * TILE,
+        alpha(col, 0.14 * wet * k),
+        alpha(col, 0.0),
+    );
 }
 
 const SNOW: Color = Color::from_hex(0xcdc6ec);
@@ -565,36 +708,9 @@ pub fn draw_sidewalk_live(
         if let Some((a, b)) = door.filter(|_| cafe > 0.01) {
             sources.push(((a + b) * 0.5, cafe, c::AMBER_DEEP, 977));
         }
-        let ripple = 1.0 + rain.min(2.0);
+        let ys = (r.y + 0.3 * TILE, r.y + r.h - 0.15 * TILE);
         for (x, k, col, seed) in sources {
-            let (y0, y1) = (r.y + 0.3 * TILE, r.y + r.h - 0.15 * TILE);
-            let n = 22;
-            for i in 0..n {
-                let f = i as f32 / (n - 1) as f32;
-                let y = y0 + (y1 - y0) * f;
-                // nearer the lamp (the bottom) the streak is wider and brighter
-                let near = 0.35 + 0.65 * f;
-                let wob = noise1(t * 1.6 * ripple + i as f32 * 0.7, seed + i as u32);
-                let w = (6.0 + 12.0 * near) * (0.55 + 0.9 * wob);
-                let dx = (noise1(t * 0.9 * ripple + i as f32, seed ^ 0x55) - 0.5) * 4.0 * ripple;
-                let a = 0.42 * wet * k * near * (0.6 + 0.4 * wob);
-                let thick = 0.7 + 0.8 * hash01(seed.wrapping_add(i as u32 * 3));
-                capsule(
-                    vec2(x - w + dx, y),
-                    vec2(x + w + dx, y),
-                    thick,
-                    alpha(col, a),
-                );
-            }
-            // the bright smear nearest the lamp (kept inside the sidewalk)
-            radial(
-                x,
-                y1 - 0.3 * TILE,
-                1.1 * TILE,
-                0.26 * TILE,
-                alpha(col, 0.14 * wet * k),
-                alpha(col, 0.0),
-            );
+            reflection_column(x, k, col, seed, ys, wet, rain, t);
         }
     }
     // the puddles: sky, a glint, rings in the rain
@@ -690,7 +806,7 @@ mod tests {
     fn wear_paths_follow_the_door_and_the_counter() {
         let door = vec2(2.0 * TILE, 15.5 * TILE);
         let paths = cafe_wear_paths(
-            Some(door),
+            Some((door, -1.0)),
             Some((16.0 * TILE, 29.0 * TILE, 11.0 * TILE - 8.0)),
         );
         assert_eq!(paths.len(), 3);
@@ -699,6 +815,15 @@ mod tests {
         assert!(wear_at(vec2(20.0 * TILE, 9.5 * TILE), &paths) > 0.4);
         assert!(wear_at(vec2(27.0 * TILE, 1.5 * TILE), &paths) < 0.01);
         assert!(cafe_wear_paths(None, None).is_empty());
+        // the door in the back wall (0.3.11): worn right inside it (below), on to the counter
+        let door = vec2(23.0 * TILE, 0.5 * TILE);
+        let paths = cafe_wear_paths(
+            Some((door, 1.0)),
+            Some((16.0 * TILE, 28.0 * TILE, 13.0 * TILE - 8.0)),
+        );
+        assert!(wear_at(door + vec2(0.0, TILE), &paths) > 0.5);
+        assert!(wear_at(vec2(20.0 * TILE, 11.5 * TILE), &paths) > 0.4);
+        assert!(wear_at(vec2(2.0 * TILE, 14.5 * TILE), &paths) < 0.01);
     }
 
     #[test]

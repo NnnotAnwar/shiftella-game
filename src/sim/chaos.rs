@@ -132,14 +132,19 @@ pub(crate) fn check(w: &World, c: &Content) -> Vec<String> {
     }
     // ── positions ──
     let t = TILE;
-    let (gw, gh) = (w.grid.width as f32 * t, w.grid.height as f32 * t);
+    // (the grid's rows start above the café when its street is there: `Grid::y0`)
+    let (gw, gy0, gy1) = (
+        w.grid.width as f32 * t,
+        w.grid.y0 as f32 * t,
+        w.grid.y_end() as f32 * t,
+    );
     let inside = |p: (f32, f32)| {
         p.0.is_finite()
             && p.1.is_finite()
             && p.0 > -2.0 * t
-            && p.1 > -2.0 * t
+            && p.1 > gy0 - 2.0 * t
             && p.0 < gw + 2.0 * t
-            && p.1 < gh + 2.0 * t
+            && p.1 < gy1 + 2.0 * t
     };
     for s in &w.staff {
         if !inside(s.pos) {
@@ -367,7 +372,7 @@ pub(crate) fn check(w: &World, c: &Content) -> Vec<String> {
             }
         }
     }
-    for y in 0..w.grid.height {
+    for y in w.grid.rows() {
         for x in 0..w.grid.width {
             let i = w.grid.idx(x, y).unwrap();
             for (layer, rug) in [(w.grid.objects[i], false), (w.grid.rugs[i], true)] {
@@ -388,9 +393,9 @@ pub(crate) fn check(w: &World, c: &Content) -> Vec<String> {
     // the walk masks match a fresh rebuild (when they are built)
     let mut fresh = w.grid.clone();
     fresh.rebuild(&w.furniture, c);
-    let built = (0..w.grid.width).any(|x| (0..w.grid.height).any(|y| w.grid.walkable(x, y)));
+    let built = (0..w.grid.width).any(|x| w.grid.rows().any(|y| w.grid.walkable(x, y)));
     if built {
-        'outer: for y in 0..w.grid.height {
+        'outer: for y in w.grid.rows() {
             for x in 0..w.grid.width {
                 if fresh.walkable(x, y) != w.grid.walkable(x, y)
                     || fresh.guest_ok(x, y) != w.grid.guest_ok(x, y)
@@ -664,7 +669,7 @@ pub(crate) fn map(w: &World, c: &Content) -> String {
         togo.extend(super::to_go::spots(w, c, *r));
     }
     let mut rows = Vec::new();
-    for y in 0..w.grid.height {
+    for y in w.grid.rows() {
         let row: String = (0..w.grid.width)
             .map(|x| {
                 let t = (x, y);
@@ -764,7 +769,7 @@ fn some_tile(r: &mut Rng, w: &World) -> (i32, i32) {
     } else {
         (
             r.range_i64(0, w.grid.width as i64) as i32,
-            r.range_i64(0, w.grid.height as i64) as i32,
+            r.range_i64(w.grid.y0 as i64, w.grid.y_end() as i64) as i32,
         )
     }
 }

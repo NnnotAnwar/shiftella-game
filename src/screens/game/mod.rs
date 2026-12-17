@@ -679,7 +679,9 @@ impl GameScreen {
     fn stage_player(&mut self, content: &Content) {
         use crate::map::{Map, Tile};
         let g = self.world.grid();
-        let map = Map::from_fn(g.width.max(0) as usize, g.height.max(0) as usize, |x, y| {
+        // (rows from 0: the station side above the café is the stage's own street, where
+        // actors walk straight; an old save's street below stays in the map as before)
+        let map = Map::from_fn(g.width.max(0) as usize, g.y_end().max(0) as usize, |x, y| {
             let (x, y) = (x as i32, y as i32);
             match g.tile(x, y).map(|t| t.kind) {
                 Some(sim::TileKind::Wall) => Tile::Wall,

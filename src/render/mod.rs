@@ -131,8 +131,9 @@ pub use festive::{
     draw_tip_jar,
 };
 pub use floor_fx::{
-    WearPath, cafe_wear_paths, draw_bar_mat, draw_doormat, draw_floor_marks, draw_floor_wear,
-    draw_sidewalk_live, draw_sidewalk_static, sidewalk_lights,
+    WearPath, cafe_wear_paths, door_light, draw_bar_mat, draw_door_reflection_above,
+    draw_doormat, draw_doorstep_above, draw_floor_marks, draw_floor_wear, draw_sidewalk_live,
+    draw_sidewalk_static, sidewalk_lights,
 };
 pub use furniture::{
     COUNTER_H, FURNITURE_IDS, FurnitureState, JOIN_E, JOIN_N, JOIN_S, JOIN_W, counter_joins,

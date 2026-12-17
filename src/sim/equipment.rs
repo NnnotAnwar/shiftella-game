@@ -427,9 +427,15 @@ pub(crate) fn goal(w: &World, content: &Content, uid: u32) -> Option<(i32, i32)>
 pub(crate) fn outside_spot(w: &World) -> Option<(i32, i32)> {
     let doors = w.grid.door_tiles();
     for (x, y) in doors {
-        for (dx, dy) in [(0, 1), (1, 1), (-1, 1), (0, 2)] {
-            let t = (x + dx, y + dy);
+        // out of the door (down in an old save's front wall, up through the back wall)
+        let Some((ox, oy)) = w.grid.door_out_dir((x, y)) else {
+            continue;
+        };
+        let (sx, sy) = (oy.abs(), ox.abs());
+        for (a, b) in [(0, 1), (1, 1), (-1, 1), (0, 2)] {
+            let t = (x + a * sx + b * ox, y + a * sy + b * oy);
             if w.grid.walkable(t.0, t.1)
+                && !w.grid.in_wall(t.0, t.1)
                 && w.grid
                     .tile(t.0, t.1)
                     .is_some_and(|i| i.kind == TileKind::Street)

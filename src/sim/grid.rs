@@ -14,10 +14,20 @@ use crate::content::{BuildCategory, Content, FurnitureDef};
 
 pub const TILE: f32 = 64.0;
 
-/// Default café: `map::CAFE_LAYOUT` with furniture letters made concrete, plus the street.
+/// Default café: `map::CAFE_LAYOUT` with furniture letters made concrete, plus the station
+/// side outside it.
+///
+/// **Outside (0.3.11): the platform side.** The café's back wall (row 0, the windows) faces
+/// the station, and since 0.3.11 its door is there too (x 22–23, between the middle window
+/// and the bar's): a station café's door faces the platform, so the train's passengers walk
+/// straight in. The rows above the café are negative (the first row with a `W` is row 0, see
+/// [`Grid::y0`]): `_` the platform's edge (row −6, where passengers get off), `-` the road
+/// (rows −5…−4), `=` the sidewalk along the café (rows −3…−2, people walk by on it), and row
+/// −1 the wall's thickness with the doorway through it. Old saves keep the café they had
+/// ([`DEFAULT_LAYOUT_0_3`]: the door in the front wall, the street below).
 ///
 /// `#` wall · `W` window · `D` door · `.` hall floor (wood) · `,` staff floor (tile) ·
-/// `=` street · `T` table_round · `h` chair (faces the table) · `l` floor_lamp (the window
+/// `=` sidewalk · `-` road · `_` platform · `T` table_round · `h` chair (faces the table) · `l` floor_lamp (the window
 /// light) · `p` plant_tall · `g` grandma_photo · `b` bookshelf · `j` grandma Lida's jukebox
 /// (handson.md §10.1). Every table also gets a `pendant_lamp` (tag `light`) hanging over it.
 ///
@@ -36,6 +46,34 @@ pub const TILE: f32 = 64.0;
 /// in the staff's way past the counter's open end (x 15). They are placed after everything
 /// else, so every other piece keeps the uid it had before 0.2.2.
 pub const DEFAULT_LAYOUT: &str = "\
+______________________________
+------------------------------
+------------------------------
+==============================
+==============================
+######################==######
+####WWWW######WWWW####DDWWWW##
+#p....l......g...............#
+#..hTh.....hTh.....hTh.......#
+#............................#
+#............................#
+#..hTh.....hTh.....hTh......b#
+#............................#
+#............................#
+#..hTh.....hTh..............j#
+#...............ssss.........#
+#...............CCCCCCGMCRC,,#
+#...............,,,,,,,,,,,,,#
+#...............,,,,,,,,,,,,,#
+#...............,,,,,,,,,,,,,#
+#.........p.....,SS,FKrtBBB,,#
+##############################";
+
+/// Grandma's café as it was until 0.3.10: the door in the front wall (bottom left, x 1–2,
+/// row 15) and the street below it (rows 16–17), away from the station. Saves from then keep
+/// this café (the street, the door, every piece where it stood); new games use
+/// [`DEFAULT_LAYOUT`].
+pub const DEFAULT_LAYOUT_0_3: &str = "\
 ####WWWW######WWWW######WWWW##
 #p....l......g...............#
 #..hTh.....hTh.....hTh.......#
@@ -71,6 +109,10 @@ pub enum Floor {
     Tile,
     Carpet,
     Pavement,
+    /// The road between the sidewalk and the platform (outside, walkable: passengers cross).
+    Road,
+    /// The platform's edge, where the train's passengers get off.
+    Platform,
 }
 
 impl Floor {
@@ -81,6 +123,8 @@ impl Floor {
             Floor::Tile => "floor_tile",
             Floor::Carpet => "floor_carpet",
             Floor::Pavement => "pavement",
+            Floor::Road => "road",
+            Floor::Platform => "platform",
         }
     }
     pub fn from_id(id: &str) -> Option<Floor> {
@@ -172,6 +216,13 @@ pub fn is_rug_layer(def: &FurnitureDef) -> bool {
 pub struct Grid {
     pub width: i32,
     pub height: i32,
+    /// The first row's `y`. The café's own frame always starts at row 0 (its back wall with
+    /// the windows), so every indoor tile keeps its coordinates whatever is outside: since
+    /// 0.3.11 the street, the road and the platform lie *above* it (negative rows, the door in
+    /// the back wall faces the platform). Saves from before have 0 here and their street
+    /// below the café (`DEFAULT_LAYOUT_0_3`): they keep it, door and all.
+    #[serde(default)]
+    pub y0: i32,
     pub tiles: Vec<TileInfo>,
     /// Non-rug furniture uid per tile.
     pub objects: Vec<Option<u32>>,
@@ -210,8 +261,24 @@ pub const GUEST_CLEAR: u8 = 64;
 
 impl Grid {
     pub fn idx(&self, x: i32, y: i32) -> Option<usize> {
-        (x >= 0 && y >= 0 && x < self.width && y < self.height)
-            .then(|| (y * self.width + x) as usize)
+        (x >= 0 && y >= self.y0 && x < self.width && y < self.y0 + self.height)
+            .then(|| ((y - self.y0) * self.width + x) as usize)
+    }
+
+    /// The tile of index `i` (the inverse of [`Grid::idx`]).
+    pub fn xy(&self, i: usize) -> (i32, i32) {
+        let i = i as i32;
+        (i % self.width, i / self.width + self.y0)
+    }
+
+    /// One past the last row's `y`.
+    pub fn y_end(&self) -> i32 {
+        self.y0 + self.height
+    }
+
+    /// Every row's `y`, top to bottom (the street above the café included).
+    pub fn rows(&self) -> std::ops::Range<i32> {
+        self.y0..self.y_end()
     }
 
     pub fn in_bounds(&self, x: i32, y: i32) -> bool {
@@ -438,7 +505,7 @@ impl Grid {
     /// The door tile(s), the inside tile in front of the first door and a street spawn point.
     pub fn door_tiles(&self) -> Vec<(i32, i32)> {
         let mut v = Vec::new();
-        for y in 0..self.height {
+        for y in self.rows() {
             for x in 0..self.width {
                 if self.tile(x, y).is_some_and(|t| t.kind == TileKind::Door) {
                     v.push((x, y));
@@ -485,13 +552,81 @@ impl Grid {
                 }
             }
         }
-        (0, self.height - 1)
+        (0, self.street_row())
     }
 
     /// Street edge tiles where people appear / vanish.
     pub fn street_edges(&self) -> [(i32, i32); 2] {
-        let y = self.height - 1;
+        let y = self.street_row();
         [(0, y), (self.width - 1, y)]
+    }
+
+    /// The sidewalk row people walk along: the outer one (the street's far side from the
+    /// café) — above the café, the topmost sidewalk row (below it the road and the platform
+    /// are never a lane); below it (an old save), the bottom row as before.
+    pub fn street_row(&self) -> i32 {
+        let walk = |y: i32| {
+            self.tile(0, y)
+                .is_some_and(|t| t.kind == TileKind::Street && t.floor == Floor::Pavement)
+        };
+        let above = (self.y0..0).find(|&y| walk(y));
+        above
+            .or_else(|| self.rows().rev().find(|&y| walk(y)))
+            .unwrap_or(self.y_end() - 1)
+    }
+
+    /// The platform's tiles (where the train's passengers get off), left to right. Empty in
+    /// a café with its street on the other side (an old save).
+    pub fn platform_tiles(&self) -> Vec<(i32, i32)> {
+        let mut v = Vec::new();
+        for y in self.rows() {
+            for x in 0..self.width {
+                if self.tile(x, y).is_some_and(|t| t.floor == Floor::Platform)
+                    && self.walkable(x, y)
+                {
+                    v.push((x, y));
+                }
+            }
+        }
+        v
+    }
+
+    /// The unit step from door tile `door` out to the street (`None`: not a door, or no
+    /// street beside it).
+    pub fn door_out_dir(&self, door: (i32, i32)) -> Option<(i32, i32)> {
+        if self.tile(door.0, door.1)?.kind != TileKind::Door {
+            return None;
+        }
+        [(0, 1), (0, -1), (1, 0), (-1, 0)].into_iter().find(|(dx, dy)| {
+            self.tile(door.0 + dx, door.1 + dy)
+                .is_some_and(|t| t.kind == TileKind::Street)
+        })
+    }
+
+    /// A street tile inside a wall's thickness (the doorway through the back wall): walkable,
+    /// but hidden under the wall's top — nobody stops there.
+    pub fn in_wall(&self, x: i32, y: i32) -> bool {
+        let wall = |x: i32, y: i32| {
+            self.tile(x, y)
+                .is_some_and(|t| matches!(t.kind, TileKind::Wall | TileKind::Window))
+        };
+        self.tile(x, y).is_some_and(|t| t.kind == TileKind::Street)
+            && (wall(x - 1, y) || wall(x + 1, y))
+    }
+
+    /// The café's own rows (from its back wall, row 0, to its front wall): the outside rows
+    /// above or below are not in it.
+    pub fn cafe_rows(&self) -> std::ops::Range<i32> {
+        let mut end = 0;
+        for y in 0..self.y_end() {
+            if (0..self.width).any(|x| {
+                self.tile(x, y)
+                    .is_some_and(|t| t.kind != TileKind::Street)
+            }) {
+                end = y + 1;
+            }
+        }
+        0..end
     }
 }
 
@@ -505,9 +640,13 @@ pub fn parse_layout(layout: &str, content: &Content, next_uid: &mut u32) -> (Gri
     let height = rows.len() as i32;
     let width = rows.iter().map(|r| r.len()).max().unwrap_or(0) as i32;
     let n = (width * height) as usize;
+    // the café's back wall (the first row with a window) is row 0: the outside above it gets
+    // negative rows, so the café's tiles have the same coordinates in every layout
+    let y0 = -(rows.iter().position(|r| r.contains(&'W')).unwrap_or(0) as i32);
     let mut grid = Grid {
         width,
         height,
+        y0,
         tiles: Vec::with_capacity(n),
         objects: vec![None; n],
         rugs: vec![None; n],
@@ -518,6 +657,7 @@ pub fn parse_layout(layout: &str, content: &Content, next_uid: &mut u32) -> (Gri
     };
     // First pass: terrain + rooms.
     for (y, row) in rows.iter().enumerate() {
+        let y = y as i32 + y0;
         for x in 0..width as usize {
             let c = row.get(x).copied().unwrap_or('#');
             let staff_floor = c == ',' || "CcBGRMSFKrt".contains(c) && y >= 10;
@@ -540,6 +680,16 @@ pub fn parse_layout(layout: &str, content: &Content, next_uid: &mut u32) -> (Gri
                 '=' => TileInfo {
                     kind: TileKind::Street,
                     floor: Floor::Pavement,
+                    room: Room::Outside,
+                },
+                '-' => TileInfo {
+                    kind: TileKind::Street,
+                    floor: Floor::Road,
+                    room: Room::Outside,
+                },
+                '_' => TileInfo {
+                    kind: TileKind::Street,
+                    floor: Floor::Platform,
                     room: Room::Outside,
                 },
                 _ if staff_floor => TileInfo {
@@ -595,7 +745,7 @@ pub fn parse_layout(layout: &str, content: &Content, next_uid: &mut u32) -> (Gri
         });
     };
     for (y, row) in rows.iter().enumerate() {
-        let y = y as i32;
+        let y = y as i32 + y0;
         let mut x = 0usize;
         while x < row.len() {
             let c = row[x];
@@ -856,8 +1006,7 @@ fn find_path_in(
         if cost > g[cur] {
             continue;
         }
-        let cx = cur as i32 % grid.width;
-        let cy = cur as i32 / grid.width;
+        let (cx, cy) = grid.xy(cur);
         for (dx, dy) in [
             (1, 0),
             (-1, 0),
@@ -898,7 +1047,7 @@ fn find_path_in(
     let mut path = Vec::new();
     let mut cur = goal;
     while cur != start {
-        path.push((cur as i32 % grid.width, cur as i32 / grid.width));
+        path.push(grid.xy(cur));
         cur = came[cur] as usize;
         if cur == u32::MAX as usize {
             return None;

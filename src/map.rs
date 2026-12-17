@@ -12,8 +12,10 @@ use crate::shapes::{object, rounded_rect, soft_light};
 /// Tile size in world pixels (for 64×64 textures, 128×128 on Retina).
 pub const TILE: f32 = 64.0;
 
+/// The café's frame (the cutscenes' stage when no live café is handed over). Its door is in
+/// the back wall (x 22–23), facing the station like `sim::grid::DEFAULT_LAYOUT`'s.
 pub const CAFE_LAYOUT: &str = "\
-####WWWW######WWWW######WWWW##
+####WWWW######WWWW####DDWWWW##
 #............................#
 #..hTh.....hTh.....hTh.......#
 #............................#
@@ -28,7 +30,7 @@ pub const CAFE_LAYOUT: &str = "\
 #............................#
 #...............MMSSKK.......#
 #............................#
-#DD###########################";
+##############################";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tile {
@@ -286,7 +288,7 @@ mod tests {
         assert_eq!(map.width, 30);
         assert_eq!(map.height, 16);
         assert_eq!(map.get(0, 0), Some(Tile::Wall));
-        assert_eq!(map.get(1, 15), Some(Tile::Door));
+        assert_eq!(map.get(22, 0), Some(Tile::Door));
         assert_eq!(map.get(99, 0), None);
     }
 
