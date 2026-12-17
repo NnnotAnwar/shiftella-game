@@ -389,9 +389,24 @@ fn choose_seats(
     }
     // (and not the way out of a nook one of the crew is in: she'd climb over the guest)
     let gates = super::staff::gates_in_use(w);
+    // nor the only way out of a guest seated in a nook beside it (chaos find, kind 4 seed
+    // 1097: the next guest sat on the outer chair, the inner one left over her)
+    let seated: Vec<(i32, i32)> = w
+        .guests
+        .iter()
+        .filter(|g| !g.gone && g.pose == Pose::Sit)
+        .map(|g| g.tile())
+        .collect();
+    let boxes_in = |t: (i32, i32)| {
+        seated
+            .iter()
+            .any(|st| (st.0 - t.0).abs() + (st.1 - t.1).abs() == 1 && !reachable(*st))
+    };
     let free: Vec<&SeatInfo> = all
         .iter()
-        .filter(|s| s.free && !held(s) && reachable(s.tile) && !gates.contains(&s.tile))
+        .filter(|s| {
+            s.free && !held(s) && reachable(s.tile) && !gates.contains(&s.tile) && !boxes_in(s.tile)
+        })
         .collect();
     if free.len() < n {
         return None;

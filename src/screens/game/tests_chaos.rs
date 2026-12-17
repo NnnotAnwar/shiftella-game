@@ -1188,6 +1188,18 @@ fn chaos_quick_screen() {
     assert!(all.is_empty(), "{all:#?}");
 }
 
+/// Chaos find (2026-12-17, kind 4 seed 1097, night 15): a guest sat down on the outer chair
+/// of a nook while another sat on the inner one, whose only way out was over that chair —
+/// at 05:41 the inner guest left over her. `choose_seats` now leaves such a chair free.
+#[test]
+fn chaos_replay_nook_way_out_stays_free() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let found = run_one(&c, &loc, 4, 1097, 15, 0.08);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 /// Heavy: `CHAOS_SEEDS` seeds × the modes × `CHAOS_NIGHTS` nights.
 #[test]
 #[ignore]
