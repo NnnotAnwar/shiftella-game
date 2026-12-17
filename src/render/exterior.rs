@@ -22,9 +22,7 @@ use macroquad::prelude::*;
 use super::colors as c;
 use super::draw::*;
 use super::look::{Facing, PersonLook, PersonPose, Pose, TopStyle};
-use super::outside::{
-    NONSTOP_CYAN, NONSTOP_WHITE, Weather as Rain, draw_ad_screen, world_text,
-};
+use super::outside::{NONSTOP_CYAN, NONSTOP_WHITE, Weather as Rain, draw_ad_screen, world_text};
 use super::person::draw_person;
 use super::season::Snowfall;
 
@@ -283,7 +281,13 @@ fn draw_neighbours(_f: &ExteriorFrame, sk: &Sky) {
         let base = [0x6a5a8a, 0x5a6a8a, 0x7a5a6a, 0x5a5a72][i as usize % 4];
         let wall = lit(Color::from_hex(base), sk, 0.6);
         rect_v(x - w, top, w, h, wall, shade(wall, 0.8));
-        draw_rectangle(x - w - 4.0, top - 8.0, w + 8.0, 9.0, lit(c::WALL_CAP, sk, 1.0));
+        draw_rectangle(
+            x - w - 4.0,
+            top - 8.0,
+            w + 8.0,
+            9.0,
+            lit(c::WALL_CAP, sk, 1.0),
+        );
         for r in 0..3 {
             for j in 0..((w / 70.0) as i32) {
                 let wx = x - w + 22.0 + j as f32 * 70.0;
@@ -332,11 +336,29 @@ fn draw_neighbours(_f: &ExteriorFrame, sk: &Sky) {
     let cc = vec2(sx + 300.0, 150.0);
     draw_circle(cc.x, cc.y, 18.0, lit(Color::from_hex(0xf3e6d0), sk, 1.4));
     draw_circle_lines(cc.x, cc.y, 18.0, 2.0, iron);
-    let (h, m) = if sk.day > 0.15 { (6.0, 12.0) } else { (22.0, 10.0) };
+    let (h, m) = if sk.day > 0.15 {
+        (6.0, 12.0)
+    } else {
+        (22.0, 10.0)
+    };
     let ha = (h / 12.0 + m / 720.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
     let ma = m / 60.0 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
-    draw_line(cc.x, cc.y, cc.x + ha.cos() * 9.0, cc.y + ha.sin() * 9.0, 2.0, iron);
-    draw_line(cc.x, cc.y, cc.x + ma.cos() * 14.0, cc.y + ma.sin() * 14.0, 1.5, iron);
+    draw_line(
+        cc.x,
+        cc.y,
+        cc.x + ha.cos() * 9.0,
+        cc.y + ha.sin() * 9.0,
+        2.0,
+        iron,
+    );
+    draw_line(
+        cc.x,
+        cc.y,
+        cc.x + ma.cos() * 14.0,
+        cc.y + ma.sin() * 14.0,
+        1.5,
+        iron,
+    );
     world_text(
         "Praha-Holešovice",
         vec2(sx + 300.0, 196.0),
@@ -386,7 +408,14 @@ fn draw_house(f: &ExteriorFrame, sk: &Sky) {
         };
         draw_rectangle(wx - 4.0, 54.0, 52.0, 68.0, lit(c::WOOD_PLUM, sk, 1.0));
         rect_v(wx, 58.0, 44.0, 60.0, glass, shade(glass, 0.8));
-        draw_line(wx + 22.0, 58.0, wx + 22.0, 118.0, 2.0, lit(c::WOOD_PLUM, sk, 1.0));
+        draw_line(
+            wx + 22.0,
+            58.0,
+            wx + 22.0,
+            118.0,
+            2.0,
+            lit(c::WOOD_PLUM, sk, 1.0),
+        );
         draw_rectangle(wx - 8.0, 122.0, 60.0, 5.0, lit(c::WALL_TRIM, sk, 0.8));
         if lit_up {
             glow(wx + 22.0, 88.0, 40.0, alpha(c::AMBER, 0.25));
@@ -452,14 +481,7 @@ fn draw_interiors(f: &ExteriorFrame, _sk: &Sky) {
         let w = x1 - x0;
         rect_v(*x0, WIN_TOP, w, WIN_BOTTOM - WIN_TOP + 20.0, top, bottom);
         // the wainscot inside
-        rect_v(
-            *x0,
-            296.0,
-            w,
-            40.0,
-            shade(bottom, 0.8),
-            shade(bottom, 0.65),
-        );
+        rect_v(*x0, 296.0, w, 40.0, shade(bottom, 0.8), shade(bottom, 0.65));
         match f.facade {
             Facade::Nocturne => {
                 // one soft pendant over the other two tables; none in grandma's window,
@@ -528,11 +550,6 @@ fn draw_interiors(f: &ExteriorFrame, _sk: &Sky) {
     }
 }
 
-
-
-
-
-
 /// Grandma's lamp standing in her window, side-on and large: a brass foot, a tall pole, a
 /// wide shade — lit, the brightest thing in the shot.
 fn draw_window_lamp(x: f32, on: bool) {
@@ -542,7 +559,12 @@ fn draw_window_lamp(x: f32, on: bool) {
     if on {
         // the light it throws: a halo round the shade, a cone down to the floor
         glow(x, shade_b - 6.0, 110.0, alpha(c::AMBER, 0.5));
-        glow(x, shade_b - 8.0, 46.0, alpha(Color::from_hex(0xfff1d6), 0.7));
+        glow(
+            x,
+            shade_b - 8.0,
+            46.0,
+            alpha(Color::from_hex(0xfff1d6), 0.7),
+        );
         quad(
             [
                 vec2(x - 20.0, shade_b),
@@ -558,7 +580,14 @@ fn draw_window_lamp(x: f32, on: bool) {
             ],
         );
     }
-    ellipse_v(x, foot - 2.0, 15.0, 4.0, Color::from_hex(0xd9a85c), Color::from_hex(0x8a6234));
+    ellipse_v(
+        x,
+        foot - 2.0,
+        15.0,
+        4.0,
+        Color::from_hex(0xd9a85c),
+        Color::from_hex(0x8a6234),
+    );
     draw_line(x, foot - 3.0, x, shade_b, 3.0, Color::from_hex(0xb8894a));
     let (lt, lb) = if on {
         (Color::from_hex(0xfff6e0), Color::from_hex(0xffc46b))
@@ -608,7 +637,14 @@ fn seated(look: &PersonLook, x: f32, facing: Facing, t: f32) {
 fn draw_side_table(x: f32, w: f32) {
     let top = FLOOR_Y - 36.0;
     draw_rectangle(x - 3.0, top, 6.0, FLOOR_Y - top, c::WOOD_DARK);
-    ellipse_v(x, FLOOR_Y - 2.0, 14.0, 3.0, c::WOOD_DARK, shade(c::WOOD_DARK, 0.8));
+    ellipse_v(
+        x,
+        FLOOR_Y - 2.0,
+        14.0,
+        3.0,
+        c::WOOD_DARK,
+        shade(c::WOOD_DARK, 0.8),
+    );
     ellipse_v(x, top + 2.0, w / 2.0, 5.0, c::WOOD_LIGHT, c::WOOD);
     draw_rectangle(x - w / 2.0, top + 2.0, w, 4.0, c::WOOD_DARK);
 }
@@ -641,8 +677,22 @@ fn table_for_two(
         if laptop {
             // a laptop open towards the sitter on the left
             draw_rectangle(x - 26.0, FLOOR_Y - 38.0, 22.0, 3.0, c::GRAPHITE);
-            draw_line(x - 6.0, FLOOR_Y - 37.0, x - 2.0, FLOOR_Y - 54.0, 3.0, c::GRAPHITE);
-            draw_line(x - 5.0, FLOOR_Y - 38.0, x - 1.5, FLOOR_Y - 52.0, 1.2, alpha(c::INDIGO_SOFT, 0.8));
+            draw_line(
+                x - 6.0,
+                FLOOR_Y - 37.0,
+                x - 2.0,
+                FLOOR_Y - 54.0,
+                3.0,
+                c::GRAPHITE,
+            );
+            draw_line(
+                x - 5.0,
+                FLOOR_Y - 38.0,
+                x - 1.5,
+                FLOOR_Y - 52.0,
+                1.2,
+                alpha(c::INDIGO_SOFT, 0.8),
+            );
         } else {
             cup_on_table(x - 18.0, t);
         }
@@ -706,14 +756,14 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
     for (i, (x0, x1)) in WINDOWS.iter().enumerate() {
         let w = x1 - x0;
         // the wall between the windows' tops and the cornice (over the interior's top)
+        draw_rectangle(*x0 - 8.0, WIN_TOP - 6.0, w + 16.0, 8.0, frame);
         draw_rectangle(
             *x0 - 8.0,
             WIN_TOP - 6.0,
-            w + 16.0,
             8.0,
+            WIN_BOTTOM - WIN_TOP + 12.0,
             frame,
         );
-        draw_rectangle(*x0 - 8.0, WIN_TOP - 6.0, 8.0, WIN_BOTTOM - WIN_TOP + 12.0, frame);
         draw_rectangle(*x1, WIN_TOP - 6.0, 8.0, WIN_BOTTOM - WIN_TOP + 12.0, frame);
         // the sill, over the feet inside
         rect_v(
@@ -730,7 +780,12 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
         // the promo screen fills grandma's window after the sale
         if i == 0 && f.facade == Facade::Nonstop {
             draw_ad_screen(
-                Rect::new(*x0 + 4.0, WIN_TOP + 4.0, w - 8.0, WIN_BOTTOM - WIN_TOP - 8.0),
+                Rect::new(
+                    *x0 + 4.0,
+                    WIN_TOP + 4.0,
+                    w - 8.0,
+                    WIN_BOTTOM - WIN_TOP - 8.0,
+                ),
                 f.t,
             );
         }
@@ -766,7 +821,12 @@ fn draw_shopfront(f: &ExteriorFrame, sk: &Sky) {
         if i == 0 && f.facade == Facade::Nocturne {
             // grandma's lamp: a halo on the glass and a warm pool out on the pavement and
             // across towards the platform — the light of the shot
-            glow(LAMP_X, FLOOR_Y - 96.0, 70.0, alpha(Color::from_hex(0xffe2b0), 0.35));
+            glow(
+                LAMP_X,
+                FLOOR_Y - 96.0,
+                70.0,
+                alpha(Color::from_hex(0xffe2b0), 0.35),
+            );
             glow(LAMP_X - 20.0, GROUND_Y + 10.0, 150.0, alpha(c::AMBER, 0.35));
             quad(
                 [
@@ -930,7 +990,12 @@ fn nocturne_panel(r: Rect, t: f32, on: bool, sk: &Sky) {
         0.0
     };
     if on {
-        glow(r.center().x, r.center().y, r.w * 0.7, alpha(c::INDIGO_GLOW, 0.3 * fl));
+        glow(
+            r.center().x,
+            r.center().y,
+            r.w * 0.7,
+            alpha(c::INDIGO_GLOW, 0.3 * fl),
+        );
         rrect_v(
             r.x,
             r.y,
@@ -942,7 +1007,14 @@ fn nocturne_panel(r: Rect, t: f32, on: bool, sk: &Sky) {
         );
         draw_rectangle_lines(r.x, r.y, r.w, r.h, 1.5, alpha(c::INDIGO_SOFT, 0.95 * fl));
     } else {
-        rrect(r.x, r.y, r.w, r.h, 8.0, lit(Color::from_hex(0x2a2048), sk, 1.0));
+        rrect(
+            r.x,
+            r.y,
+            r.w,
+            r.h,
+            8.0,
+            lit(Color::from_hex(0x2a2048), sk, 1.0),
+        );
     }
     // the cup
     let ic = vec2(r.x + 22.0, r.center().y + 4.0);
@@ -968,8 +1040,19 @@ fn nocturne_panel(r: Rect, t: f32, on: bool, sk: &Sky) {
 
 /// NONSTOP 24's LED panel on the fascia: a white frame, black glass, the cyan "24", a ticker.
 fn nonstop_panel(r: Rect, t: f32) {
-    glow(r.center().x, r.center().y, r.w * 0.75, alpha(NONSTOP_CYAN, 0.28));
-    draw_rectangle(r.x - 3.0, r.y - 3.0, r.w + 6.0, r.h + 6.0, alpha(NONSTOP_WHITE, 0.95));
+    glow(
+        r.center().x,
+        r.center().y,
+        r.w * 0.75,
+        alpha(NONSTOP_CYAN, 0.28),
+    );
+    draw_rectangle(
+        r.x - 3.0,
+        r.y - 3.0,
+        r.w + 6.0,
+        r.h + 6.0,
+        alpha(NONSTOP_WHITE, 0.95),
+    );
     draw_rectangle(r.x, r.y, r.w, r.h, Color::from_hex(0x05080d));
     draw_rectangle(r.x + 5.0, r.y + 4.0, 34.0, r.h - 8.0, NONSTOP_CYAN);
     world_text(
@@ -987,7 +1070,14 @@ fn nonstop_panel(r: Rect, t: f32) {
         true,
     );
     let ty = r.bottom() - 5.0;
-    draw_line(r.x + 44.0, ty, r.right() - 8.0, ty, 1.0, alpha(NONSTOP_CYAN, 0.35));
+    draw_line(
+        r.x + 44.0,
+        ty,
+        r.right() - 8.0,
+        ty,
+        1.0,
+        alpha(NONSTOP_CYAN, 0.35),
+    );
     let run = (t * 0.6).fract();
     let dx = r.x + 44.0 + run * (r.w - 66.0);
     draw_line(dx, ty, dx + 14.0, ty, 2.0, NONSTOP_CYAN);
@@ -1008,16 +1098,35 @@ pub fn draw_held_lamp(foot: Vec2, dir: Vec2, len: f32, lit: bool, skin: Color) {
     let f0 = foot - n * 10.0;
     let f1 = foot + n * 10.0;
     draw_line(f0.x, f0.y, f1.x, f1.y, 5.0, Color::from_hex(0x8a6234));
-    draw_line(f0.x, f0.y - 1.0, f1.x, f1.y - 1.0, 2.0, Color::from_hex(0xd9a85c));
+    draw_line(
+        f0.x,
+        f0.y - 1.0,
+        f1.x,
+        f1.y - 1.0,
+        2.0,
+        Color::from_hex(0xd9a85c),
+    );
     // the pole
-    draw_line(foot.x, foot.y, shade0.x, shade0.y, 2.4, Color::from_hex(0xb8894a));
+    draw_line(
+        foot.x,
+        foot.y,
+        shade0.x,
+        shade0.y,
+        2.4,
+        Color::from_hex(0xb8894a),
+    );
     // the shade: wide at the pole's end, narrow at the top
     let (lt, lb) = if lit {
         (Color::from_hex(0xffe2b0), Color::from_hex(0xffb35c))
     } else {
         (Color::from_hex(0xd8c6b0), Color::from_hex(0x9a8670))
     };
-    let pts = [shade0 + n * 14.0, top + n * 8.0, top - n * 8.0, shade0 - n * 14.0];
+    let pts = [
+        shade0 + n * 14.0,
+        top + n * 8.0,
+        top - n * 8.0,
+        shade0 - n * 14.0,
+    ];
     quad(pts, [lt, lt, lb, lb]);
     // the hands on the pole
     for k in [0.32, 0.52] {
@@ -1080,12 +1189,21 @@ fn draw_pavement(view: Rect, f: &ExteriorFrame, sk: &Sky) {
     );
     let mut x = (view.x / 18.0).floor() * 18.0;
     while x < view.right() + 18.0 {
-        draw_line(x, GROUND_Y + 15.0, x - 4.0, GROUND_Y + 29.0, 1.0, shade(street, 0.7));
+        draw_line(
+            x,
+            GROUND_Y + 15.0,
+            x - 4.0,
+            GROUND_Y + 29.0,
+            1.0,
+            shade(street, 0.7),
+        );
         x += 18.0;
     }
     // street lamps along the pavement
     // between the windows, never in front of the sign
-    for lx in [-1500.0, -1060.0, -620.0, -250.0, 260.0, 960.0, 1400.0, 1840.0] {
+    for lx in [
+        -1500.0, -1060.0, -620.0, -250.0, 260.0, 960.0, 1400.0, 1840.0,
+    ] {
         if lx < view.x - 40.0 || lx > view.right() + 40.0 {
             continue;
         }
@@ -1095,7 +1213,12 @@ fn draw_pavement(view: Rect, f: &ExteriorFrame, sk: &Sky) {
         let on = 1.0 - (sk.day - 0.2).clamp(0.0, 1.0) * 1.6;
         if on > 0.0 {
             glow(lx, GROUND_Y - 150.0, 46.0, alpha(c::AMBER, 0.4 * on));
-            draw_circle(lx, GROUND_Y - 148.0, 3.0, alpha(Color::from_hex(0xfff1d6), on));
+            draw_circle(
+                lx,
+                GROUND_Y - 148.0,
+                3.0,
+                alpha(Color::from_hex(0xfff1d6), on),
+            );
         }
     }
     let _ = f;
@@ -1131,7 +1254,14 @@ fn draw_outside_people(f: &ExteriorFrame, sk: &Sky) {
         Color::from_hex(0x3b3ea8),
         Color::from_hex(0x2a2070),
     );
-    draw_rectangle_lines(plate.x, plate.y, plate.w, plate.h, 1.2, alpha(c::INDIGO_SOFT, 0.6));
+    draw_rectangle_lines(
+        plate.x,
+        plate.y,
+        plate.w,
+        plate.h,
+        1.2,
+        alpha(c::INDIGO_SOFT, 0.6),
+    );
     world_text(
         "Café Nocturne",
         vec2(plate.center().x, plate.y + 16.0),
@@ -1155,7 +1285,11 @@ fn draw_outside_people(f: &ExteriorFrame, sk: &Sky) {
     draw_person(&sl, &pose);
     // the lamp carried carefully across his body: its foot by his hip, the shade forward and
     // up, off the ground, moving with him
-    let bob = if walking { (t * 9.0).sin().abs() * 1.5 } else { 0.0 };
+    let bob = if walking {
+        (t * 9.0).sin().abs() * 1.5
+    } else {
+        0.0
+    };
     draw_held_lamp(
         vec2(sx + 16.0, GROUND_Y - 32.0 - bob),
         vec2(-0.74, -0.67),
@@ -1208,8 +1342,22 @@ fn draw_tracks_and_platform(view: Rect, f: &ExteriorFrame, sk: &Sky) {
         lit(Color::from_hex(0x1a1826), sk, 1.0),
     );
     let steel = lit(c::STEEL, sk, 1.2);
-    draw_line(view.x - 10.0, bed + 6.0, view.right() + 10.0, bed + 6.0, 2.0, steel);
-    draw_line(view.x - 10.0, bed + 15.0, view.right() + 10.0, bed + 15.0, 2.0, steel);
+    draw_line(
+        view.x - 10.0,
+        bed + 6.0,
+        view.right() + 10.0,
+        bed + 6.0,
+        2.0,
+        steel,
+    );
+    draw_line(
+        view.x - 10.0,
+        bed + 15.0,
+        view.right() + 10.0,
+        bed + 15.0,
+        2.0,
+        steel,
+    );
     // the near platform's edge, its yellow line
     let near = bed + 22.0;
     rect_v(
@@ -1285,15 +1433,7 @@ fn draw_train(view: Rect, f: &ExteriorFrame, sk: &Sky) {
     let top = 196.0;
     let bottom = GROUND_Y + 44.0;
     let body = lit(Color::from_hex(0xdcd8ea), sk, 1.5);
-    rrect_v(
-        front,
-        top,
-        len,
-        bottom - top,
-        22.0,
-        body,
-        shade(body, 0.75),
-    );
+    rrect_v(front, top, len, bottom - top, 22.0, body, shade(body, 0.75));
     draw_rectangle(front, bottom - 52.0, len, 10.0, c::VIOLET);
     // the lit window band, its warm passengers' light
     let mut x = front + 60.0;
@@ -1336,20 +1476,35 @@ pub fn draw_train_window_frame(s: Rect, t: f32) {
     let wall_lo = Color::from_hex(0x15111f);
     // the panelling around the opening
     rect_v(s.x, s.y, s.w, win.y - s.y, wall, wall);
-    rect_v(s.x, win.bottom(), s.w, s.bottom() - win.bottom(), wall, wall_lo);
+    rect_v(
+        s.x,
+        win.bottom(),
+        s.w,
+        s.bottom() - win.bottom(),
+        wall,
+        wall_lo,
+    );
     draw_rectangle(s.x, win.y, win.x - s.x, win.h, wall);
     draw_rectangle(win.right(), win.y, s.right() - win.right(), win.h, wall);
     // rounded inner corners: a fan from each corner of the opening to its arc
     let pi = std::f32::consts::PI;
     for (corner, centre, a0) in [
         (vec2(win.x, win.y), vec2(win.x + r, win.y + r), pi),
-        (vec2(win.right(), win.y), vec2(win.right() - r, win.y + r), 1.5 * pi),
+        (
+            vec2(win.right(), win.y),
+            vec2(win.right() - r, win.y + r),
+            1.5 * pi,
+        ),
         (
             vec2(win.right(), win.bottom()),
             vec2(win.right() - r, win.bottom() - r),
             0.0,
         ),
-        (vec2(win.x, win.bottom()), vec2(win.x + r, win.bottom() - r), 0.5 * pi),
+        (
+            vec2(win.x, win.bottom()),
+            vec2(win.x + r, win.bottom() - r),
+            0.5 * pi,
+        ),
     ] {
         let n = 12;
         for i in 0..n {
@@ -1367,9 +1522,15 @@ pub fn draw_train_window_frame(s: Rect, t: f32) {
     let seal = Color::from_hex(0x0d0a14);
     for (a, b) in [
         (vec2(win.x + r, win.y), vec2(win.right() - r, win.y)),
-        (vec2(win.x + r, win.bottom()), vec2(win.right() - r, win.bottom())),
+        (
+            vec2(win.x + r, win.bottom()),
+            vec2(win.right() - r, win.bottom()),
+        ),
         (vec2(win.x, win.y + r), vec2(win.x, win.bottom() - r)),
-        (vec2(win.right(), win.y + r), vec2(win.right(), win.bottom() - r)),
+        (
+            vec2(win.right(), win.y + r),
+            vec2(win.right(), win.bottom() - r),
+        ),
     ] {
         draw_line(a.x, a.y, b.x, b.y, 4.0, seal);
     }
@@ -1458,7 +1619,10 @@ mod tests {
         assert!(v.y <= ROOF_Y && v.bottom() >= GROUND_Y, "roof to pavement");
         let tw = frame(Shot::TrainWindow);
         let v = view_rect(&tw, 16.0 / 9.0);
-        assert!(v.y < WIN_TOP && v.bottom() > GROUND_Y, "the windows and the pavement");
+        assert!(
+            v.y < WIN_TOP && v.bottom() > GROUND_Y,
+            "the windows and the pavement"
+        );
     }
 
     #[test]
