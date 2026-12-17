@@ -1985,13 +1985,19 @@ impl GameScreen {
             } else {
                 56.0
             };
-            ui.set_toast_bottom_inset(inset);
             // by day the planning panel owns the right column: toasts stay beside it
             let right = self
                 .anchors
                 .iter()
                 .find(|a| a.0 == "day.panel")
                 .map_or(0.0, |a| ui.screen().w - a.1.x);
+            // an open order card in the toasts' corner: they step aside (above it, else
+            // beside it) so they never hide its recipes or buttons
+            let (inset, right) = match self.anchors.iter().find(|a| a.0 == "order.card") {
+                Some(&(_, card)) => toasts_clear_of(ui.screen(), card, inset, right),
+                None => (inset, right),
+            };
+            ui.set_toast_bottom_inset(inset);
             ui.set_toast_right_inset(right);
             for ev in ui.draw_toasts(ToastAnchor::BottomRight) {
                 self.toast_clicked(content, ev.toast, ev.tag);
@@ -2589,6 +2595,66 @@ impl GameScreen {
 }
 
 /// Events that drive the flow (handled even without a locale).
+/// The toasts' (bottom, right) insets with an order card open: when the card sits in the
+/// stack's corner, the stack rises above it if two toasts fit under the top HUD, else it
+/// moves to its left (at 1280x720 the card by a counter guest reached into the corner and
+/// the toasts hid two of its four recipes).
+fn toasts_clear_of(screen: Rect, card: Rect, bottom: f32, right: f32) -> (f32, f32) {
+    const MARGIN: f32 = 12.0; // the stack's own margin (ui::toast)
+    const TWO: f32 = 200.0; // about two toasts
+    const HUD: f32 = 120.0; // the top HUD's cards
+    let w = crate::ui::toast::WIDTH;
+    let col = (screen.w - MARGIN - right - w, screen.w - MARGIN - right);
+    let stack_bottom = screen.h - MARGIN - bottom;
+    let in_x = card.right() > col.0 - 4.0 && card.x < col.1 + 4.0;
+    let in_y = card.bottom() > stack_bottom - TWO - 20.0 && card.y < stack_bottom;
+    if !(in_x && in_y) {
+        return (bottom, right);
+    }
+    if card.y - 8.0 - TWO >= HUD {
+        return ((screen.h - MARGIN - card.y + 8.0).max(bottom), right);
+    }
+    if card.x - 8.0 - w >= MARGIN {
+        return (bottom, (screen.w - MARGIN - card.x + 8.0).max(right));
+    }
+    (bottom, right)
+}
+
+#[cfg(test)]
+mod toasts_clear_tests {
+    use super::toasts_clear_of;
+    use macroquad::prelude::Rect;
+
+    const S: Rect = Rect { x: 0.0, y: 0.0, w: 1280.0, h: 720.0 };
+
+    #[test]
+    fn a_card_low_in_the_corner_sends_the_toasts_to_its_left() {
+        let card = Rect::new(780.0, 315.0, 320.0, 300.0);
+        let (b, r) = toasts_clear_of(S, card, 56.0, 0.0);
+        assert_eq!(b, 56.0);
+        // the stack's right edge stays clear of the card's left edge
+        assert!(S.w - 12.0 - r <= card.x - 8.0 + 0.01, "right inset {r}");
+    }
+
+    #[test]
+    fn a_card_lower_down_lifts_the_toasts_above_it() {
+        let card = Rect::new(900.0, 400.0, 320.0, 260.0);
+        let (b, r) = toasts_clear_of(S, card, 56.0, 0.0);
+        assert_eq!(r, 0.0);
+        // the stack's bottom edge sits above the card's top
+        assert!(S.h - 12.0 - b <= card.y - 8.0 + 0.01, "bottom inset {b}");
+    }
+
+    #[test]
+    fn a_card_elsewhere_leaves_the_toasts_alone() {
+        let card = Rect::new(200.0, 200.0, 320.0, 300.0);
+        assert_eq!(toasts_clear_of(S, card, 56.0, 0.0), (56.0, 0.0));
+        // the top-right corner is above the stack
+        let card = Rect::new(900.0, 130.0, 320.0, 200.0);
+        assert_eq!(toasts_clear_of(S, card, 56.0, 0.0), (56.0, 0.0));
+    }
+}
+
 fn is_flow_event(e: &SimEvent) -> bool {
     matches!(
         e,

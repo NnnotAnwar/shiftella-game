@@ -161,7 +161,8 @@ pub(crate) struct ToastState {
     stack: Option<Rect>,
 }
 
-const WIDTH: f32 = 320.0;
+/// A toast's width (the stack's column, before the right inset and the 12 pt margin).
+pub const WIDTH: f32 = 320.0;
 const MAX_VISIBLE: usize = 4;
 
 impl Ui {
