@@ -780,3 +780,104 @@ fn an_idle_helper_never_climbs_over_a_bar_guest_into_a_pocket_of_the_counter() {
     assert!(picks > 100, "pastimes picked ({picks})");
     assert!(bad.is_empty(), "{} of {picks} (pocket {pocket}): {bad:?}", bad.len());
 }
+
+/// Cause 8 (chaos find, screen seed 60126, story Classic night 6): two friends on the bar
+/// stools in a pocket of the bar (the stool beside them moved away, a piece behind them), a
+/// stranger on the stool at the pocket's other end. When the friends left, the first one up
+/// planned the way out while the walk masks still held the friend's stool as taken — a
+/// stranger's chair and a friend's weighed the same, and the shorter way went over the
+/// stranger. The party now stands up together before anyone plans the way out.
+#[test]
+fn a_party_leaving_the_bar_never_walks_over_a_stranger_on_the_next_stool() {
+    let c = content();
+    let mut w = night(&c, 6);
+    // the stool at (17, 9) goes to the hall; (17, 8) and (18, 8) are walled off: (17, 9) and
+    // the stool at (18, 9) are a pocket between the stools at (16, 9) and (19, 9)
+    let i = w
+        .furniture
+        .iter()
+        .position(|p| p.def == "stool" && (p.x, p.y) == (17, 9))
+        .expect("a stool at (17, 9)");
+    let d = c.furniture_def("stool").unwrap().clone();
+    let old = w.furniture[i].clone();
+    super::commands::occupy(&mut w, &d, &old, false);
+    w.furniture[i].x = 8;
+    w.furniture[i].y = 4;
+    let moved = w.furniture[i].clone();
+    super::commands::occupy(&mut w, &d, &moved, true);
+    for t in [(17, 8), (18, 8)] {
+        let k = w.grid.idx(t.0, t.1).unwrap();
+        w.grid.blocked[k] = true;
+    }
+    w.grid.rebuild(&w.furniture, &c);
+    let stool = |w: &World, t: (i32, i32)| {
+        let p = w.furniture.iter().find(|p| (p.x, p.y) == t).unwrap();
+        (p.uid, 0u8)
+    };
+    // the stranger on (16, 9), the friends on (18, 9) and (19, 9)
+    let seat_on = |w: &mut World, ids: &[u32], tiles: &[(i32, i32)]| {
+        for (gid, t) in ids.iter().zip(tiles) {
+            let seat = stool(w, *t);
+            if let Some(p) = w.furniture.iter_mut().find(|p| p.uid == seat.0) {
+                p.seat_by[0] = Some(*gid);
+            }
+            let g = w.guests.iter_mut().find(|g| g.id == *gid).unwrap();
+            g.seat = Some(seat);
+            g.pos = grid::tile_center(*t);
+            g.path.clear();
+            g.goal = Some(*t);
+            g.pose = Pose::Sit;
+        }
+        w.refresh_taken();
+    };
+    let spawn = |w: &mut World, n: u32| -> (u32, Vec<u32>) {
+        let pid = guests::spawn_party(w, &c, "students", n, None, 1.0, 1.0, &[], None, true)
+            .expect("spawned");
+        let p = w.parties.iter().find(|p| p.id == pid).unwrap();
+        (pid, p.members.clone())
+    };
+    let (_, stranger) = spawn(&mut w, 1);
+    // their own seats first (spawn picked some), then the stools
+    for g in stranger.iter() {
+        let gg = w.guests.iter().find(|x| x.id == *g).unwrap();
+        if let Some((u, k)) = gg.seat
+            && let Some(p) = w.furniture.iter_mut().find(|p| p.uid == u)
+        {
+            p.seat_by[k as usize] = None;
+        }
+    }
+    seat_on(&mut w, &stranger, &[(16, 9)]);
+    let (pid, friends) = spawn(&mut w, 2);
+    for g in friends.iter() {
+        let gg = w.guests.iter().find(|x| x.id == *g).unwrap();
+        if let Some((u, k)) = gg.seat
+            && let Some(p) = w.furniture.iter_mut().find(|p| p.uid == u)
+        {
+            p.seat_by[k as usize] = None;
+        }
+    }
+    seat_on(&mut w, &friends, &[(18, 9), (19, 9)]);
+    assert!(w.grid.is_taken(16, 9) && w.grid.is_taken(18, 9) && w.grid.is_taken(19, 9));
+    guests::finish_party(&mut w, &c, pid, guests::Exit::Normal);
+    for gid in &friends {
+        let g = w.guests.iter().find(|g| g.id == *gid).unwrap();
+        assert!(
+            !g.path.contains(&(16, 9)),
+            "guest {gid} from {:?} walks over the stranger: {:?}",
+            g.tile(),
+            g.path
+        );
+    }
+    // and the walk out itself never puts anyone on the stranger's stool
+    for _ in 0..60 * TICKS_PER_MINUTE {
+        w.tick(&c);
+        let bad = super::chaos::people(&w, &c);
+        assert!(bad.is_empty(), "{bad:#?}");
+        if friends
+            .iter()
+            .all(|f| w.guests.iter().all(|g| g.id != *f || g.gone))
+        {
+            break;
+        }
+    }
+}

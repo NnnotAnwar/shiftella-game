@@ -2348,6 +2348,12 @@ pub(crate) fn finish_party(w: &mut World, content: &Content, pid: u32, exit: Exi
     let regular = w.parties[pi].regular.clone();
     w.parties[pi].state = PartyState::Leaving;
     w.parties[pi].satisfaction = sat;
+    // the whole party stands up before anyone plans the way out: the walk masks still held
+    // their chairs as taken, so the first one up weighed a party mate's chair like a
+    // stranger's and could take the way over a stranger sitting at the bar instead (chaos
+    // find, screen seed 60126: two friends on bar stools, the first went over the guest on
+    // the next stool while the free way led over the friend's stool, vacated that tick)
+    w.refresh_taken();
     let edges = w.grid.street_edges();
     for (k, gid) in members.iter().enumerate() {
         set_goal(w, *gid, edges[(pid as usize + k) % 2]);
