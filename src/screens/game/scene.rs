@@ -698,6 +698,8 @@ impl WorldScene {
                     .and_then(|v| v.parse().ok())
             })
             .unwrap_or_else(|| inw::lightning(t, 1.0))
+                // calm motion: no flashes at all (the storm still shows in the rain)
+                * crate::ui::motion::amount()
         } else {
             0.0
         };

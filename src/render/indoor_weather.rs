@@ -16,6 +16,8 @@
 //!
 //! Cost: a handful of small shapes per person / pane / lamp; no full-screen pass (the flash
 //! is the outside band's rect and the panes, the hall gets it through the windows' light).
+//! The street's haze and flash are drawn over the outside band after its weather, apart from
+//! the pavement layer. Calm motion (`ui::motion`): no lightning, drops and fog banks hold still.
 
 use std::f32::consts::{PI, TAU};
 
@@ -25,6 +27,12 @@ use super::draw::*;
 use super::look::{Facing, Pose};
 use super::outside::{bands, lamp_xs};
 use crate::map::TILE;
+
+/// Calm motion (Settings → Accessibility): drops, runs and fog banks hold still at their
+/// rest place (they still show) — the time stands at 0.
+fn still(t: f32) -> f32 {
+    if crate::ui::motion::calm() { 0.0 } else { t }
+}
 
 /// The brightest a lightning flash gets (0..1). Kept soft: a flash lifts the windows and the
 /// platform side, it never whites out the screen.
@@ -134,6 +142,7 @@ pub fn umbrella_color(seed: u32) -> Color {
 /// `col` its canopy; `drip` (0..1) water still running off it — drops fall off the tip into
 /// a small puddle.
 pub fn draw_furled_umbrella(top: Vec2, tip: Vec2, col: Color, drip: f32, t: f32, seed: u32) {
+    let t = still(t);
     let axis = tip - top;
     let len = axis.length().max(1.0);
     let u = axis / len;
@@ -212,6 +221,7 @@ pub fn draw_furled_umbrella(top: Vec2, tip: Vec2, col: Color, drip: f32, t: f32,
 /// An open umbrella over a person walking in the rain outside. `head` — the top of the head
 /// (world px, see `render::emote_anchor`), `hand` where the shaft is held.
 pub fn draw_open_umbrella(head: Vec2, hand: Vec2, col: Color, t: f32, seed: u32) {
+    let t = still(t);
     let c = head + vec2(0.0, -7.0);
     let rx = 19.0;
     let ry = 9.0;
@@ -327,6 +337,7 @@ pub fn draw_snow_dusting(
 /// Condensation on a pane (`glass` — `window_glass_rect`), `k` 0..1: a soft mist rising from
 /// the bottom, beads gathering under it and a couple of runs down the glass.
 pub fn draw_window_mist(glass: Rect, k: f32, t: f32) {
+    let t = still(t);
     if k <= 0.01 {
         return;
     }
@@ -397,6 +408,7 @@ pub fn draw_window_fog(glass: Rect, k: f32) {
 /// The fog on the platform side (`street` — the outside band's world rect), `k` 0..1: soft
 /// banks drifting slowly along the street and the platform, and a halo round every lamp.
 pub fn draw_fog_haze(street: Rect, k: f32, t: f32) {
+    let t = still(t);
     if k <= 0.01 {
         return;
     }
@@ -535,6 +547,18 @@ mod tests {
         assert!(peak <= FLASH_PEAK + 1e-6 && peak > 0.3, "peak {peak}");
         // no storm, no flash
         assert!((0..1000).all(|i| lightning(i as f32 * 0.37, 0.0) == 0.0));
+    }
+
+    #[test]
+    fn calm_motion_holds_the_drops_still() {
+        crate::ui::motion::set_calm(true);
+        let calm = (
+            still(12.5),
+            crate::ui::motion::amount() * lightning(12.5, 1.0),
+        );
+        crate::ui::motion::set_calm(false);
+        assert_eq!(calm, (0.0, 0.0));
+        assert_eq!(still(12.5), 12.5);
     }
 
     #[test]

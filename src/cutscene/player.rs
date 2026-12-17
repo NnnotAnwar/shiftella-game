@@ -1383,7 +1383,23 @@ impl CutscenePlayer {
             self.spawn(id, start);
         }
         let from = self.actor_mut(id).map(|a| a.pos).unwrap_or(to);
-        let mut path = find_path(self.nav.as_ref().unwrap_or(&self.scene.map), from, to);
+        let nav = self.nav.as_ref().unwrap_or(&self.scene.map);
+        let mut path = if from.y < 0.0 && to.y >= 0.0 && self.door_faces_station() {
+            // from the street into the café: to the doorway, in through the door, then around
+            // the tables and the counter (not straight across them — Karolina out on the
+            // street when the ending began walked over the bar)
+            let door = self.door_px();
+            let mut p = vec![self.doorway_px(), door];
+            p.extend(find_path(nav, door, to));
+            p
+        } else if from.y >= 0.0 && to.y < 0.0 && self.door_faces_station() {
+            // and back out onto the street the same way, never through the back wall
+            let mut p = find_path(nav, from, self.door_px());
+            p.extend([self.doorway_px(), to]);
+            p
+        } else {
+            find_path(nav, from, to)
+        };
         if exit {
             self.out_of_the_door(&mut path);
         }
