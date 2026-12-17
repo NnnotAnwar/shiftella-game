@@ -7,7 +7,7 @@
 //! the umbrellas drip by the door on a wet night, the radiator steams in the cold, the little
 //! tree's lights are on in Advent. Pieces without such a perk are always `active`.
 //! `facing` turns them: `Down` shows the front, `Up` the back, `Left` / `Right` the side
-//! (a 2×1 piece arrives with its rotated size).
+//! (a 2×1 piece arrives with its rotated size). Calm motion freezes them in one pose.
 
 use std::f32::consts::PI;
 
@@ -61,8 +61,20 @@ fn flip(f: Facing) -> f32 {
     if f == Facing::Left { -1.0 } else { 1.0 }
 }
 
+/// With calm motion on (Settings → Accessibility) the pieces hold one pose: the fish, the
+/// bubbles, the swaying vines, the drips, the steam and the tree's twinkle stand still (the
+/// steam and the lights still show — they carry the "it's warm / it's Advent" meaning).
+const CALM_T: f32 = 7.3;
+
 pub(super) fn draw(sprite: &str, o: Vec2, size: (u8, u8), st: &FurnitureState, seed: u32) {
     let (w, d) = (size.0.max(1) as f32 * TILE, size.1.max(1) as f32 * TILE);
+    let still;
+    let st = if crate::ui::motion::calm() {
+        still = FurnitureState { t: CALM_T, ..*st };
+        &still
+    } else {
+        st
+    };
     match sprite {
         "umbrella_stand" => umbrella_stand(o, w, d, st, seed),
         "plant_hanging" => hanging_plants(o, w, d, st, seed),
