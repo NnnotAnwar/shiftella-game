@@ -597,10 +597,12 @@ impl Grid {
         if self.tile(door.0, door.1)?.kind != TileKind::Door {
             return None;
         }
-        [(0, 1), (0, -1), (1, 0), (-1, 0)].into_iter().find(|(dx, dy)| {
-            self.tile(door.0 + dx, door.1 + dy)
-                .is_some_and(|t| t.kind == TileKind::Street)
-        })
+        [(0, 1), (0, -1), (1, 0), (-1, 0)]
+            .into_iter()
+            .find(|(dx, dy)| {
+                self.tile(door.0 + dx, door.1 + dy)
+                    .is_some_and(|t| t.kind == TileKind::Street)
+            })
     }
 
     /// A street tile inside a wall's thickness (the doorway through the back wall): walkable,
@@ -619,10 +621,8 @@ impl Grid {
     pub fn cafe_rows(&self) -> std::ops::Range<i32> {
         let mut end = 0;
         for y in 0..self.y_end() {
-            if (0..self.width).any(|x| {
-                self.tile(x, y)
-                    .is_some_and(|t| t.kind != TileKind::Street)
-            }) {
+            if (0..self.width).any(|x| self.tile(x, y).is_some_and(|t| t.kind != TileKind::Street))
+            {
                 end = y + 1;
             }
         }

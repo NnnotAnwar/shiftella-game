@@ -82,7 +82,10 @@ fn grandmas_board_stands_beside_the_door_not_mid_floor() {
     // the door is the two tiles in the back wall (x 22–23): the board leans on the back wall
     // beside the doorway, off the register line
     assert_eq!(t.1, 1, "{t:?}");
-    assert!((20..=25).contains(&t.0) && !(22..=23).contains(&t.0), "{t:?}");
+    assert!(
+        (20..=25).contains(&t.0) && !(22..=23).contains(&t.0),
+        "{t:?}"
+    );
     assert!(
         w.grid
             .tile(t.0, t.1 - 1)

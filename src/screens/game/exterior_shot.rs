@@ -37,10 +37,17 @@ pub fn frame(g: &GameScreen, content: &Content) -> Option<ExteriorFrame> {
     let w = &g.world;
     let full = w.eval_conditions(
         content,
-        &[Condition::ArcsGoodAtLeast(3), Condition::ReputationAtLeast(50.0)],
+        &[
+            Condition::ArcsGoodAtLeast(3),
+            Condition::ReputationAtLeast(50.0),
+        ],
     );
     let rain = wv::rain_of(w.weather()).intensity;
-    let snow = if w.weather() == Weather::Snow { 1.0 } else { 0.0 };
+    let snow = if w.weather() == Weather::Snow {
+        1.0
+    } else {
+        0.0
+    };
     Some(match e.kind {
         ExteriorKind::Platform => ExteriorFrame {
             shot: Shot::Platform,

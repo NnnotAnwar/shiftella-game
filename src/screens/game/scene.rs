@@ -12,7 +12,9 @@ use super::world_view::{self as wv, sim};
 use crate::camera::WorldCamera;
 use crate::content::Content;
 use crate::cutscene::CutscenePlayer;
-use crate::cutscene::scene::{OUTSIDE_FEET, draw_back_door, is_lamp_sprite, push_actor};
+use crate::cutscene::scene::{
+    OUTSIDE_FEET, WALL_SIGN_BOTTOM, draw_back_door, is_lamp_sprite, push_actor,
+};
 use crate::map::TILE;
 use crate::render::colors as pal;
 use crate::render::draw::{alpha, mix, radial};
@@ -193,19 +195,41 @@ impl WorldScene {
     /// The world area worth looking at (camera clamp): street strip, café, sidewalk.
     pub fn bounds(&self) -> Rect {
         let w = self.size.0 as f32 * TILE;
-        let top = self.street.y + 1.5 * TILE;
-        let bottom = (self.y0 + self.size.1).max(self.cafe_h) as f32 * TILE + 1.0 * TILE;
+        let (top, bottom) = if self.street_below() {
+            (
+                self.street.y + 1.5 * TILE,
+                (self.y0 + self.size.1) as f32 * TILE + 1.0 * TILE,
+            )
+        } else {
+            // (the overview reaches higher, the road above the sidewalk under the top HUD, and
+            // lower, under the bottom bar: the clamp must not pull it back)
+            (self.street.y, (self.cafe_h as f32 + 1.5) * TILE)
+        };
         Rect::new(-TILE, top, w + 2.0 * TILE, bottom - top)
     }
 
     /// A camera that shows the whole café (+ the sidewalk) between the HUD bars: the sidewalk
     /// by its door, above the back wall (people walk by and come in there) or below the front
-    /// wall (an old save's café).
+    /// wall (an old save's café). With the door facing the station: the sidewalk and the
+    /// road's near lane below the top HUD rows (passengers cross it to the door), the front
+    /// wall a thin edge above the bottom bar.
     pub fn overview_camera(&self, screen: Rect) -> WorldCamera {
-        let (top, bottom) = if self.street_below() {
-            (-TILE, (self.size.1 as f32 - 0.4) * TILE)
+        let (top, bottom, area_top, area_bottom) = if self.street_below() {
+            (
+                -TILE,
+                (self.size.1 as f32 - 0.4) * TILE,
+                screen.h * 0.11,
+                screen.h * 0.91,
+            )
         } else {
-            (-3.4 * TILE, (self.cafe_h as f32 + 0.3) * TILE)
+            // (the top HUD rows, the guest strip and the buttons under it, end ≈ 155 px down
+            // whatever the window: below them at a small window too)
+            (
+                -4.5 * TILE,
+                (self.cafe_h as f32 - 0.75) * TILE,
+                (screen.h * 0.19).max(165.0),
+                screen.h * 0.925,
+            )
         };
         let view = Rect::new(
             -0.3 * TILE,
@@ -215,9 +239,9 @@ impl WorldScene {
         );
         let area = Rect::new(
             screen.x,
-            screen.y + screen.h * 0.11,
+            screen.y + area_top,
             screen.w,
-            screen.h * 0.80,
+            area_bottom - area_top,
         );
         let mut cam = WorldCamera::fit(view.size(), area);
         cam.center += view.point();
@@ -286,21 +310,28 @@ impl WorldScene {
         h
     }
 
+    /// The café's size, its rows and the street strip from the world's grid (the camera's
+    /// framing needs them before the first frame is drawn: the door may face the station).
+    pub fn sync_layout(&mut self, world: &World) {
+        let g = world.grid();
+        self.size = (g.width, g.height);
+        self.y0 = g.y0;
+        self.cafe_h = g.cafe_rows().end;
+        self.street = Rect::new(
+            -8.0 * TILE,
+            -10.0 * TILE,
+            (g.width as f32 + 16.0) * TILE,
+            8.55 * TILE,
+        );
+    }
+
     fn rebuild_statics(&mut self, world: &World, content: &Content) {
         crate::profile::count(crate::profile::Counter::Statics, 1);
         let g = world.grid();
         let vis = self.vis;
         let look = vis.look;
-        self.size = (g.width, g.height);
-        self.y0 = g.y0;
-        self.cafe_h = g.cafe_rows().end;
+        self.sync_layout(world);
         let w = g.width;
-        self.street = Rect::new(
-            -8.0 * TILE,
-            -10.0 * TILE,
-            (w as f32 + 16.0) * TILE,
-            8.55 * TILE,
-        );
         self.street_lights = outside_lights(self.street);
         let tile = |x: i32, y: i32| g.tile(x, y);
         // (the back wall's thickness above row 0 is not drawn: the outside is the street's)
@@ -467,8 +498,8 @@ impl WorldScene {
                         if kind == WallKind::Door && m.has(WallMask::FLOOR_S) {
                             let door =
                                 |x: i32| tile(x, y).is_some_and(|e| e.kind == sim::TileKind::Door);
-                            let out = tile(x, y - 1)
-                                .is_some_and(|e| e.kind == sim::TileKind::Street);
+                            let out =
+                                tile(x, y - 1).is_some_and(|e| e.kind == sim::TileKind::Street);
                             draw_back_door(pos, m.height(), door(x - 1), door(x + 1), out);
                         }
                     }
@@ -672,7 +703,10 @@ impl WorldScene {
         set_decor(vis.style);
         set_camera(cam);
         clear_background(pal::NIGHT_0);
-        let ms = vec2(self.size.0 as f32, (self.y0 + self.size.1).max(self.cafe_h) as f32) * TILE;
+        let ms = vec2(
+            self.size.0 as f32,
+            (self.y0 + self.size.1).max(self.cafe_h) as f32,
+        ) * TILE;
         radial(
             ms.x / 2.0,
             ms.y / 2.0 + TILE,
@@ -723,14 +757,35 @@ impl WorldScene {
         draw_outside(self.street, t);
         draw_outside_season(self.street, &look, t);
         draw_train(self.street, train_p, t);
-        let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
-        if sold {
-            if sold_lit {
-                draw_nonstop_sign(sign, t);
+        // the café's sign: on its post on the sidewalk (an old save's street below), or on
+        // the wall over the door facing the station (drawn with the walls, below)
+        let wall_sign = self
+            .door_x
+            .filter(|_| self.door_above)
+            .map(|(a, b)| vec2((a + b) / 2.0, WALL_SIGN_BOTTOM + WALL_SIGN_DROP));
+        let draw_sign = |sign: Vec2, on_wall: bool| {
+            if sold {
+                if sold_lit {
+                    if on_wall {
+                        draw_nonstop_sign_on_wall(sign, t);
+                    } else {
+                        draw_nonstop_sign(sign, t);
+                    }
+                }
+            } else if city_dark < 0.5 {
+                if on_wall {
+                    draw_holo_sign_on_wall(sign, world.cafe_name(), t);
+                } else {
+                    draw_holo_sign(sign, world.cafe_name(), t);
+                }
+                draw_sign_season(sign, world.cafe_name(), &look, t);
             }
-        } else if city_dark < 0.5 {
-            draw_holo_sign(sign, world.cafe_name(), t);
-            draw_sign_season(sign, world.cafe_name(), &look, t);
+        };
+        if wall_sign.is_none() {
+            draw_sign(
+                vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE),
+                false,
+            );
         }
         weather.draw_rain(self.street, t);
         Snowfall::from_look(&look).draw(self.street, t);
@@ -785,6 +840,9 @@ impl WorldScene {
         }
         if let Some(st) = &self.statics {
             st.draw();
+        }
+        if let Some(sign) = wall_sign {
+            draw_sign(sign, true);
         }
         for g in &self.glass {
             weather.draw_window_rain(*g, t);

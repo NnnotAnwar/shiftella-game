@@ -681,17 +681,21 @@ impl GameScreen {
         let g = self.world.grid();
         // (rows from 0: the station side above the café is the stage's own street, where
         // actors walk straight; an old save's street below stays in the map as before)
-        let map = Map::from_fn(g.width.max(0) as usize, g.y_end().max(0) as usize, |x, y| {
-            let (x, y) = (x as i32, y as i32);
-            match g.tile(x, y).map(|t| t.kind) {
-                Some(sim::TileKind::Wall) => Tile::Wall,
-                Some(sim::TileKind::Window) => Tile::Window,
-                Some(sim::TileKind::Door) => Tile::Door,
-                _ if g.walkable(x, y) && g.is_seat(x, y) => Tile::Chair,
-                _ if g.walkable(x, y) => Tile::Floor,
-                _ => Tile::Table,
-            }
-        });
+        let map = Map::from_fn(
+            g.width.max(0) as usize,
+            g.y_end().max(0) as usize,
+            |x, y| {
+                let (x, y) = (x as i32, y as i32);
+                match g.tile(x, y).map(|t| t.kind) {
+                    Some(sim::TileKind::Wall) => Tile::Wall,
+                    Some(sim::TileKind::Window) => Tile::Window,
+                    Some(sim::TileKind::Door) => Tile::Door,
+                    _ if g.walkable(x, y) && g.is_seat(x, y) => Tile::Chair,
+                    _ if g.walkable(x, y) => Tile::Floor,
+                    _ => Tile::Table,
+                }
+            },
+        );
         self.player.set_nav_map(Some(map));
         // Karolina is the scenes' `player` (the sim's owner): a scene that moves her starts
         // from where she is, and her live copy is hidden meanwhile (0.3.1: a second Karolina
@@ -1552,6 +1556,7 @@ impl GameScreen {
 
         // camera fits the café on the first frame
         if !self.cam_ready {
+            self.scene.sync_layout(&self.world);
             self.cam = self.scene.overview_camera(crate::camera::screen_px());
             self.cam_ready = true;
         }

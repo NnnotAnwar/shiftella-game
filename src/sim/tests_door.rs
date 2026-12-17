@@ -58,13 +58,24 @@ fn the_new_cafe_has_its_door_in_the_back_wall_facing_the_platform() {
     let doors = g.door_tiles();
     assert_eq!(doors, vec![(22, 0), (23, 0)]);
     for d in &doors {
-        assert_eq!(g.door_out_dir(*d), Some((0, -1)), "{d:?} opens to the street above");
+        assert_eq!(
+            g.door_out_dir(*d),
+            Some((0, -1)),
+            "{d:?} opens to the street above"
+        );
     }
     let e = g.entrance();
-    assert!(e.1 == 1 && (22..=23).contains(&e.0), "inside the door: {e:?}");
+    assert!(
+        e.1 == 1 && (22..=23).contains(&e.0),
+        "inside the door: {e:?}"
+    );
     // outside it, in order: the sidewalk, the road, the platform
     let floor = |y: i32| g.tile(22, y).map(|t| (t.kind, t.floor));
-    assert_eq!(floor(-1), Some((TileKind::Street, Floor::Pavement)), "the doorway");
+    assert_eq!(
+        floor(-1),
+        Some((TileKind::Street, Floor::Pavement)),
+        "the doorway"
+    );
     assert_eq!(floor(-2), Some((TileKind::Street, Floor::Pavement)));
     assert!(g.street_row() < 0, "passers-by walk the sidewalk above");
     assert_eq!(floor(g.y0), Some((TileKind::Street, Floor::Platform)));
@@ -85,7 +96,11 @@ fn the_new_cafe_has_its_door_in_the_back_wall_facing_the_platform() {
     // from the platform to every seat, through the door
     let from = g.platform_tiles()[0];
     for s in guests::seats(&w, &c) {
-        assert!(grid::find_path(g, from, s.tile, true).is_some(), "{:?}", s.tile);
+        assert!(
+            grid::find_path(g, from, s.tile, true).is_some(),
+            "{:?}",
+            s.tile
+        );
     }
 }
 
@@ -100,8 +115,16 @@ fn guests_come_and_go_only_through_the_door_and_trains_bring_them_off_the_platfo
         seen.last.extend(s.last);
         seen.in_wall.extend(s.in_wall);
     }
-    assert!(seen.in_wall.is_empty(), "guests in a wall: {:?}", seen.in_wall);
-    assert!(seen.first.len() > 20, "a few nights' guests: {}", seen.first.len());
+    assert!(
+        seen.in_wall.is_empty(),
+        "guests in a wall: {:?}",
+        seen.in_wall
+    );
+    assert!(
+        seen.first.len() > 20,
+        "a few nights' guests: {}",
+        seen.first.len()
+    );
     // everybody arrives from outside (above the back wall) …
     for (id, t) in &seen.first {
         assert!(t.1 < 0, "guest {id} appeared inside at {t:?}");
@@ -147,7 +170,11 @@ fn an_old_save_keeps_its_front_door_and_its_street_below() {
         assert_eq!(w.grid.cafe_rows(), 0..16, "{f}");
         // a night (or the rest of it) plays the old way round
         let seen = play_watched(&mut w, &c, 5);
-        assert!(seen.in_wall.is_empty(), "{f}: guests in a wall: {:?}", seen.in_wall);
+        assert!(
+            seen.in_wall.is_empty(),
+            "{f}: guests in a wall: {:?}",
+            seen.in_wall
+        );
         for (id, t) in &seen.first {
             // (a sandbox save mid-night: its guests were inside already)
             if story {
@@ -199,7 +226,10 @@ fn the_back_room_continues_the_street_on_either_side() {
     w.apply(&c, Command::OpenBackRoom).unwrap();
     let g = &w.grid;
     let right = g.width - 1;
-    assert_eq!(g.tile(right, g.street_row()).map(|t| t.kind), Some(TileKind::Street));
+    assert_eq!(
+        g.tile(right, g.street_row()).map(|t| t.kind),
+        Some(TileKind::Street)
+    );
     assert_eq!(g.tile(right, g.y0).map(|t| t.floor), Some(Floor::Platform));
     assert!(!g.walkable(right, 0), "the back wall goes on");
     assert_eq!(g.door_tiles(), vec![(22, 0), (23, 0)]);

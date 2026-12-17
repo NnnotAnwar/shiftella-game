@@ -581,8 +581,8 @@ pub(crate) fn ticket_rail(w: &World, content: &Content) -> Vec<Ticket> {
     // ticks since `on_minute` last drained patience (1..=TICKS_PER_MINUTE): the bar runs on
     // between the once-a-minute steps, so it reads empty when the guest gets up (a 9-minute
     // queue wait used to jump the last 11 % at once — "left with time still on the ticket")
-    let since_step = ((w.tick + TICKS_PER_MINUTE - 1) % TICKS_PER_MINUTE + 1) as f32
-        / TICKS_PER_MINUTE as f32;
+    let since_step =
+        ((w.tick + TICKS_PER_MINUTE - 1) % TICKS_PER_MINUTE + 1) as f32 / TICKS_PER_MINUTE as f32;
     for (pi, p) in w.parties.iter().enumerate() {
         if matches!(p.state, PartyState::Arriving | PartyState::Leaving) {
             continue;

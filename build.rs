@@ -26,5 +26,6 @@ fn main() {
         .set("ProductVersion", &version)
         .set("FileVersion", &version);
     // Only the game itself: tests and examples stay plain console executables.
-    res.compile_for("shiftella-game").expect("failed to embed Windows resources");
+    res.compile_for("shiftella-game")
+        .expect("failed to embed Windows resources");
 }

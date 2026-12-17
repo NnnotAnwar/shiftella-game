@@ -131,8 +131,8 @@ pub use festive::{
     draw_tip_jar,
 };
 pub use floor_fx::{
-    WearPath, cafe_wear_paths, door_light, draw_bar_mat, draw_door_reflection_above,
-    draw_doormat, draw_doorstep_above, draw_floor_marks, draw_floor_wear, draw_sidewalk_live,
+    WearPath, cafe_wear_paths, door_light, draw_bar_mat, draw_door_reflection_above, draw_doormat,
+    draw_doorstep_above, draw_floor_marks, draw_floor_wear, draw_sidewalk_live,
     draw_sidewalk_static, sidewalk_lights,
 };
 pub use furniture::{
@@ -161,9 +161,10 @@ pub use moments::{
     marker_radius, moment_marker_light, table_candle_anchor,
 };
 pub use outside::{
-    NONSTOP_CYAN, NONSTOP_WHITE, Weather, draw_ad_screen, draw_holo_sign, draw_nonstop_sign,
-    draw_outside, draw_train, draw_window_lamp_glass, lamp_window, outside_lights,
-    window_spill_lights, world_text, world_text_rot, world_text_width,
+    NONSTOP_CYAN, NONSTOP_WHITE, WALL_SIGN_DROP, Weather, draw_ad_screen, draw_holo_sign,
+    draw_holo_sign_on_wall, draw_nonstop_sign, draw_nonstop_sign_on_wall, draw_outside, draw_train,
+    draw_window_lamp_glass, lamp_window, outside_lights, window_spill_lights, world_text,
+    world_text_rot, world_text_width,
 };
 pub use person::{
     SeatGesture, draw_actor_highlight, draw_cup, draw_cup_ex, draw_emote, draw_emote_ex,

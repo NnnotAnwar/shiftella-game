@@ -312,7 +312,15 @@ pub fn labels(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // hovered in the café: why it can't be picked up, under the lamp (its name is above)
         if st.hover == Some(p.uid) {
             let under = vec2(r.center().x, r.bottom() + 26.0);
-            pill(ui, under, r.bottom() + 4.0, Icon::Lock, loc.tr("bux.in_use.fixed"), t.text, bg);
+            pill(
+                ui,
+                under,
+                r.bottom() + 4.0,
+                Icon::Lock,
+                loc.tr("bux.in_use.fixed"),
+                t.text,
+                bg,
+            );
         }
     }
     if st.holding() && st.ghost_on && !st.preview.key.is_empty() {

@@ -12,8 +12,8 @@ use crate::content::Content;
 use crate::content::handson::Taste;
 use crate::map::TILE;
 use crate::render::{
-    self, OrderMark, TasteIcon, draw_order_mark, draw_queue_chips, draw_tip_coin,
-    draw_wish_bubble, emote_anchor, queue_chip_rects,
+    self, OrderMark, TasteIcon, draw_order_mark, draw_queue_chips, draw_tip_coin, draw_wish_bubble,
+    emote_anchor, queue_chip_rects,
 };
 use crate::ui::RectExt;
 use sim::{AgentRef, PartyState, Phase};

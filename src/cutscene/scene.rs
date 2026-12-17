@@ -113,6 +113,9 @@ pub struct CafeScene {
     /// The façade as the scene stages it: `Some(true)` the franchise's sign and promo screen,
     /// `Some(false)` the café's own; `None` = as the café is.
     pub sold: Option<bool>,
+    /// The middle of the door in the back wall (world x), where the sign hangs; `None`:
+    /// the door is in the front wall and the sign stands on its post on the street.
+    wall_sign_x: Option<f32>,
     /// Grandma's lamp was taken out of the window (the sale's last morning): not drawn.
     pub window_lamp_gone: bool,
     /// 0..1 how "lived-in night" the café looks (ambient when lit).
@@ -168,6 +171,7 @@ impl CafeScene {
             city_dark: 0.0,
             city_target: 0.0,
             sold: None,
+            wall_sign_x: None,
             window_lamp_gone: false,
         };
         scene.order_lamps();
@@ -472,6 +476,9 @@ impl CafeScene {
             span
         };
         let door = find(Tile::Door);
+        self.wall_sign_x = door
+            .filter(|(r, _, _)| *r == 0)
+            .map(|(_, a, b)| (a + b + 1) as f32 * 0.5 * TILE);
         let counter = find(Tile::Counter).map(|(r, a, b)| {
             (
                 a as f32 * TILE,
@@ -575,12 +582,18 @@ impl CafeScene {
         let train_p = self.train.unwrap_or(-1.0);
         draw_outside(self.street, t);
         draw_train(self.street, train_p, t);
-        let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
         let sold = self.sold == Some(true);
-        if sold {
-            draw_nonstop_sign(sign, t);
-        } else if self.city_dark < 0.5 {
-            draw_holo_sign(sign, "Café Nocturne", t);
+        let lit = self.city_dark < 0.5;
+        let wall_sign = self
+            .wall_sign_x
+            .map(|x| vec2(x, WALL_SIGN_BOTTOM + WALL_SIGN_DROP));
+        if wall_sign.is_none() {
+            let sign = vec2(21.0 * TILE, self.street.y + self.street.h - 0.35 * TILE);
+            if sold {
+                draw_nonstop_sign(sign, t);
+            } else if lit {
+                draw_holo_sign(sign, "Café Nocturne", t);
+            }
         }
         self.weather.draw_rain(self.street, t);
         // people out on the station side go behind the café's walls (through the door in
@@ -595,6 +608,14 @@ impl CafeScene {
         oq.flush();
         if let Some(st) = &self.statics {
             st.draw();
+        }
+        // the sign on the wall over the door (after the walls: it hangs on them)
+        if let Some(sign) = wall_sign {
+            if sold {
+                draw_nonstop_sign_on_wall(sign, t);
+            } else if lit {
+                draw_holo_sign_on_wall(sign, "Café Nocturne", t);
+            }
         }
         for g in &self.glass {
             self.weather.draw_window_rain(*g, t);
@@ -862,12 +883,7 @@ fn build_furniture(map: &Map) -> Vec<Piece> {
 }
 
 /// A scene's actor into `q`: the suitcase beside them, grandma's lamp in Šindelář's arms.
-pub fn push_actor<'a>(
-    q: &mut RenderQueue<'a>,
-    a: &'a Actor,
-    pose: PersonPose,
-    t: f32,
-) {
+pub fn push_actor<'a>(q: &mut RenderQueue<'a>, a: &'a Actor, pose: PersonPose, t: f32) {
     if a.suitcase {
         let feet = pose.feet;
         let side = if pose.facing == Facing::Left {
@@ -906,6 +922,10 @@ pub fn push_actor<'a>(
 /// floor is the doorway through the back wall, drawn over it.
 pub const OUTSIDE_FEET: f32 = -1.4 * TILE;
 
+/// The bottom of the café's sign mounted on the wall top over a door in the back wall
+/// (world px): just above the wall's face, so the sign sits on the wall over the doorway.
+pub const WALL_SIGN_BOTTOM: f32 = -0.55 * TILE;
+
 /// The door in the tall back wall (0.3.11), over the wall `draw_wall` drew on `tile` (`h` its
 /// height): two door tiles side by side make one double door (`east`: the leaves meet at
 /// this tile's east edge), and with `out` the wall's top above it is the doorway through the
@@ -927,7 +947,14 @@ pub fn draw_back_door(tile: Vec2, h: f32, west: bool, east: bool, out: bool) {
         );
         let mut y = top + 9.0;
         while y < bot - 2.0 {
-            draw_line(x0, y, x0 + TILE, y, 1.0, alpha(Color::from_hex(0x2a1c30), 0.5));
+            draw_line(
+                x0,
+                y,
+                x0 + TILE,
+                y,
+                1.0,
+                alpha(Color::from_hex(0x2a1c30), 0.5),
+            );
             y += 11.0;
         }
         // the light from inside, under the door
@@ -943,7 +970,14 @@ pub fn draw_back_door(tile: Vec2, h: f32, west: bool, east: bool, out: bool) {
         let jamb = Color::from_hex(0x2e2546);
         if !west {
             draw_rectangle(x0, top, 5.0, TILE, jamb);
-            draw_line(x0 + 5.0, top, x0 + 5.0, bot, 1.0, alpha(pal::LAVENDER_RIM, 0.3));
+            draw_line(
+                x0 + 5.0,
+                top,
+                x0 + 5.0,
+                bot,
+                1.0,
+                alpha(pal::LAVENDER_RIM, 0.3),
+            );
         }
         if !east {
             draw_rectangle(x0 + TILE - 5.0, top, 5.0, TILE, jamb);
@@ -969,7 +1003,14 @@ pub fn draw_back_door(tile: Vec2, h: f32, west: bool, east: bool, out: bool) {
             Color::from_hex(0x2a1f3c),
             Color::from_hex(0x3b2a40),
         );
-        draw_line(x, face_top + 14.0, x, face_bot, 1.5, Color::from_hex(0x1c1428));
+        draw_line(
+            x,
+            face_top + 14.0,
+            x,
+            face_bot,
+            1.5,
+            Color::from_hex(0x1c1428),
+        );
         let hy = face_top + 14.0 + (h - 14.0) * 0.52;
         for dx in [-6.0, 6.0] {
             draw_rectangle(x + dx - 1.5, hy - 7.0, 3.0, 14.0, Color::from_hex(0xd9a85c));

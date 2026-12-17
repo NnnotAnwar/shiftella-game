@@ -72,7 +72,13 @@ async fn main() {
     // the render target holds the scene bottom-up (no y flip off-screen): flip the rows
     let mut img = rt.texture.get_texture_data();
     let row = w as usize * 4;
-    let flipped: Vec<u8> = img.bytes.chunks_exact(row).rev().flatten().copied().collect();
+    let flipped: Vec<u8> = img
+        .bytes
+        .chunks_exact(row)
+        .rev()
+        .flatten()
+        .copied()
+        .collect();
     img.bytes = flipped;
     img.export_png(&path);
     println!("saved {path} ({w}x{h})");

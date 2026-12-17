@@ -827,10 +827,48 @@ pub fn world_text_width(text: &str, size: f32) -> f32 {
 
 /// A flickering holographic sign (`pos` = bottom centre, on its projector post).
 pub fn draw_holo_sign(pos: Vec2, text: &str, t: f32) {
+    holo_sign(pos, text, t, true);
+}
+
+/// The same sign mounted on the café's wall over its door (0.3.11: the door faces the
+/// station): no post, two brackets on the wall top. `pos` is where the post's foot would be
+/// ([`WALL_SIGN_DROP`] below the panel), so [`super::season::draw_sign_season`] fits it too.
+pub fn draw_holo_sign_on_wall(pos: Vec2, text: &str, t: f32) {
+    holo_sign(pos, text, t, false);
+}
+
+/// How far below a sign's panel its `pos` (a post's foot) is.
+pub const WALL_SIGN_DROP: f32 = 70.0;
+
+/// Two short brackets and a shadow under a wall-mounted panel (`x`, `bottom`, `w`).
+fn wall_brackets(x: f32, bottom: f32, w: f32) {
+    soft_shadow(x + w / 2.0 + 3.0, bottom + 7.0, w * 0.42, 4.0, 0.4);
+    for bx in [x + w * 0.2, x + w * 0.8] {
+        rect_v(
+            bx - 2.0,
+            bottom - 2.0,
+            4.0,
+            9.0,
+            Color::from_hex(0x4a4566),
+            Color::from_hex(0x2a2540),
+        );
+    }
+}
+
+fn holo_sign(pos: Vec2, text: &str, t: f32, post: bool) {
     let fl = holo_flicker(t, 11);
     let w = (text.chars().count() as f32 * 11.0 + 40.0).max(90.0);
     let h = 34.0;
-    let (x, y) = (pos.x - w / 2.0, pos.y - 70.0 - h);
+    let (x, y) = (pos.x - w / 2.0, pos.y - WALL_SIGN_DROP - h);
+    if !post {
+        wall_brackets(x, y + h, w);
+    } else {
+        holo_post(pos, x, y, w, h, fl);
+    }
+    holo_panel(pos, text, t, (x, y, w, h), fl);
+}
+
+fn holo_post(pos: Vec2, x: f32, y: f32, w: f32, h: f32, fl: f32) {
     // projector post
     soft_shadow(pos.x + 3.0, pos.y, 14.0, 5.0, 0.45);
     rect_v(
@@ -856,6 +894,9 @@ pub fn draw_holo_sign(pos: Vec2, text: &str, t: f32) {
             alpha(c::INDIGO_GLOW, 0.05),
         ],
     );
+}
+
+fn holo_panel(pos: Vec2, text: &str, t: f32, (x, y, w, h): (f32, f32, f32, f32), fl: f32) {
     glow(
         pos.x,
         y + h / 2.0,
@@ -935,18 +976,32 @@ pub const NONSTOP_CYAN: Color = Color::from_hex(0x38e1ff);
 /// [`draw_holo_sign`]): NONSTOP 24, sharp corners, cold white and cyan, never a flicker and
 /// never a cracked letter. A thin ticker line underneath says it is always open.
 pub fn draw_nonstop_sign(pos: Vec2, t: f32) {
+    nonstop_sign(pos, t, true);
+}
+
+/// [`draw_nonstop_sign`] mounted on the wall over the door (see [`draw_holo_sign_on_wall`]).
+pub fn draw_nonstop_sign_on_wall(pos: Vec2, t: f32) {
+    nonstop_sign(pos, t, false);
+}
+
+fn nonstop_sign(pos: Vec2, t: f32, post: bool) {
     let (w, h) = (176.0, 44.0);
-    let (x, y) = (pos.x - w / 2.0, pos.y - 72.0 - h);
-    // a steel mast, not a projector
-    soft_shadow(pos.x + 3.0, pos.y, 14.0, 5.0, 0.45);
-    rect_v(
-        pos.x - 2.5,
-        pos.y - 72.0,
-        5.0,
-        72.0,
-        Color::from_hex(0xc9d2de),
-        Color::from_hex(0x6d7a8a),
-    );
+    let drop = if post { 72.0 } else { WALL_SIGN_DROP };
+    let (x, y) = (pos.x - w / 2.0, pos.y - drop - h);
+    if post {
+        // a steel mast, not a projector
+        soft_shadow(pos.x + 3.0, pos.y, 14.0, 5.0, 0.45);
+        rect_v(
+            pos.x - 2.5,
+            pos.y - 72.0,
+            5.0,
+            72.0,
+            Color::from_hex(0xc9d2de),
+            Color::from_hex(0x6d7a8a),
+        );
+    } else {
+        wall_brackets(x, y + h, w);
+    }
     glow(pos.x, y + h / 2.0, w * 0.8, alpha(NONSTOP_CYAN, 0.28));
     // the panel: black glass in a white frame
     draw_rectangle(

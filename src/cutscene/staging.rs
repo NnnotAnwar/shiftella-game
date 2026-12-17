@@ -513,7 +513,10 @@ fn franchise_moves_in(steps: &[CutsceneStep], top: bool) -> Vec<Op> {
 }
 
 /// Where the installers stand on the pavement beside the sign's post (feet, world px).
-pub const INSTALLER_AT: [Vec2; 2] = [vec2(19.6 * TILE, -1.72 * TILE), vec2(22.4 * TILE, -1.72 * TILE)];
+pub const INSTALLER_AT: [Vec2; 2] = [
+    vec2(19.6 * TILE, -1.72 * TILE),
+    vec2(22.4 * TILE, -1.72 * TILE),
+];
 
 /// Where Lori sings on the platform, under the shelter (world px, feet).
 pub const SINGER_ON_PLATFORM: Vec2 = vec2(14.5 * TILE, -5.0 * TILE);
