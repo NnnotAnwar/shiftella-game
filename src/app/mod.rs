@@ -40,6 +40,8 @@
 //!   (the last one is Lida's notes) / the enlarged polaroid, `SHIFTELLA_CUTSCENE=<id>` the scene
 //!   `cutscene_choice` plays up to its choice (with `SHIFTELLA_T=<s>`: that many seconds in),
 //!   `SHIFTELLA_AUTOFILL=1` auto-fills the rozpis first)
+//! * `SHIFTELLA_SCENE=continue` — the latest save in `SHIFTELLA_SAVES`, loaded as the menu's
+//!   Continue does (an older build's save on today's screens)
 //! * `SHIFTELLA_AUTOPLAY=1|keys|skip` — Karolina plays the night by herself through the same
 //!   intents as the mouse and keyboard (`keys`: mini-games by keyboard, `skip`: every
 //!   mini-game skipped);
@@ -1577,7 +1579,13 @@ pub async fn run() {
             if s != "language" && app.settings.language.is_none() {
                 app.settings.language = Some(Lang::Cs);
             }
-            app.scene(&s)
+            // `continue`: the latest save in `SHIFTELLA_SAVES`, as the menu's Continue loads
+            // it (QA: an older build's save in today's game)
+            if s == "continue" {
+                app.load(None).unwrap_or_else(|| app.menu(None))
+            } else {
+                app.scene(&s)
+            }
         }
         None => app.menu(None),
     };
