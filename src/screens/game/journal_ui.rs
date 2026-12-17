@@ -455,11 +455,17 @@ pub fn journal_panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
                 .replace("{night}", &night.to_string())
         })
         .collect();
+    // Sandbox / Challenge: the older nights folded away to keep the journal bounded
+    let folded = match g.world.journal_folded() {
+        0 => String::new(),
+        n => loc.trf("ui.journal.folded", &[("n", &n.to_string())]),
+    };
     let view = JournalView {
         entries,
         notes,
         restored,
         restored_of: content.build.restore.projects.len(),
+        folded,
     };
     if journal(ui, "journal", r, &view, &labels, &mut g.photos.journal).is_some() {
         g.panel = None;

@@ -20,6 +20,7 @@ use shiftella_game::ui::*;
 use lang::Lang;
 
 fn conf() -> Conf {
+    shiftella_game::platform::hide_for_automation();
     let env = |k: &str, d: i32| {
         std::env::var(k)
             .ok()

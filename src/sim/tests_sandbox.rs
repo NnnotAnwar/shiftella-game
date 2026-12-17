@@ -899,6 +899,8 @@ fn the_sandbox_journal_stays_bounded() {
         let j = &w.sys.journal;
         assert_eq!(j.entries.len(), cap, "{variant}");
         assert!(j.folded > 0 && j.folded_photos > 0, "{variant}");
+        // the journal's quiet «N earlier nights folded away» line counts these
+        assert_eq!(w.journal_folded(), j.folded, "{variant}");
         // the journal's share of the save levels off instead of growing a night at a time
         let late = &sizes[sizes.len() - 5..];
         let top = *late.iter().max().unwrap() as f32;
@@ -925,6 +927,7 @@ fn the_story_journal_keeps_every_night() {
     assert_eq!(nights, (1..=9).collect::<Vec<_>>());
     assert_eq!(w.photos().len(), 9);
     assert_eq!((w.sys.journal.folded, w.sys.journal.folded_photos), (0, 0));
+    assert_eq!(w.journal_folded(), 0, "no folded line in the story");
 }
 
 /// A save from before the limits (no counters, more polaroids than the limits) still loads

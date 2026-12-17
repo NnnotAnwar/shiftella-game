@@ -828,6 +828,15 @@ fn journal_page(ui: &mut Ui, d: &mut Demo) {
         &JournalView {
             entries,
             notes: Vec::new(),
+            folded: crate::lang::s(
+                l,
+                [
+                    "12 earlier nights folded away",
+                    "12 starších nocí uloženo do archivu",
+                    "12 давніх ночей прибрано в архів",
+                    "12 давних ночей убрано в архив",
+                ],
+            ),
             ..Default::default()
         },
         &mock::journal_labels(l),

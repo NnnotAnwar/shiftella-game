@@ -1275,6 +1275,24 @@ en Page {n} of {m}
 uk Сторінка {n} з {m}
 ru Страница {n} из {m}
 
+ui.journal.folded.one
+cs {n} starší noc uložena do archivu
+en {n} earlier night folded away
+uk {n} давня ніч прибрана в архів
+ru {n} давняя ночь убрана в архив
+
+ui.journal.folded.few
+cs {n} starší noci uloženy do archivu
+en {n} earlier nights folded away
+uk {n} давні ночі прибрані в архів
+ru {n} давние ночи убраны в архив
+
+ui.journal.folded.many
+cs {n} starších nocí uloženo do archivu
+en {n} earlier nights folded away
+uk {n} давніх ночей прибрано в архів
+ru {n} давних ночей убрано в архив
+
 ui.journal.prev
 cs Předchozí strana
 en Previous page

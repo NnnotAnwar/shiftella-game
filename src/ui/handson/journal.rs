@@ -256,6 +256,9 @@ pub struct JournalView {
     /// and how many projects there are. `restored_of == 0` = no chip.
     pub restored: Vec<String>,
     pub restored_of: usize,
+    /// Sandbox: «12 earlier nights folded away» — a quiet line on the first page's footer
+    /// (the journal keeps the recent nights and the best older ones). Empty = no line.
+    pub folded: String,
 }
 
 impl JournalView {
@@ -593,6 +596,17 @@ pub fn journal(
     let pw_btn = 28.0;
     let prev = Rect::new(foot.center().x - 90.0 - pw_btn, foot.y, pw_btn, 28.0);
     let next = Rect::new(foot.center().x + 90.0, foot.y, pw_btn, 28.0);
+    // the folded-away older nights: left of the page arrows, on the first page (where the
+    // oldest kept ones are); a cut line shows in full on hover
+    if st.page == 0 && !v.folded.is_empty() {
+        let fr = Rect::new(foot.x, foot.y, (prev.x - 10.0 - foot.x).max(0.0), foot.h);
+        let fs = TextStyle::new(11.0, Weight::Medium, with_a(cream, 0.6));
+        ui.fonts.draw_in(&v.folded, fr, &fs, Align::Left);
+        if ui.fonts.measure(&v.folded, &fs) > fr.w {
+            let resp = ui.interact(id.with("folded"), fr);
+            ui.tooltip(&resp, &v.folded);
+        }
+    }
     let mut turn: i32 = 0;
     if ui
         .icon_button(

@@ -730,6 +730,18 @@ mod tests {
     }
 
     #[test]
+    fn the_journal_folded_line_counts_its_nights() {
+        let i = I18n::load(DIR).expect("i18n");
+        let f = |l: Lang, n: &str| i.trf(l, "ui.journal.folded", &[("n", n)]);
+        assert_eq!(f(Lang::En, "1"), "1 earlier night folded away");
+        assert_eq!(f(Lang::En, "12"), "12 earlier nights folded away");
+        assert_eq!(f(Lang::Cs, "3"), "3 starší noci uloženy do archivu");
+        assert_eq!(f(Lang::Cs, "12"), "12 starších nocí uloženo do archivu");
+        assert_eq!(f(Lang::Uk, "5"), "5 давніх ночей прибрано в архів");
+        assert_eq!(f(Lang::Ru, "21"), "21 давняя ночь убрана в архив");
+    }
+
+    #[test]
     fn money_and_numbers() {
         assert_eq!(format_money(Lang::Cs, 1250), "1\u{a0}250\u{a0}Kč");
         assert_eq!(format_money(Lang::En, 1250), "1,250\u{a0}CZK");

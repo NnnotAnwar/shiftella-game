@@ -787,6 +787,11 @@ impl World {
     pub fn journal(&self) -> &[JournalEntry] {
         &self.sys.journal.entries
     }
+    /// Sandbox / Challenge: how many older nights' polaroids were folded away to keep the
+    /// journal bounded (always 0 in the story).
+    pub fn journal_folded(&self) -> u32 {
+        self.sys.journal.folded
+    }
     /// Tonight's best candidates so far.
     pub fn tonight_highlights(&self) -> &[Highlight] {
         &self.sys.journal.tonight
