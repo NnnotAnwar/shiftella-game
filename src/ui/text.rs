@@ -181,6 +181,45 @@ pub struct Fonts {
     advances: RefCell<HashMap<(Weight, u16, char), f32>>,
     caps: RefCell<HashMap<(Weight, u16), f32>>,
     glyphs: [GlyphCache; 4],
+    widths: RefCell<WidthCache>,
+}
+
+/// Widths of whole strings already measured (see [`Fonts::measure`]): a label is measured
+/// several times a frame (fit, ellipsize, align, draw) and again every frame; macroquad
+/// walks it glyph by glyph each time (two hash lookups and two mutex locks per glyph).
+/// Keyed by the exact string, weight and raster size; emptied when the DPI changes or it
+/// grows past [`WidthCache::MAX`] (clocks and counters make new strings all night).
+#[derive(Default)]
+struct WidthCache {
+    dpi: f32,
+    len: usize,
+    by_raster: HashMap<(Weight, u16, u32), HashMap<String, f32>>,
+}
+
+impl WidthCache {
+    const MAX: usize = 8192;
+
+    fn get(&mut self, dpi: f32, key: (Weight, u16, u32), text: &str) -> Option<f32> {
+        if self.dpi != dpi {
+            self.by_raster.clear();
+            self.len = 0;
+            self.dpi = dpi;
+            return None;
+        }
+        self.by_raster.get(&key)?.get(text).copied()
+    }
+
+    fn put(&mut self, key: (Weight, u16, u32), text: &str, w: f32) {
+        if self.len >= Self::MAX {
+            self.by_raster.clear();
+            self.len = 0;
+        }
+        self.by_raster
+            .entry(key)
+            .or_default()
+            .insert(text.to_string(), w);
+        self.len += 1;
+    }
 }
 
 impl Fonts {
@@ -203,6 +242,7 @@ impl Fonts {
             advances: RefCell::new(HashMap::new()),
             caps: RefCell::new(HashMap::new()),
             glyphs: Default::default(),
+            widths: Default::default(),
         })
     }
 
@@ -282,8 +322,15 @@ impl Fonts {
                 + style.tracking * (n - 1.0).max(0.0);
         }
         let (fs, k) = self.raster(style.pt());
+        let dpi = miniquad::window::dpi_scale();
+        let key = (style.weight, fs, k.to_bits());
+        if let Some(w) = self.widths.borrow_mut().get(dpi, key, text) {
+            return w;
+        }
         self.prepare(style.weight, fs, text);
-        measure_text(text, Some(self.face(style.weight)), fs, k).width
+        let w = measure_text(text, Some(self.face(style.weight)), fs, k).width;
+        self.widths.borrow_mut().put(key, text, w);
+        w
     }
 
     /// Draw one line with its baseline at `y`. Returns the width.
