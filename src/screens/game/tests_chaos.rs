@@ -7,8 +7,8 @@
 //!
 //! Quick run (in `cargo test`): `chaos_quick_screen`. Heavy runs:
 //! `CHAOS_SEEDS=8 CHAOS_NIGHTS=30 cargo test --release --lib chaos_heavy_screen -- --ignored --nocapture`
-//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_KIND=0..3` picks one mode: story Cozy, Carefree,
-//! Classic, sandbox). Each run ends with `[tally] N × kind` lines — distinct incidents by
+//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_KIND=0..4` picks one mode: story Cozy, Carefree,
+//! Classic, sandbox Cozy/Classic, sandbox Carefree — `chaos::KINDS`). Each run ends with `[tally] N × kind` lines — distinct incidents by
 //! kind, uncapped (one agent on one tile counts once) — and `CHAOS_MAP=1` prints the floor
 //! (`chaos::map`) with a run's first violation.
 
@@ -96,10 +96,18 @@ struct Chaos<'a> {
 
 impl<'a> Chaos<'a> {
     fn new(c: &Rc<Content>, loc: &'a Locale<'a>, kind: usize, seed: u64, rate: f32) -> Self {
-        let mut g = match kind % 4 {
+        let mut g = match kind % chaos::KINDS {
             0 => GameScreen::new_story(c, "cozy", !seed.is_multiple_of(3)),
             1 => GameScreen::new_story(c, "relaxed", true),
             2 => GameScreen::new_story(c, "classic", true),
+            4 => GameScreen::new_sandbox(
+                c,
+                sim::SandboxSetup {
+                    seed,
+                    difficulty: sim::Difficulty::Relaxed,
+                    ..Default::default()
+                },
+            ),
             _ => GameScreen::new_sandbox(
                 c,
                 sim::SandboxSetup {
@@ -1174,7 +1182,7 @@ fn chaos_quick_screen() {
     let i = i18n();
     let loc = Locale::new(&i, crate::i18n::Lang::En);
     let mut all = Vec::new();
-    for kind in 0..4 {
+    for kind in 0..chaos::KINDS {
         all.extend(run_one(&c, &loc, kind, 3 + kind as u64, 2, 0.2));
     }
     assert!(all.is_empty(), "{all:#?}");
@@ -1199,7 +1207,7 @@ fn chaos_heavy_screen() {
         .unwrap_or(0.08);
     let mut all = Vec::new();
     for s in 0..seeds as u64 {
-        for kind in 0..4 {
+        for kind in 0..chaos::KINDS {
             if only.is_some_and(|k| k != kind) {
                 continue;
             }

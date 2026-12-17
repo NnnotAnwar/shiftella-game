@@ -6,9 +6,11 @@
 //! The screen-level harness (`screens::game::tests_chaos`) drives `GameScreen` with the same
 //! invariants. Heavy runs are `#[ignore]`d:
 //! `CHAOS_SEEDS=6 CHAOS_NIGHTS=30 cargo test --release --lib chaos_heavy -- --ignored --nocapture`
-//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_KIND=0..3` picks one mode of `chaos_heavy_sim` —
-//! story Cozy, Carefree, Classic, sandbox —, `CHAOS_MAP=1` prints the floor with a run's first
-//! violation, `CHAOS_STEPS` sets the raw fuzz length).
+//! (`CHAOS_SEED0` shifts the seeds, `CHAOS_KIND=0..4` picks one mode of `chaos_heavy_sim` —
+//! story Cozy, Carefree, Classic, sandbox Cozy/Classic, sandbox Carefree ([`KINDS`]) —,
+//! `CHAOS_MAP=1` prints the floor with a run's first violation, `CHAOS_STEPS` sets the raw
+//! fuzz length). A run's seed is `CHAOS_SEED0` + 7 × the seed's number + its kind (31 × in
+//! the screen harness): to replay seed S of kind K alone, `CHAOS_SEED0=S-K CHAOS_KIND=K`.
 
 use super::grid::{footprint, is_rug_layer};
 use super::rng::Rng;
@@ -1686,11 +1688,24 @@ pub(crate) fn print(name: &str, rep: &Report) {
 // Tests
 // ---------------------------------------------------------------------------------------------
 
+/// The modes the harnesses run: 0 story Cozy, 1 story Carefree, 2 story Classic, 3 sandbox
+/// Cozy / Classic (by the seed), 4 sandbox Carefree. (A new mode goes last: a reported seed
+/// keeps its kind.)
+pub(crate) const KINDS: usize = 5;
+
 fn world_for(c: &Content, kind: usize, seed: u64) -> World {
-    match kind % 4 {
+    match kind % KINDS {
         0 => World::new_story_seeded(c, Difficulty::Cozy, seed),
         1 => World::new_story_seeded(c, Difficulty::Relaxed, seed),
         2 => World::new_story_seeded(c, Difficulty::Classic, seed),
+        4 => World::new_sandbox(
+            c,
+            SandboxSetup {
+                seed,
+                difficulty: Difficulty::Relaxed,
+                ..Default::default()
+            },
+        ),
         _ => World::new_sandbox(
             c,
             SandboxSetup {
@@ -1746,7 +1761,7 @@ fn people_never_walk_through_furniture_or_share_a_seat() {
 fn chaos_quick_sim() {
     let c = content();
     let mut all = Vec::new();
-    for kind in 0..4 {
+    for kind in 0..KINDS {
         let mut w = world_for(&c, kind, 11 + kind as u64);
         let rep = sim_chaos(&mut w, &c, 11 + kind as u64, 2, 0.02);
         print(&format!("quick kind {kind}"), &rep);
@@ -1780,7 +1795,7 @@ fn chaos_heavy_sim() {
         .and_then(|v| v.parse::<usize>().ok());
     let mut all = Vec::new();
     for s in 0..seeds as u64 {
-        for kind in 0..4 {
+        for kind in 0..KINDS {
             if only.is_some_and(|k| k != kind) {
                 continue;
             }
@@ -1813,7 +1828,7 @@ fn chaos_heavy_fuzz() {
     let base = env_u32("CHAOS_SEED0", 100) as u64;
     let mut all = Vec::new();
     for s in 0..seeds as u64 {
-        for kind in 0..4 {
+        for kind in 0..KINDS {
             let seed = base + s * 13 + kind as u64;
             let mut w = world_for(&c, kind, seed);
             let rep = command_fuzz(&mut w, &c, seed, steps);
