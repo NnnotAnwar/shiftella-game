@@ -701,7 +701,13 @@ fn walk_ui(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // the place and the time, top left
     let tw = wt - picked_at - SET_OFF_S;
     let minute = 2 + (wt / 2.5) as u32;
-    let label = format!("06:{:02} · {}", minute.min(40), loc.tr("walk.place"));
+    // a Sandbox café's own town (written as on its sign), not the story's Holešovice
+    let place = if g.world.mode() == sim::Mode::Sandbox && !g.world.town().name.is_empty() {
+        g.world.town().name.clone()
+    } else {
+        loc.tr_owned("walk.place")
+    };
+    let label = format!("06:{:02} · {place}", minute.min(40));
     let a_top = ease(wt / 1.2) * (1.0 - ease((tw - 3.0) / 1.5) * route.is_some() as i32 as f32);
     if a_top > 0.01 {
         crate::ui::draw::push_alpha(a_top);
