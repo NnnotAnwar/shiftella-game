@@ -240,12 +240,13 @@
                 Later(minutes: 30, effects: [Toast("story.first_night.later")])]),
             (id: "luck", effects: [TargetSatisfaction(5.0)]),
          ]),
-        // (a stallholder on the way to the square: any town's night people, well before the
-        // 04:20 breakfast rush — a rush holds the stories back)
+        // (a stallholder before the market: any town's night people, any time before the
+        // 04:20 breakfast rush — a rush holds the stories back; one night in eight, so it
+        // weighs the most)
         (id: "flowers",
          archetypes: ["night_wanderer", "insomniacs", "shift_workers", "travelers"],
-         happening: "market_morning", from: "01:00",
-         weight: 3.0,
+         happening: "market_morning",
+         weight: 4.0,
          answers: [
             (id: "tables", good: true, effects: [TargetSatisfaction(12.0), Coziness(add: 2.0, minutes: None),
                 NextNight([Coziness(add: 1.0, minutes: None), Toast("story.flowers.later")])]),

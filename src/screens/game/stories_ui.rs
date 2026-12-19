@@ -872,7 +872,27 @@ pub fn scene_setup(g: &mut GameScreen, content: &std::rc::Rc<Content>, loc: &Loc
                 // SHIFTELLA_STORY_WAIT minutes (default 35) to show its toasts (the later beat)
                 // (the sim alone: the autoplayer would take her off to other guests)
                 if let Some(ans) = crate::app::scene_env("SHIFTELLA_STORY_ANSWER") {
-                    g.answer_story(content, gid, &ans);
+                    // her hands free first (a brew the autoplayer started would wait for
+                    // a player who isn't there), and no autoplayer to call her walk off
+                    if g.hands.minigame.is_some() {
+                        g.minigame_done(content, 0.8);
+                    }
+                    let autoplay = g.hands.autoplay.take();
+                    let _ = g.world.apply(content, Command::PlayerClearQueue);
+                    let answered = g.answer_story(content, gid, &ans);
+                    eprintln!("story_card: {want} answered {ans}: {answered}");
+                    // until its later beat shows (a story without one: its first toast)
+                    let title = loc.tr_owned("story.toast");
+                    let key = format!("story.{want}.later");
+                    let later = loc.tr_owned(&key);
+                    let has_later = later != key;
+                    let shown = |g: &GameScreen| {
+                        g.notices.iter().any(|n| {
+                            matches!(n, Notice::Toast { title: t, body, .. }
+                                if *t == title
+                                    && (!has_later || body.as_deref() == Some(later.as_str())))
+                        })
+                    };
                     let wait: u32 = crate::app::scene_env("SHIFTELLA_STORY_WAIT")
                         .and_then(|w| w.parse().ok())
                         .unwrap_or(35);
@@ -880,15 +900,17 @@ pub fn scene_setup(g: &mut GameScreen, content: &std::rc::Rc<Content>, loc: &Loc
                     let mut guard = 0;
                     while g.world.phase() == sim::Phase::Night
                         && g.world.minutes_since_open() < to
-                        && guard < 20_000
+                        && !shown(g)
+                        && guard < 40_000
                     {
                         if g.cutscene_playing() {
                             g.finish_cutscene_now(content, loc);
                         }
-                        g.world.tick(content);
-                        g.drain_and_handle(content, Some(loc));
+                        g.reading.clear();
+                        g.advance(content, super::TICK_SECONDS * 3.0, Some(loc));
                         guard += 1;
                     }
+                    g.hands.autoplay = autoplay;
                     // only the story's own toasts on the shot
                     g.notices.retain(|n| {
                         matches!(
@@ -949,6 +971,51 @@ mod tests {
     fn i18n() -> crate::i18n::I18n {
         let root = env!("CARGO_MANIFEST_DIR");
         load_i18n(&format!("{root}/assets/i18n")).expect("i18n")
+    }
+
+    #[test]
+    fn a_story_later_beat_reaches_the_night_log_and_a_toast() {
+        let c = content();
+        let i = i18n();
+        let loc = Locale::new(&i, Lang::Cs);
+        let mut g = GameScreen::new_story(&c, "cozy", true);
+        g.fast_forward(&c, &loc, 10, Some(120), true);
+        let guest = g
+            .world
+            .parties()
+            .iter()
+            .filter(|p| p.regular.is_none())
+            .filter(|p| matches!(p.state, sim::PartyState::WaitFood | sim::PartyState::Eating))
+            .filter_map(|p| p.leader())
+            .find(|l| g.world.persona(*l).is_some() && g.world.story_of(*l).is_none())
+            .expect("a seated stranger");
+        assert!(g.world.debug_story("czech", guest));
+        assert!(g.open_story(guest));
+        assert!(g.answer_story(&c, guest, "twister"));
+        g.notices.clear();
+        let later = loc.tr_owned("story.czech.later");
+        let mut guard = 0;
+        while !g.ticker.iter().any(|t| t.text == later)
+            && g.world.phase() == Phase::Night
+            && guard < 40_000
+        {
+            if g.cutscene_playing() {
+                g.finish_cutscene_now(&c, &loc);
+            }
+            g.reading.clear();
+            g.advance(&c, TICK_SECONDS * 3.0, Some(&loc));
+            guard += 1;
+        }
+        assert!(
+            g.ticker.iter().any(|t| t.text == later),
+            "the later beat is in the night log"
+        );
+        // a whole sentence: the toast's body, under "A little story"
+        let title = loc.tr_owned("story.toast");
+        assert!(g.notices.iter().any(|n| matches!(
+            n,
+            Notice::Toast { icon: Icon::Heart, title: t, body: Some(b), .. } if *t == title && *b == later
+        )));
     }
 
     #[test]
