@@ -850,6 +850,7 @@ pub fn prepare_board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let content = cx.content;
     let loc = cx.loc;
     g.scene.steady_light.clear();
+    g.scene.shade_free.clear();
     let Some(l) = board_layout(g, ui, content) else {
         g.sig.board.draw = None;
         return;
@@ -917,10 +918,10 @@ pub fn prepare_board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .chalked_at
         .map_or(0.0, |at| (1.0 - (g.time - at) / 2.5).clamp(0.0, 1.0));
     // the face reads as chalk on slate, not lit by the night (the legs stay in it)
+    let face = Rect::new(rect.x, rect.y, rect.w, l.bh() / l.zl);
     g.scene.steady_light.clear();
-    g.scene
-        .steady_light
-        .push(Rect::new(rect.x, rect.y, rect.w, l.bh() / l.zl));
+    g.scene.steady_light.push(face);
+    g.scene.shade_free = shade_free(face, g.panel == Some(super::Panel::Build));
     g.sig.board.draw = Some(BoardDraw {
         tex,
         rect,
@@ -928,6 +929,16 @@ pub fn prepare_board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         shadow: vec2(l.bw() * 0.42, 3.0 * l.k) / l.zl,
         glow,
     });
+}
+
+/// Where no pendant lamp's shade may hang over the board's face `face`: on it while the
+/// café is running, nowhere in build mode (the player must see the lamp they place or move).
+fn shade_free(face: Rect, building: bool) -> Vec<Rect> {
+    if building {
+        Vec::new()
+    } else {
+        vec![face]
+    }
 }
 
 /// Stands the board in the café's depth order (the world pass's queue): by its feet, so a
@@ -1277,6 +1288,13 @@ pub fn scene(
 mod tests {
     use super::*;
     use crate::i18n::Lang;
+
+    #[test]
+    fn a_lamp_over_the_board_hides_only_outside_build_mode() {
+        let face = Rect::new(10.0, 20.0, 80.0, 50.0);
+        assert_eq!(shade_free(face, false), vec![face]);
+        assert!(shade_free(face, true).is_empty());
+    }
 
     fn content() -> Rc<Content> {
         let root = env!("CARGO_MANIFEST_DIR");

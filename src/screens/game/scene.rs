@@ -99,6 +99,10 @@ pub struct WorldScene {
     /// World rects the night's light leaves as they are (the house-drink board's face: no
     /// window panes or murk across its chalk), set by the screen each frame.
     pub steady_light: Vec<Rect>,
+    /// World rects no pendant lamp's shade is drawn over (the board's chalk outside build
+    /// mode; in build mode every lamp shows, so the player sees what they place), set by the
+    /// screen each frame.
+    pub shade_free: Vec<Rect>,
     /// `t` when the blackout candles were lit (they light up table by table).
     candles_since: Option<f32>,
     /// Real seconds per game minute at ×1 (marker fade).
@@ -169,6 +173,7 @@ impl WorldScene {
             hover_moment: None,
             cozy_hint: None,
             steady_light: Vec::new(),
+            shade_free: Vec::new(),
             candles_since: None,
             sec_per_minute: 1.5,
             doors_opened_at: None,
@@ -1153,8 +1158,9 @@ impl WorldScene {
         let mut q = RenderQueue::new();
         for (sprite, origin, size, st) in &pieces {
             // a pendant lamp hangs over everything: one whose shade would sit on the
-            // house-drink board's chalk (its name, its price) is left out there
-            if sprite == "pendant_lamp" && covers_board(*origin, &self.steady_light) {
+            // house-drink board's chalk (its name, its price) is left out there (not in
+            // build mode: see `shade_free`)
+            if sprite == "pendant_lamp" && covers_board(*origin, &self.shade_free) {
                 continue;
             }
             q.push_furniture(sprite, *origin, *size, *st);
