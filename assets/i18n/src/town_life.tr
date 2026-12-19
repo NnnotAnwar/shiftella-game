@@ -20,10 +20,10 @@ uk Сьогодні · ніч {n}, маленький ювілей
 ru Сегодня · ночь {n}, маленький юбилей
 
 town.plan.milestone_hint
-cs {n} nocí kavárny {cafe}. Parta chystá na konec noci malé překvapení.
+cs {n} nocí v {cafe}. Parta chystá na konec noci malé překvapení.
 en {n} nights of {cafe}. The crew is planning a little something for the end of the night.
-uk {n} ночей кав'ярні «{cafe}». Команда готує маленький сюрприз на кінець ночі.
-ru {n} ночей кафе «{cafe}». Команда готовит маленький сюрприз к концу ночи.
+uk {n} ночей у «{cafe}». Команда готує маленький сюрприз на кінець ночі.
+ru {n} ночей в «{cafe}». Команда готовит маленький сюрприз к концу ночи.
 
 town.tomorrow
 cs Zítra: {name}
@@ -80,10 +80,10 @@ uk Ніч {n}!
 ru Ночь {n}!
 
 town.toast.milestone_body
-cs {n} nocí kavárny {cafe}. Parta ti u pokladny chystá malý dort.
+cs {n} nocí v {cafe}. Parta ti u pokladny chystá malý dort.
 en {n} nights of {cafe}. The crew has a little cake waiting by the till.
-uk {n} ночей кав'ярні «{cafe}». Біля каси на тебе чекає маленький торт від команди.
-ru {n} ночей кафе «{cafe}». У кассы тебя ждёт маленький торт от команды.
+uk {n} ночей у «{cafe}». Біля каси на тебе чекає маленький торт від команди.
+ru {n} ночей в «{cafe}». У кассы тебя ждёт маленький торт от команды.
 
 town.regular.label
 cs {role} {name}
@@ -186,10 +186,10 @@ ru {name} здесь · визитов: {visits}
 # ─────────────────────────── polaroid captions ───────────────────────────
 
 journal.caption.milestone
-cs {n} nocí kavárny {cafe}. Dort u pokladny a celá parta pohromadě.
+cs {n} nocí v {cafe}. Dort u pokladny a celá parta pohromadě.
 en {n} nights of {cafe}. Cake by the till, the whole crew together.
-uk {n} ночей кав'ярні «{cafe}». Торт біля каси й уся команда разом.
-ru {n} ночей кафе «{cafe}». Торт у кассы и вся команда вместе.
+uk {n} ночей у «{cafe}». Торт біля каси й уся команда разом.
+ru {n} ночей в «{cafe}». Торт у кассы и вся команда вместе.
 
 journal.caption.town_regular
 cs {role} {name}: teď už k nám patří.
