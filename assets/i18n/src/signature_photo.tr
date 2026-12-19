@@ -360,6 +360,7 @@ uk Той «{drink}», про який усі говорять. Для голо�
 ru Тот «{drink}», о котором все говорят. Для голоса.
 
 # --- name ideas (one click takes one; ≤ 24 letters) ----------------------------------------------
+# (`signature.suggest.sandbox` stands in for idea 1 in a Sandbox town, which isn't Holešovice)
 
 signature.suggest.1
 cs Holešovická noc
@@ -432,6 +433,12 @@ cs Noční vlak do Chebu
 en Night Train to Cheb
 uk Нічний до Хеба
 ru Ночной до Хеба
+
+signature.suggest.sandbox
+cs Noc na peróně
+en Night on the Platform
+uk Ніч на пероні
+ru Ночь на перроне
 
 # --- photo mode -----------------------------------------------------------------------------------
 

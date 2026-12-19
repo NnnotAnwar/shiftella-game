@@ -129,13 +129,29 @@ impl GameScreen {
 /// follows the current language; a name the player typed stays exactly as typed.
 pub fn shown_name(i18n: &I18n, lang: Lang, name: &str) -> String {
     let name = name.trim();
-    for n in 1..=signature::data().suggestions {
-        let key = format!("signature.suggest.{n}");
+    let keys = (1..=signature::data().suggestions)
+        .map(|n| format!("signature.suggest.{n}"))
+        .chain(std::iter::once(SANDBOX_IDEA.to_string()));
+    for key in keys {
         if Lang::ALL.iter().any(|l| i18n.get(*l, &key) == Some(name)) {
             return i18n.tr(lang, &key).to_string();
         }
     }
     name.to_string()
+}
+
+/// The name idea a Sandbox town gets in place of idea 1 («Holešovice Night»: a Sandbox café
+/// isn't at Holešovice).
+pub(crate) const SANDBOX_IDEA: &str = "signature.suggest.sandbox";
+
+/// The key of name idea `n` (1-based): the story's list, with idea 1 swapped for
+/// [`SANDBOX_IDEA`] in a Sandbox (and Challenge) run.
+pub(crate) fn idea_key(n: u32, sandbox: bool) -> String {
+    if sandbox && n == 1 {
+        SANDBOX_IDEA.to_string()
+    } else {
+        format!("signature.suggest.{n}")
+    }
 }
 
 fn stamp_of(d: &sim::SignatureDrink) -> u64 {
@@ -551,10 +567,11 @@ fn card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let pages = (d.suggestions / IDEAS).max(1);
     let page = g.sig.ideas % pages;
     let seed = g.world.night() + base.as_ref().map_or(0, |b| b.id.len() as u32);
+    let sandbox = g.world.mode() == sim::Mode::Sandbox;
     let ideas: Vec<String> = (0..IDEAS.min(d.suggestions))
         .map(|i| {
             let n = 1 + (page * IDEAS + i + seed * IDEAS) % d.suggestions.max(1);
-            loc.tr_owned(&format!("signature.suggest.{n}"))
+            loc.tr_owned(&idea_key(n, sandbox))
         })
         .collect();
     let mut x = x0;
@@ -1404,6 +1421,14 @@ mod tests {
             shown_name(&i, Lang::Ru, "Holešovická noc"),
             "Голешовицкая ночь"
         );
+        // the Sandbox's idea in place of «Holešovice Night» follows the language too
+        assert_eq!(
+            shown_name(&i, Lang::Cs, "Ночь на перроне"),
+            "Noc na peróně"
+        );
+        assert_eq!(idea_key(1, true), SANDBOX_IDEA);
+        assert_eq!(idea_key(1, false), "signature.suggest.1");
+        assert_eq!(idea_key(2, true), "signature.suggest.2");
         // typed by the player: as typed, whatever the language
         assert_eq!(shown_name(&i, Lang::Ru, "Mamin čaj"), "Mamin čaj");
         assert_eq!(

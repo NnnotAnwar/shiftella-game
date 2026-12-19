@@ -118,6 +118,8 @@ fn the_data_is_sound_against_the_content() {
             .map(|s| format!("signature.style.{}", s.kind.id())),
     );
     keys.extend((1..=d.suggestions).map(|n| format!("signature.suggest.{n}")));
+    // the Sandbox's stand-in for idea 1 (no Holešovice in another town)
+    keys.push("signature.suggest.sandbox".into());
     keys.extend((1..=signature::PHOTO_CAPTIONS).map(|n| format!("photo.caption.{n}")));
     let by_name: Vec<_> = c
         .handson
@@ -135,8 +137,10 @@ fn the_data_is_sound_against_the_content() {
     }
     // the name ideas fit the name field
     for lang in crate::i18n::Lang::ALL {
-        for n in 1..=d.suggestions {
-            let k = format!("signature.suggest.{n}");
+        let ks = (1..=d.suggestions)
+            .map(|n| format!("signature.suggest.{n}"))
+            .chain(std::iter::once("signature.suggest.sandbox".to_string()));
+        for k in ks {
             let s = i18n.tr(lang, &k);
             assert!(signature::clean_name(s).is_some(), "{lang:?} {s}");
         }
