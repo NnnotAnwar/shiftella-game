@@ -105,6 +105,7 @@ impl<'a> Chaos<'a> {
                 sim::SandboxSetup {
                     seed,
                     difficulty: sim::Difficulty::Relaxed,
+                    options: chaos::sandbox_options(),
                     ..Default::default()
                 },
             ),
@@ -117,6 +118,7 @@ impl<'a> Chaos<'a> {
                     } else {
                         sim::Difficulty::Classic
                     },
+                    options: chaos::sandbox_options(),
                     ..Default::default()
                 },
             ),

@@ -1698,6 +1698,16 @@ pub(crate) fn print(name: &str, rep: &Report) {
 /// keeps its kind.)
 pub(crate) const KINDS: usize = 5;
 
+/// `CHAOS_CHALLENGE=1`: the sandbox kinds (3, 4) play the «Challenge» mode (seasons, goal,
+/// rivals) instead of Endless.
+pub(crate) fn sandbox_options() -> std::collections::BTreeMap<String, bool> {
+    let mut o = std::collections::BTreeMap::new();
+    if std::env::var("CHAOS_CHALLENGE").is_ok_and(|v| v == "1") {
+        o.insert("challenge".to_string(), true);
+    }
+    o
+}
+
 fn world_for(c: &Content, kind: usize, seed: u64) -> World {
     match kind % KINDS {
         0 => World::new_story_seeded(c, Difficulty::Cozy, seed),
@@ -1708,6 +1718,7 @@ fn world_for(c: &Content, kind: usize, seed: u64) -> World {
             SandboxSetup {
                 seed,
                 difficulty: Difficulty::Relaxed,
+                options: sandbox_options(),
                 ..Default::default()
             },
         ),
@@ -1720,6 +1731,7 @@ fn world_for(c: &Content, kind: usize, seed: u64) -> World {
                 } else {
                     Difficulty::Classic
                 },
+                options: sandbox_options(),
                 ..Default::default()
             },
         ),
