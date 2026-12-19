@@ -725,7 +725,8 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         hands_h - 40.0
     };
     let (w, h) = (440.0 + pw, (430.0 + money_h + pay_h + grow).min(s.h - 24.0));
-    let pr = Rect::new((s.w - w) / 2.0, (s.h - h) / 2.0 - 10.0, w, h);
+    // a little below the middle: at 720p the top HUD (clock, money) is taller than the dock
+    let pr = Rect::new((s.w - w) / 2.0, ((s.h - h) / 2.0 + 8.0).max(12.0), w, h);
     ui.glass(pr, &Glass::panel().radius(14.0));
     let c = Rect::new(pr.x, pr.y, 440.0, pr.h).inset(22.0);
     if photo {

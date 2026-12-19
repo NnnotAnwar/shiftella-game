@@ -270,9 +270,9 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // the player's good work stands out from the café's chatter: an icon, its own colour,
         // a body-size label for a perfect serve, a lit edge
         let (st, icon, col) = match f.tone {
-            Tone::Plain => (plain.clone(), None, Color::from_hex(0xffd88a)),
-            Tone::Money => (plain.clone(), Some(Icon::Money), t.emerald_400),
-            Tone::Good => (plain.clone(), Some(Icon::Heart), Color::from_hex(0xffc7d6)),
+            Tone::Plain => (plain, None, Color::from_hex(0xffd88a)),
+            Tone::Money => (plain, Some(Icon::Money), t.emerald_400),
+            Tone::Good => (plain, Some(Icon::Heart), Color::from_hex(0xffc7d6)),
             Tone::Perfect => (t.strong(), Some(Icon::Sparkle), Color::from_hex(0xffe3a3)),
         };
         let icon_w = if icon.is_some() { st.size + 3.0 } else { 0.0 };
