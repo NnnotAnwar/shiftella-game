@@ -96,6 +96,9 @@ pub struct WorldScene {
     pub hover_moment: Option<String>,
     /// The coziness meter is hovered: its weakest part (index into `CozyComponent::ALL`).
     pub cozy_hint: Option<usize>,
+    /// World rects the night's light leaves as they are (the house-drink board's face: no
+    /// window panes or murk across its chalk), set by the screen each frame.
+    pub steady_light: Vec<Rect>,
     /// `t` when the blackout candles were lit (they light up table by table).
     candles_since: Option<f32>,
     /// Real seconds per game minute at ×1 (marker fade).
@@ -165,6 +168,7 @@ impl WorldScene {
             marker_born: HashMap::new(),
             hover_moment: None,
             cozy_hint: None,
+            steady_light: Vec::new(),
             candles_since: None,
             sec_per_minute: 1.5,
             doors_opened_at: None,
@@ -1424,6 +1428,9 @@ impl WorldScene {
         lighting.set_time(t);
         lighting.window_rain = weather.intensity;
         lighting.add_window_light(if blackout { 0.55 } else { 0.35 + 0.65 * level } + 2.2 * flash);
+        for r in &self.steady_light {
+            lighting.add_steady(*r, 0.85);
+        }
         if !blackout {
             // a soft warm fill over the whole interior: the café reads as a lit room against
             // the night street, the corners are dim but never murky

@@ -151,6 +151,8 @@ pub struct Lighting {
     mul_mat: Material,
     lights: Vec<Light>,
     quads: Vec<LightQuad>,
+    /// Rects pulled toward "the world as is" (0.5 in the map), see [`Lighting::add_steady`].
+    steady: Vec<(Rect, f32)>,
     windows: Vec<Rect>,
     ambient: Color,
     view: Option<Camera2D>,
@@ -230,6 +232,7 @@ impl Lighting {
             mul_mat,
             lights: Vec::with_capacity(128),
             quads: Vec::with_capacity(32),
+            steady: Vec::new(),
             windows: Vec::new(),
             ambient: WHITE,
             view: None,
@@ -252,6 +255,7 @@ impl Lighting {
         self.ambient = ambient;
         self.lights.clear();
         self.quads.clear();
+        self.steady.clear();
         self.time = get_time() as f32;
     }
 
@@ -267,6 +271,13 @@ impl Lighting {
     /// Any convex light quad with a colour per vertex (alpha = strength).
     pub fn add_quad(&mut self, p: [Vec2; 4], c: [Color; 4]) {
         self.quads.push(LightQuad { p, c });
+    }
+
+    /// A world rect whose light is pulled toward "as is" (0.5 in the map) by `amount`
+    /// (0..1) after every light: a sign meant to be read keeps its own colours — no window
+    /// panes or lamp glare across its face, no night murk over its chalk.
+    pub fn add_steady(&mut self, r: Rect, amount: f32) {
+        self.steady.push((r, amount.clamp(0.0, 1.0)));
     }
 
     /// Window panes (world rects of the glass, see `window_glass_rect`).
@@ -496,6 +507,10 @@ impl Lighting {
             super::draw::quad(q.p, cc);
         }
         gl_use_default_material();
+        // (an ordinary "over": the map goes toward 0.5 there)
+        for (r, a) in &self.steady {
+            draw_rectangle(r.x, r.y, r.w, r.h, Color::new(0.5, 0.5, 0.5, *a));
+        }
 
         // 2) onto the screen (or the output target): 2 × world × light
         let view = Camera2D {

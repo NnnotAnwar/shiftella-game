@@ -45,6 +45,8 @@ pub struct SigUi {
     pub chalked_at: Option<f32>,
     /// The board's tile by the door for a grid version (`board_feet`).
     pub board_at: Option<(u32, Option<(i32, i32)>)>,
+    /// The board's face in a texture and this frame's place for it.
+    pub board: BoardCache,
 }
 
 impl GameScreen {
@@ -732,36 +734,235 @@ fn board_lean(side: f32, bw: f32, tile: f32) -> f32 {
     side * (over + (0.3 * tile).max(8.0))
 }
 
-/// The house drink chalked on a little A-frame board just inside the door, like a
-/// sidewalk board. Drawn in the UI pass (under the HUD) at the board's place in the café,
-/// never smaller than readable; hover shows the tastes, a click opens the card.
-pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+/// The board's size and place this frame: its feet in the world (leaning off the door),
+/// the scale `k` of its face (UI px per design px) and `zl` (UI px per world px).
+#[derive(Debug, Clone, Copy)]
+struct BoardLayout {
+    feet: Vec2,
+    zl: f32,
+    k: f32,
+}
+
+impl BoardLayout {
+    fn bw(&self) -> f32 {
+        108.0 * self.k
+    }
+    fn bh(&self) -> f32 {
+        62.0 * self.k
+    }
+    fn legs(&self) -> f32 {
+        12.0 * self.k
+    }
+    /// The face and the legs (UI px), with the feet at `feet` (UI px).
+    fn ui_rect(&self, feet: Vec2) -> Rect {
+        let (bw, bh, legs) = (self.bw(), self.bh(), self.legs());
+        Rect::new(feet.x - bw / 2.0, feet.y - legs - bh, bw, bh + legs)
+    }
+}
+
+/// The scale of the board's face: life size when zoomed in (~1.6 tiles wide), never smaller
+/// than readable when zoomed out — but, as a thing standing in the café, never taller than
+/// [`BOARD_MAX_H`] (zoomed far out, or at a large UI scale, it used to rise over the back
+/// wall into the street). Settings → Text size leaves it alone: its chalk is laid out to
+/// fit the slate, and the tooltip carries the name in UI text.
+fn board_k(zl: f32) -> f32 {
+    (zl * 1.6).clamp(1.0, 2.0).min(BOARD_MAX_H * zl / 74.0)
+}
+
+/// The board's tallest (face and legs, world px): it keeps below the top of the wall it
+/// leans on (the back wall's top is ~2.3 tiles above the feet of a board on the first row).
+const BOARD_MAX_H: f32 = 2.2 * TILE;
+
+/// Where and how big the board stands this frame; `None` while it isn't shown (no house
+/// drink yet, a scene, the walk home, the viewfinder, the night's summary).
+fn board_layout(g: &mut GameScreen, ui: &Ui, content: &Content) -> Option<BoardLayout> {
+    g.world.signature()?;
+    if g.player.is_playing() || g.walk.is_open() || g.photo.is_open() || g.summary.is_some() {
+        return None;
+    }
+    let (at, side) = board_feet(g, content)?;
+    let zl = g.cam.zoom / ui.scale();
+    let k = board_k(zl);
+    // (wider than its tile: it reaches away from the door, not over the doorway)
+    let lean = board_lean(side, 108.0 * k, TILE * zl);
+    Some(BoardLayout {
+        feet: at + vec2(lean / zl, 0.0),
+        zl,
+        k,
+    })
+}
+
+/// The board's face drawn once into a texture (crisp chalk at the screen's resolution) and
+/// then stood in the café like a floor piece: it sorts with the people, the bar and the
+/// furniture by its feet (it used to be painted over everything in the UI pass — over a
+/// guest walking past it and over the bar's rail).
+#[derive(Clone, Default)]
+pub struct BoardCache {
+    layer: Option<Rc<std::cell::RefCell<crate::render::StaticLayer>>>,
+    /// What the world pass draws this frame ([`prepare_board`] → [`push_board`]).
+    pub draw: Option<BoardDraw>,
+}
+
+impl std::fmt::Debug for BoardCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BoardCache")
+            .field("draw", &self.draw.as_ref().map(|d| d.rect))
+            .finish()
+    }
+}
+
+/// One frame of the board in the world: its texture, where it goes (world px), its feet and
+/// the soft glow just after it was chalked (0..1).
+#[derive(Clone)]
+pub struct BoardDraw {
+    tex: Texture2D,
+    rect: Rect,
+    feet: Vec2,
+    shadow: Vec2,
+    glow: f32,
+}
+
+/// The texture's design-px size per `k`: the face, the legs and a little room for them.
+fn face_size(k: f32) -> Vec2 {
+    vec2(108.0 * k, (62.0 + 12.0 + 2.0) * k)
+}
+
+/// Before the world pass: (re)draws the board's face into its texture when what it shows
+/// changed, and sets what the world pass stands in the café this frame.
+pub fn prepare_board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let content = cx.content;
     let loc = cx.loc;
-    let Some(d) = g.world.signature().cloned() else {
+    g.scene.steady_light.clear();
+    let Some(l) = board_layout(g, ui, content) else {
+        g.sig.board.draw = None;
         return;
     };
-    if g.player.is_playing() || g.walk.is_open() || g.photo.is_open() || g.summary.is_some() {
-        return;
-    }
-    let Some((at, side)) = board_feet(g, content) else {
+    let Some(d) = g.world.signature().cloned() else {
+        g.sig.board.draw = None;
         return;
     };
     let name = shown_name(loc.i18n, loc.lang, &d.name);
-    // logical px per world px; the board is ~1.6 tiles wide when zoomed in, never tiny
-    let zl = g.cam.zoom / ui.scale();
-    let k = (zl * 1.6).clamp(1.0, 2.0);
-    let bw = 108.0 * k;
-    // (wider than its tile: it reaches away from the door, not over the doorway)
-    let lean = board_lean(side, bw, TILE * zl);
-    let feet = super::hud::world_to_ui(g, ui, at) + vec2(lean, 0.0);
-    let bh = 62.0 * k;
-    let legs = 12.0 * k;
-    let r = Rect::new(feet.x - bw / 2.0, feet.y - legs - bh, bw, bh);
-    let s = ui.screen();
-    if r.right() < 0.0 || r.x > s.w || r.bottom() < 0.0 || r.y > s.h {
+    let price = g.world.price_of(content, &d.def.base_item) + d.def.price_add;
+    let own_hand = g
+        .world
+        .story()
+        .vars
+        .get("karolina_way")
+        .is_some_and(|v| v == "own");
+    // the texture is laid out a little larger than shown (k in steps of ⅛), so a zoom
+    // doesn't redraw it every frame
+    let kq = (l.k * 8.0).ceil() / 8.0;
+    let px = ui.scale() * macroquad::miniquad::window::dpi_scale();
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (
+            &name,
+            price,
+            own_hand,
+            d.made_night,
+            loc.lang.code(),
+            kq.to_bits(),
+            px.to_bits(),
+        )
+            .hash(&mut h);
+        h.finish()
+    };
+    let layer = g
+        .sig
+        .board
+        .layer
+        .get_or_insert_with(|| {
+            Rc::new(std::cell::RefCell::new(crate::render::StaticLayer::new()))
+        })
+        .clone();
+    let size = face_size(kq);
+    layer.borrow_mut().build_keyed(
+        key,
+        Rect::new(0.0, 0.0, size.x, size.y),
+        px,
+        || paint_face(ui, &loc, &name, price, own_hand, d.made_night, kq),
+    );
+    let Some(tex) = layer.borrow().texture() else {
+        g.sig.board.draw = None;
         return;
-    }
+    };
+    // shown at `k`, from the texture laid out at `kq`
+    let shown = face_size(l.k) / l.zl;
+    let rect = Rect::new(
+        l.feet.x - shown.x / 2.0,
+        l.feet.y - (l.bh() + l.legs()) / l.zl,
+        shown.x,
+        shown.y,
+    );
+    let glow = g
+        .sig
+        .chalked_at
+        .map_or(0.0, |at| (1.0 - (g.time - at) / 2.5).clamp(0.0, 1.0));
+    // the face reads as chalk on slate, not lit by the night (the legs stay in it)
+    g.scene.steady_light.clear();
+    g.scene
+        .steady_light
+        .push(Rect::new(rect.x, rect.y, rect.w, l.bh() / l.zl));
+    g.sig.board.draw = Some(BoardDraw {
+        tex,
+        rect,
+        feet: l.feet,
+        shadow: vec2(l.bw() * 0.42, 3.0 * l.k) / l.zl,
+        glow,
+    });
+}
+
+/// Stands the board in the café's depth order (the world pass's queue): by its feet, so a
+/// guest in front of it covers it and one behind it is covered.
+pub fn push_board(q: &mut crate::render::RenderQueue, b: &BoardDraw) {
+    let b = b.clone();
+    q.push_custom(b.feet.y, move || {
+        draw_ellipse(
+            b.feet.x,
+            b.feet.y + 0.5,
+            b.shadow.x,
+            b.shadow.y,
+            0.0,
+            Color::new(0.0, 0.0, 0.0, 0.25),
+        );
+        draw_texture_ex(
+            &b.tex,
+            b.rect.x,
+            b.rect.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(b.rect.size()),
+                // (`StaticLayer` writes its texture upside down to the world)
+                flip_y: true,
+                ..Default::default()
+            },
+        );
+        // a soft glow just after it was chalked
+        if b.glow > 0.0 {
+            let face = b.rect.h * 62.0 / 76.0;
+            crate::ui::draw::glow_circle(
+                vec2(b.rect.center().x, b.rect.y + face / 2.0),
+                b.rect.w * 0.7,
+                Color::new(1.0, 0.85, 0.55, 0.35 * b.glow),
+            );
+        }
+    });
+}
+
+/// The board's face, legs and chalk in design px × `k`, its top-left at the origin (drawn
+/// into the board's texture).
+fn paint_face(
+    ui: &mut Ui,
+    loc: &Locale,
+    name: &str,
+    price: u32,
+    own_hand: bool,
+    made_night: u32,
+    k: f32,
+) {
+    let (bw, bh, legs) = (108.0 * k, 62.0 * k, 12.0 * k);
+    let r = Rect::new(0.0, 0.0, bw, bh);
     // the A-frame legs and the frame
     let wood = Color::from_hex(0x8a5a35);
     let wood_d = Color::from_hex(0x5e3b22);
@@ -777,14 +978,6 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         3.0 * k,
         wood_d,
     );
-    draw_ellipse(
-        feet.x,
-        feet.y + 1.0,
-        bw * 0.42,
-        3.0 * k,
-        0.0,
-        Color::new(0.0, 0.0, 0.0, 0.25),
-    );
     fill_rrect(r, 4.0 * k, wood);
     let slate = r.inset(4.0 * k);
     fill_rrect(
@@ -798,7 +991,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     );
     // chalk dust
     for i in 0..7 {
-        let fx = ((i * 7919 + d.made_night as usize * 31) % 1000) as f32 / 1000.0;
+        let fx = ((i * 7919 + made_night as usize * 31) % 1000) as f32 / 1000.0;
         let fy = ((i * 104_729) % 1000) as f32 / 1000.0;
         let p = vec2(slate.x + fx * slate.w, slate.y + fy * slate.h);
         line(
@@ -807,17 +1000,6 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             1.0 * k,
             Color::new(1.0, 1.0, 1.0, 0.05),
         );
-    }
-    // a soft glow just after it was chalked
-    if let Some(at) = g.sig.chalked_at {
-        let a = (1.0 - (g.time - at) / 2.5).clamp(0.0, 1.0);
-        if a > 0.0 {
-            crate::ui::draw::glow_circle(
-                r.center(),
-                bw * 0.7,
-                Color::new(1.0, 0.85, 0.55, 0.35 * a),
-            );
-        }
     }
     let chalk = Color::new(0.96, 0.95, 0.9, 0.93);
     let inner = slate.inset_xy(6.0 * k, 4.0 * k);
@@ -830,7 +1012,6 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         Align::Center,
     );
     // the name, handwritten, up to two lines
-    let price = g.world.price_of(content, &d.def.base_item) + d.def.price_add;
     let ps = TextStyle::new(10.5 * k, Weight::SemiBold, Color::new(1.0, 0.8, 0.45, 0.95));
     let name_box = Rect::new(
         inner.x,
@@ -841,7 +1022,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let mut size = 13.0 * k;
     let ns = loop {
         let st = TextStyle::new(size, Weight::SemiBold, chalk).line_height(1.05);
-        let lines = ui.fonts.wrap(&name, name_box.w - size * 0.2, &st).len();
+        let lines = ui.fonts.wrap(name, name_box.w - size * 0.2, &st).len();
         if (lines as f32) * st.line_h() <= name_box.h + 1.0 || size <= 9.5 * k {
             break st;
         }
@@ -849,7 +1030,7 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     };
     let lines = ui
         .fonts
-        .wrap(&name, name_box.w - ns.size * 0.2, &ns)
+        .wrap(name, name_box.w - ns.size * 0.2, &ns)
         .len()
         .clamp(1, 2);
     let lh = lines as f32 * ns.line_h();
@@ -861,36 +1042,53 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     );
     // K2 (karolina_not_lida): "Do it my way" chalks the board in Karolina's own square
     // capitals; otherwise it stays in Lida's slanted hand
-    let own_hand = g
-        .world
-        .story()
-        .vars
-        .get("karolina_way")
-        .is_some_and(|v| v == "own");
     if own_hand {
         ui.fonts
             .draw_fit(&name.to_uppercase(), nb, &ns, Align::Center, 0.8);
     } else {
-        crate::ui::handson::draw_handwritten_block(ui, &name, nb, &ns, Align::Center, 2);
+        crate::ui::handson::draw_handwritten_block(ui, name, nb, &ns, Align::Center, 2);
     }
+    // the price, with a tiny chalk cup on its left (the price keeps clear of the cup)
     let pr = Rect::new(inner.x, inner.bottom() - 12.0 * k, inner.w, 12.0 * k);
+    let cup = 9.0 * k;
     ui.fonts.draw_in(
         &format_money(loc.lang, price as i64),
-        pr,
+        Rect::new(pr.x + cup + 4.0 * k, pr.y, pr.w - 2.0 * (cup + 4.0 * k), pr.h),
         &ps,
         Align::Center,
     );
-    // a tiny chalk cup on the left of the price
     crate::ui::draw_icon(
         Icon::Cup,
         vec2(pr.x + 8.0 * k, pr.center_y()),
-        9.0 * k,
+        cup,
         with_a(chalk, 0.7),
     );
     stroke_rrect(slate, 2.5 * k, 1.0, Color::new(0.0, 0.0, 0.0, 0.35));
+}
+
+/// The house drink chalked on a little A-frame board just inside the door, like a
+/// sidewalk board. The world pass draws it in its place ([`push_board`]); here, in the UI
+/// pass, it only listens: hover shows the tastes, a click opens the card.
+pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
+    let content = cx.content;
+    let loc = cx.loc;
+    if g.sig.board.draw.is_none() {
+        return;
+    }
+    let Some(d) = g.world.signature().cloned() else {
+        return;
+    };
+    let Some(l) = board_layout(g, ui, content) else {
+        return;
+    };
+    let hit = l.ui_rect(super::hud::world_to_ui(g, ui, l.feet));
+    let s = ui.screen();
+    if hit.right() < 0.0 || hit.x > s.w || hit.bottom() < 0.0 || hit.y > s.h {
+        return;
+    }
     // hover: what it is; a click opens the card (no world click under it)
-    let hit = Rect::new(r.x, r.y, r.w, r.h + legs);
     if g.panel.is_none() && !g.hands.overlay() && !g.sig.open {
+        let name = shown_name(loc.i18n, loc.lang, &d.name);
         ui.region(hit);
         let id = ui.id("sig_board");
         let resp = ui.interact(id, hit);
@@ -907,6 +1105,26 @@ pub fn board(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             g.sig.name = name;
             g.sig.back_to_book = false;
         }
+    }
+}
+
+#[cfg(test)]
+mod board_tests {
+    use super::*;
+
+    #[test]
+    fn the_board_is_readable_but_never_taller_than_its_wall() {
+        // zoomed in: life size, up to twice the design size
+        assert_eq!(board_k(1.0), 1.6);
+        assert_eq!(board_k(3.0), 2.0);
+        // zoomed out: the readable floor …
+        assert_eq!(board_k(0.6), 1.0);
+        // … until the board would stand taller than its wall
+        for zl in [0.2, 0.35, 0.44, 0.6, 0.8, 1.0, 2.0] {
+            let h = 74.0 * board_k(zl) / zl;
+            assert!(h <= BOARD_MAX_H + 0.01, "zl {zl}: {h} world px tall");
+        }
+        assert!(board_k(0.44) < 1.0);
     }
 }
 

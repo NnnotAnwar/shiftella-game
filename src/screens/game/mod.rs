@@ -1833,9 +1833,15 @@ impl GameScreen {
             let t = self.time;
             let (sel, hov) = (self.selected, self.hovered);
             let blankets = stories_ui::blankets(self);
+            // the house-drink board stands in the café's depth order (its face drawn first)
+            signature_ui::prepare_board(self, ui, cx);
+            let board = self.sig.board.draw.clone();
             let mut extra = |q: &mut crate::render::RenderQueue| {
                 if let Some(g) = &ghost {
                     g.push(q, t);
+                }
+                if let Some(b) = &board {
+                    signature_ui::push_board(q, b);
                 }
                 stories_ui::push_blankets(q, &blankets, t);
             };

@@ -811,6 +811,11 @@ impl StaticLayer {
         self.key
     }
 
+    /// The cached texture (written upside down: draw it with `flip_y`).
+    pub fn texture(&self) -> Option<Texture2D> {
+        self.rt.as_ref().map(|rt| rt.texture.clone())
+    }
+
     /// Draw the cache (the current camera is the world camera).
     pub fn draw(&self) {
         if let Some(rt) = &self.rt {
