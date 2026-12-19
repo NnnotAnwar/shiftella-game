@@ -22,9 +22,13 @@ pub fn world_to_ui(g: &GameScreen, ui: &Ui, p: Vec2) -> Vec2 {
 
 pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     clock_card(g, ui, cx);
-    doors_chip(g, ui, cx);
-    mood_chip(g, ui, cx);
-    happening_chip(g, ui, cx);
+    // the chips under the clock sit where the crew card opens: its glass would let them
+    // show through (they come back when it closes)
+    if g.panel != Some(Panel::Crew) {
+        doors_chip(g, ui, cx);
+        mood_chip(g, ui, cx);
+        happening_chip(g, ui, cx);
+    }
     // the side cards first: the ticker takes the room between them
     resources(g, ui, cx);
     ticker(g, ui, cx);

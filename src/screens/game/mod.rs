@@ -1927,7 +1927,8 @@ impl GameScreen {
             signature_ui::board(self, ui, cx);
             hud::draw(self, ui, cx);
             profile::mark("ui.hud");
-            if self.summary.is_none() {
+            // (the crew card covers the meter: its glass would let the meter show through)
+            if self.summary.is_none() && self.panel != Some(Panel::Crew) {
                 extras_ui::atmosphere(self, ui, cx);
                 // screenshot runs: SHIFTELLA_COZY_HINT=1 shows the meter's world hint
                 if self.automation && std::env::var("SHIFTELLA_COZY_HINT").is_ok() {
