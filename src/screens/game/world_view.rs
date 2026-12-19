@@ -106,7 +106,7 @@ pub fn person_pose(v: &AgentView, t: f32) -> PersonPose {
         // glance aside (each person on their own rhythm; a waiting guest a little calmer)
         let ph = (v.look.seed % 997) as f32 * 0.37;
         let sway = if v.look.staff { 1.1 } else { 0.8 };
-        feet.x += (t * 0.45 + ph).sin() * sway;
+        feet.x += crate::ui::motion::wave(t * 0.45 + ph) * sway;
         let period = if v.look.staff { 6.5 } else { 8.5 } + (v.look.seed % 5) as f32 * 0.6;
         let cyc = (t + ph * 3.0) / period;
         if cyc.fract() < 0.17 {

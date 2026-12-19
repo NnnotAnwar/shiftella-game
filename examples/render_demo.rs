@@ -6,7 +6,9 @@
 //! - `SHIFTELLA_ZOOM=2.5`, `SHIFTELLA_CENTER=12.5,5` (in tiles), `SHIFTELLA_T=7.0` (time, s);
 //! - `SHIFTELLA_NIGHT=0.55` (night progress 0..1), `SHIFTELLA_BLACKOUT=1`, `SHIFTELLA_TRAIN=0.5`;
 //! - `SHIFTELLA_STRESS=1` — 40+ people and ~150 objects (performance check);
-//! - `SHIFTELLA_DEMO=portraits|people|furniture` — galleries of portraits, people, furniture;
+//! - `SHIFTELLA_DEMO=portraits|people|furniture` — galleries of portraits, people, furniture
+//!   (the people's sitters cycle through the seated pastimes: none, phone, book, chin, doze;
+//!   `SHIFTELLA_CALM=1` with calm motion on);
 //! - `SHIFTELLA_DEMO=decor` — the 0.3.11 decor pieces, each in its four facings (Down, Left,
 //!   Up, Right) and once "idle" (the perk not at work); `SHIFTELLA_PIECE=<sprite>` shows one
 //!   piece close up, `SHIFTELLA_LIT=1` with the night lighting;
@@ -1073,6 +1075,10 @@ async fn portraits_demo(shot: Option<String>, t0: f32) {
 
 async fn people_demo(shot: Option<String>, t0: f32) {
     let mut frame = 0;
+    // `SHIFTELLA_CALM=1`: Settings → Calm motion (the pastimes and idle sways hold still)
+    if std::env::var("SHIFTELLA_CALM").is_ok_and(|v| v != "0") {
+        shiftella_game::ui::motion::set_calm(true);
+    }
     let looks: Vec<PersonLook> = PersonLook::PRESETS
         .iter()
         .map(|id| PersonLook::preset(id))
@@ -1135,7 +1141,19 @@ async fn people_demo(shot: Option<String>, t0: f32) {
                         pose: *p,
                         t,
                     };
-                    q.push_person(look, pose);
+                    // the sitters cycle through the pastimes (none, phone, book, chin, doze)
+                    let pastime = [
+                        SeatPastime::None,
+                        SeatPastime::Phone,
+                        SeatPastime::Book,
+                        SeatPastime::ChinOnHand,
+                        SeatPastime::Doze,
+                    ][ci % 5];
+                    let life = Life {
+                        pastime,
+                        ..Life::plain(t)
+                    };
+                    q.push_person_life(look, pose, Expression::Neutral, life);
                 } else {
                     q.push_person(
                         look,

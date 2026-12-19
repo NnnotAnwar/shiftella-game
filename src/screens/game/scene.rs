@@ -822,6 +822,8 @@ impl WorldScene {
             looks.push(self.look(&v.look));
         }
         let life_t = self.life_t;
+        // how late it is for the seated guests' pastimes (more of them doze off after 02:30)
+        let late = ((world.minute() as f32 - 270.0) / 150.0).clamp(0.0, 1.0);
         let poses: Vec<PersonPose> = people
             .iter()
             .map(|v| PersonPose {
@@ -912,8 +914,7 @@ impl WorldScene {
                 }
                 let life = Life {
                     act: self.life_t,
-                    order: None,
-                    glances: false,
+                    ..Life::plain(t)
                 };
                 oq.push_person_life(look, *pose, Expression::Neutral, life);
                 self.push_weather_on(&mut oq, v, look, pose, sky, true, trail_now, t);
@@ -1172,6 +1173,9 @@ impl WorldScene {
             }
             if Some(v.agent) == selected {
                 q.push_selection(pose);
+            } else if cs.is_none() && is_karolina(v) {
+                let feet = pose.feet;
+                q.push_custom(person_sort_key(pose) - 0.01, move || draw_owner_mark(feet));
             }
             // a seated guest's order on the table (where it stands, what it is) — the guest
             // reaches for it now and then (profile sitters), see `render::seat_gesture`
@@ -1215,6 +1219,7 @@ impl WorldScene {
                 act: life_t,
                 order,
                 glances: guest && v.pose == sim::Pose::Sit,
+                pastime: seat_pastime(v, late),
             };
             let gest = (v.pose == sim::Pose::Sit)
                 .then(|| seat_gesture(life_t, look.phase, order.is_some(), life.glances));
@@ -1555,6 +1560,23 @@ impl WorldScene {
             }
             if Some(v.agent) == selected {
                 lighting.add_light(Light::new(pose.feet, 0.8 * TILE, pal::INDIGO_GLOW, 0.5));
+            } else if cs.is_none() && is_karolina(v) {
+                // her floor mark keeps a little light of its own deep in the night
+                lighting.add_light(Light::new(pose.feet, 0.6 * TILE, pal::LAVENDER_RIM, 0.28));
+            }
+            // a guest's phone screen lights the face over it (the blackout's own phones above)
+            if !blackout && seat_pastime(v, late) == SeatPastime::Phone {
+                let fwd = match pose.facing {
+                    Facing::Left => -8.0,
+                    Facing::Right => 8.0,
+                    _ => 0.0,
+                };
+                lighting.add_light(Light::new(
+                    pose.feet + vec2(fwd, -48.0),
+                    0.55 * TILE,
+                    PHONE_GLOW,
+                    0.45,
+                ));
             }
             if v.look.preset.as_deref() == Some("anwar")
                 && v.pose == sim::Pose::Sit
@@ -1977,6 +1999,24 @@ enum SeatedOrder {
         at: Vec2,
     },
     InHand(Vec2),
+}
+
+/// The cool light of a guest's phone screen at night.
+const PHONE_GLOW: Color = Color::new(0.62, 0.72, 1.0, 1.0);
+
+/// Karolina herself (the player), in the café's crowd.
+fn is_karolina(v: &AgentView) -> bool {
+    matches!(v.agent, AgentRef::Staff(_)) && v.look.preset.as_deref() == Some("player")
+}
+
+/// A seated guest's pastime between sips (render-only, from the look's seed; the quiet guy
+/// has his laptop).
+fn seat_pastime(v: &AgentView, late: f32) -> SeatPastime {
+    let seated_guest = matches!(v.agent, AgentRef::Guest(_)) && v.pose == sim::Pose::Sit;
+    if !seated_guest || v.look.preset.as_deref() == Some("anwar") {
+        return SeatPastime::None;
+    }
+    SeatPastime::pick(v.look.seed, late)
 }
 
 fn seated_order(

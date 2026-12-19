@@ -12,6 +12,7 @@ use super::colors as c;
 use super::draw::*;
 use super::look::*;
 use crate::map::TILE;
+use crate::ui::motion;
 
 const SHOE: Color = Color::new(0.16, 0.13, 0.2, 1.0);
 const EYE: Color = Color::new(0.17, 0.13, 0.22, 1.0);
@@ -937,16 +938,26 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
     let moving = matches!(pose.pose, Pose::Walk | Pose::Carry);
     let ph = (act + l.phase * 3.0) * PI * 2.0 * 1.7;
     let bob = if moving { ph.sin().abs() * 1.6 } else { 0.0 };
-    let breath = ((t + l.phase * 7.0) * 2.1).sin() * 0.55;
+    // (held still with calm motion, like every other idle sway)
+    let breath = motion::wave((t + l.phase * 7.0) * 2.1) * 0.55;
     let sitting = pose.pose == Pose::Sit;
     // a seated guest's sip / bite / glance (profile sitters reach their order on the table)
     let dish = life.order.filter(|_| sitting && side);
-    let gest = if sitting {
+    // what a seated guest does between sips (a dozing one neither sips nor glances)
+    let pastime = if sitting {
+        life.pastime
+    } else {
+        SeatPastime::None
+    };
+    let dozing = pastime == SeatPastime::Doze;
+    let gest = if sitting && !dozing {
         seat_gesture(act, l.phase, dish.is_some(), life.glances)
     } else {
         SeatGesture::default()
     };
     let gesturing = dish.is_some() && gest.reach > 0.0;
+    // the pastime's pose eases out while the hand goes for the order (and back after)
+    let busy = 1.0 - gest.reach;
 
     // Sitting towards us the thighs point at the camera: the hips are above the feet by the
     // seat height + the thigh depth (oblique projection), the knees below the hips.
@@ -966,12 +977,33 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         } else {
             0.0
         }
-        + if !side && !up { gest.glance * 1.2 } else { 0.0 };
+        + if !side && !up { gest.glance * 1.2 } else { 0.0 }
+        // a walker in profile leans a little into the step
+        + if side && pose.pose == Pose::Walk { 0.8 } else { 0.0 };
+    // a pastime bends the head: down to the phone / the book, forward onto the hand, and a
+    // doze lets it sink (with a slow nod — held still with calm motion)
+    let (pdx, pdy) = match pastime {
+        SeatPastime::Phone | SeatPastime::Book => (if side { 1.0 } else { 0.0 }, -1.2),
+        SeatPastime::ChinOnHand if side => (1.4, -1.0),
+        SeatPastime::Doze => {
+            let nod = motion::wave((t + l.phase * 5.0) * 0.9) * 0.5;
+            (1.7, -2.8 + nod)
+        }
+        _ => (0.0, 0.0),
+    };
+    let head_x = head_x + pdx * busy;
+    let head_y = head_y + pdy * busy;
 
     // shadow
     let sp = pose.feet;
     let (srx, sry) = if sitting { (17.0, 6.0) } else { (14.0, 5.0) };
     soft_shadow(sp.x, sp.y - 1.0, srx * r.k, sry * r.k, 0.38);
+    // a tight contact shadow right under the feet (it shrinks a touch as a walker's step
+    // lifts the body) — grounds the figure on the bright, lamp-lit floor
+    if !sitting {
+        let lift = 1.0 - bob * 0.08;
+        soft_shadow(sp.x, sp.y - 0.5, 9.0 * r.k * lift, 3.0 * r.k * lift, 0.5);
+    }
 
     let top_t = tint_light(l.top, 0.06);
     let top_b = shade(l.top, 0.8);
@@ -1045,11 +1077,20 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         } else if carry || work {
             vec2(9.0, hip_y + 10.0)
         } else if sitting {
-            vec2(7.0, hip_y + 5.0)
+            match pastime {
+                // the phone held up in front of the chest, the book at the lap
+                SeatPastime::Phone => vec2(11.5, sh_y - 11.0),
+                SeatPastime::Book => vec2(11.0, hip_y + 9.0),
+                _ => vec2(7.0, hip_y + 5.0),
+            }
         } else {
             vec2(-walk_sw * 6.0, hip_y + 1.0)
         };
-        arm(a, h, 0.72);
+        if sitting && pastime == SeatPastime::Phone {
+            arm_bent(a, vec2(5.0, hip_y + 7.0), h, 0.72);
+        } else {
+            arm(a, h, 0.72);
+        }
     }
     if up && (carry || work) {
         arm(vec2(-12.0, sh_y - 2.0), vec2(-8.0, hip_y + 12.0), 0.9);
@@ -1397,6 +1438,15 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         draw_tray(tp, r.k, t, if side { 10.0 } else { 13.0 });
     }
 
+    // ── a seated pastime's prop: the phone in the far hand, the book on the lap
+    if side && !dozing {
+        match pastime {
+            SeatPastime::Phone => draw_phone_side(&r, vec2(12.6, sh_y - 9.6), act, l.phase),
+            SeatPastime::Book => draw_book_side(&r, hip_y, l.accent),
+            _ => {}
+        }
+    }
+
     // ── thighs of a sitter facing us: towards the camera, over the bottom of the torso
     if sitting && pose.facing == Facing::Down {
         for x in [-5.2_f32, 5.2] {
@@ -1437,12 +1487,31 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
                 let w2 = if sx < 0.0 { wk2 } else { -wk2 };
                 vec2(sx * 6.5 + w * 3.0, hip_y + 7.0 + w2 * 1.5)
             } else if sitting {
-                // hands on the knees
-                vec2(sx * 7.5, hip_y - 6.0)
+                match pastime {
+                    // both hands round the phone / the book in the lap
+                    SeatPastime::Phone if !up => vec2(sx * 3.4, hip_y + 2.0),
+                    SeatPastime::Book if !up => vec2(sx * 7.6, hip_y + 3.0),
+                    SeatPastime::ChinOnHand | SeatPastime::Doze if !up => {
+                        vec2(sx * 3.2, hip_y - 4.0)
+                    }
+                    // hands on the knees
+                    _ => vec2(sx * 7.5, hip_y - 6.0),
+                }
             } else {
-                vec2(sx * 14.0, hip_y + 1.0 + walk_sw * sgn * 2.0)
+                // the arms swing with the step (forward = towards us, a touch inwards)
+                vec2(
+                    sx * (14.0 - (walk_sw * sgn).max(0.0) * 1.5),
+                    hip_y + 1.0 + walk_sw * sgn * 3.2,
+                )
             };
             arm(a, h, 1.0);
+        }
+        if sitting && !up {
+            match pastime {
+                SeatPastime::Phone => draw_phone_front(&r, vec2(0.0, hip_y + 4.0), act, l.phase),
+                SeatPastime::Book => draw_book_front(&r, hip_y, l.accent),
+                _ => {}
+            }
         }
     } else if side {
         let a = vec2(1.0, sh_y - 2.5);
@@ -1453,7 +1522,7 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         } else if work {
             vec2(11.0 + wk * 2.0, hip_y + 9.0 + wk2 * 1.5)
         } else if sitting {
-            vec2(9.0, hip_y + 4.0)
+            seat_rest_hand(pastime, sh_y, hip_y, head_x, head_y)
         } else {
             vec2(walk_sw * 7.0, hip_y + 1.0)
         };
@@ -1479,9 +1548,14 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
             let end = r.p(10.0 + pen, sh_y - 4.0);
             draw_line(tip.x, tip.y, end.x, end.y, 1.6 * r.k, Color::from_hex(0x2c2a3e));
         }
-        // (a sipping arm is drawn after the head: the cup goes in front of the face)
-        if !gesturing {
-            arm(a, h, 1.0);
+        // (a sipping arm is drawn after the head: the cup goes in front of the face; so is
+        // a hand under the chin)
+        if !gesturing && !(sitting && pastime == SeatPastime::ChinOnHand) {
+            if sitting && pastime == SeatPastime::Phone {
+                arm_bent(a, vec2(6.0, hip_y + 6.0), h, 1.0);
+            } else {
+                arm(a, h, 1.0);
+            }
         }
     }
 
@@ -1516,17 +1590,33 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
             Facing::Left | Facing::Right if gest.glance < 0.0 => vec2(0.0, gest.glance * 0.9),
             _ if turned => vec2(0.6 * s, 0.1),
             _ if gesturing && gest.lift > 0.5 => vec2(0.0, 0.5),
+            _ if !gesturing && matches!(pastime, SeatPastime::Phone | SeatPastime::Book) => {
+                vec2(0.0, 0.8)
+            }
             _ => Vec2::ZERO,
         };
-        head.face(expr, blink_amount(t, l.phase), gaze);
+        let blink = if dozing { 1.0 } else { blink_amount(t, l.phase) };
+        head.face(expr, blink, gaze);
     }
     head.hair_front();
     head.accessory();
 
+    // the phone's cool light on the face (hidden while the hand is away for a sip)
+    if !up && !turned && pastime == SeatPastime::Phone && !gesturing {
+        let fp = r.p(head_x + if side { 6.0 } else { 0.0 }, head_y - 6.0);
+        glow(fp.x, fp.y, 9.0 * r.k, alpha(PHONE_LIGHT, 0.22));
+    }
+    // chin on hand: the near arm from the table edge up under the chin
+    if side && sitting && pastime == SeatPastime::ChinOnHand && !gesturing {
+        let a = vec2(1.0, sh_y - 2.5);
+        let h = seat_rest_hand(pastime, sh_y, hip_y, head_x, head_y);
+        arm_bent(a, vec2(14.0, hip_y + 11.0), h, 1.0);
+    }
+
     // ── the sip / bite: the near arm takes the order from the table up to the mouth
     if let Some(d) = dish.filter(|_| gesturing) {
         let a = vec2(1.0, sh_y - 2.5);
-        let rest = vec2(9.0, hip_y + 4.0);
+        let rest = seat_rest_hand(pastime, sh_y, hip_y, head_x, head_y);
         // the order in rig units (forward = +x, up = +y)
         let to_rig = |w: Vec2| {
             let v = (w - pose.feet) / r.k;
@@ -1578,6 +1668,93 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         }
         arm_bent(a, mid, h, 1.0);
     }
+}
+
+/// The cool light of a phone screen (on the screen and on the face over it).
+const PHONE_LIGHT: Color = Color::new(0.72, 0.8, 1.0, 1.0);
+
+/// Where a seated guest in profile rests the near hand (rig units) for their pastime — and
+/// where it comes back to after a sip.
+fn seat_rest_hand(p: SeatPastime, sh_y: f32, hip_y: f32, head_x: f32, head_y: f32) -> Vec2 {
+    match p {
+        SeatPastime::Phone => vec2(10.5, sh_y - 13.0),
+        SeatPastime::Book => vec2(8.0, hip_y + 5.5),
+        SeatPastime::ChinOnHand => vec2(head_x + 7.0, head_y - 10.5),
+        _ => vec2(9.0, hip_y + 4.0),
+    }
+}
+
+/// A phone in profile held up at the chest (`at` = its centre, rig units): the case and the
+/// lit screen turned to the face; a line of text drifts up (held still with calm motion).
+fn draw_phone_side(r: &Rig, at: Vec2, act: f32, phase: f32) {
+    let c0 = r.p(at.x, at.y);
+    let (w, h) = (3.8 * r.k, 6.6 * r.k);
+    // the screen faces the reader (the back of the figure): a lit side towards the face
+    let sw = 2.2 * r.k;
+    let sx = if r.s > 0.0 { c0.x - w / 2.0 } else { c0.x + w / 2.0 - sw };
+    glow(sx + sw / 2.0, c0.y, 6.0 * r.k, alpha(PHONE_LIGHT, 0.4));
+    rrect(c0.x - w / 2.0, c0.y - h / 2.0, w, h, 1.0 * r.k, c::INK);
+    rrect(sx, c0.y - h / 2.0 + 0.5 * r.k, sw, h - r.k, 0.6 * r.k, PHONE_LIGHT);
+    // a line of the feed drifts up the screen
+    let scroll = ((act * 0.35 + phase * 3.0).fract()) * motion::amount();
+    let ly = c0.y + h / 2.0 - 1.4 * r.k - scroll * (h - 2.8 * r.k);
+    draw_rectangle(sx + 0.3 * r.k, ly, sw - 0.6 * r.k, 0.7 * r.k, alpha(c::INDIGO_600, 0.55));
+}
+
+/// A phone held in both hands in the lap, seen from the front: its dark back, the camera
+/// dot, and the screen's glow spilling over the top edge.
+fn draw_phone_front(r: &Rig, at: Vec2, act: f32, phase: f32) {
+    let c0 = r.p(at.x, at.y);
+    let (w, h) = (5.0 * r.k, 7.0 * r.k);
+    glow(c0.x, c0.y - h * 0.55, 6.0 * r.k, alpha(PHONE_LIGHT, 0.3));
+    rrect(c0.x - w / 2.0, c0.y - h / 2.0, w, h, 1.1 * r.k, c::INK);
+    rrect(
+        c0.x - w / 2.0 + 0.5 * r.k,
+        c0.y - h / 2.0 - 0.3 * r.k,
+        w - r.k,
+        0.9 * r.k,
+        0.4 * r.k,
+        alpha(PHONE_LIGHT, 0.9),
+    );
+    ellipse(c0.x - 1.1 * r.k, c0.y - h / 2.0 + 1.5 * r.k, 0.6 * r.k, 0.6 * r.k, c::STEEL);
+    // the screen's light breathes a little as the feed scrolls (steady with calm motion)
+    let k = 0.25 + 0.1 * motion::pulse((act + phase * 9.0) * 1.3);
+    glow(c0.x, c0.y - h * 0.7, 4.0 * r.k, alpha(PHONE_LIGHT, k));
+}
+
+/// An open book on the lap of a reader in profile, tilted up to the face: the cover under,
+/// the pages on top with a few lines.
+fn draw_book_side(r: &Rig, hip_y: f32, cover: Color) {
+    // the book's long edge runs from the lap up and forward; `n` points up-and-back, to
+    // the face, so the open pages show as a cream band above the cover's edge
+    let (a, b) = (vec2(6.0, hip_y + 4.0), vec2(18.5, hip_y + 15.0));
+    let d = (b - a).normalize();
+    let n = vec2(-d.y, d.x);
+    let cv = |p: Vec2| r.p(p.x, p.y);
+    poly(&[cv(a), cv(b), cv(b - n * 1.4), cv(a - n * 1.4)], shade(cover, 0.62));
+    poly(&[cv(a), cv(b), cv(b + n * 4.6), cv(a + n * 4.6)], c::CREAM);
+    // the fold across the middle and a couple of lines of print on each page
+    let mid = a.lerp(b, 0.5);
+    let (m0, m1) = (cv(mid), cv(mid + n * 4.6));
+    draw_line(m0.x, m0.y, m1.x, m1.y, 0.8 * r.k, shade(c::CREAM, 0.62));
+    for (u, w) in [(0.15, 0.3), (0.6, 0.28)] {
+        for k in [1.4_f32, 2.6, 3.7] {
+            let p0 = cv(a.lerp(b, u) + n * k);
+            let p1 = cv(a.lerp(b, u + w) + n * k);
+            draw_line(p0.x, p0.y, p1.x, p1.y, 0.5 * r.k, alpha(c::INK, 0.35));
+        }
+    }
+}
+
+/// An open book held up in the lap, seen from the front: its two cover halves, the spine,
+/// the pages' cream edge at the top.
+fn draw_book_front(r: &Rig, hip_y: f32, cover: Color) {
+    let top = r.p(-7.5, hip_y + 9.0);
+    let (w, h) = (15.0 * r.k, 9.0 * r.k);
+    rrect(top.x, top.y - 0.8 * r.k, w, 1.6 * r.k, 0.6 * r.k, c::CREAM);
+    rrect_v(top.x, top.y, w, h, 1.0 * r.k, tint_light(cover, 0.1), shade(cover, 0.75));
+    let sp = r.p(0.0, hip_y + 9.0);
+    draw_rectangle(sp.x - 0.5 * r.k, sp.y, 1.0 * r.k, h, shade(cover, 0.55));
 }
 
 /// A tray with a cup (and steam) in a waiter's hands.
@@ -2656,6 +2833,23 @@ pub fn draw_selection(feet: Vec2) {
             c::INDIGO_SOFT,
         );
     }
+}
+
+/// Karolina's mark on the floor in the café: a soft lavender pool with a thin ring, so the
+/// one you walk stands out from the crew in the same apron (steady: nothing pulses). Draw it
+/// under her like `draw_selection`; the selection ring replaces it.
+pub fn draw_owner_mark(feet: Vec2) {
+    let (rx, ry) = (21.0, 8.5);
+    radial(
+        feet.x,
+        feet.y,
+        rx,
+        ry,
+        alpha(c::LAVENDER_RIM, 0.42),
+        alpha(c::LAVENDER_RIM, 0.0),
+    );
+    // (a solid violet ring — the selection's ring is dashed)
+    arc(feet, rx * 0.86, ry * 0.86, 0.0, PI * 2.0, 2.0, alpha(c::INDIGO_GLOW, 0.8));
 }
 
 /// A soft cutscene "spotlight" on an actor: a floor glow + a column of light.

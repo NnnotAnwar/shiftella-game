@@ -159,6 +159,7 @@ pub use helper_ring::{
 pub use light::{CozyGrade, Light, Lighting, ambient_blackout, ambient_for};
 pub use look::{
     Accessory, Emote, Expression, FacialHair, Facing, HairStyle, Life, OrderKind, PersonLook,
+    SeatPastime,
     PersonPose, Pose, TableOrder, Tone, TopStyle,
 };
 pub use moments::{
@@ -175,7 +176,7 @@ pub use outside::{
 };
 pub use person::{
     SeatGesture, draw_actor_highlight, draw_cup, draw_cup_ex, draw_emote, draw_emote_ex,
-    draw_laptop, draw_paper_cup, draw_person, draw_person_ex, draw_person_life, draw_portrait,
+    draw_laptop, draw_owner_mark, draw_paper_cup, draw_person, draw_person_ex, draw_person_life, draw_portrait,
     draw_selection, draw_shiftella_logo, draw_steam, draw_steam_ex, emote_anchor, person_sort_key,
     seat_gesture, sit_anchor,
 };

@@ -69,6 +69,8 @@ pub struct Life {
     pub order: Option<TableOrder>,
     /// A seated guest glances about now and then (to the room, at the tablemate).
     pub glances: bool,
+    /// What a seated guest does between sips (a phone, a book, chin on hand, dozing).
+    pub pastime: SeatPastime,
 }
 
 impl Life {
@@ -78,6 +80,47 @@ impl Life {
             act: t,
             order: None,
             glances: false,
+            pastime: SeatPastime::None,
+        }
+    }
+}
+
+/// What a seated guest does with their hands between sips (render-only: picked from the
+/// look's seed and the hour, never from the sim's random numbers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SeatPastime {
+    /// Hands on the knees, the order in front of them.
+    #[default]
+    None,
+    /// Scrolling a phone (its screen lights the face at night).
+    Phone,
+    /// Reading a book.
+    Book,
+    /// An elbow towards the table, the chin in the hand.
+    ChinOnHand,
+    /// Late in the night: the head nods forward, eyes shut (no sips meanwhile).
+    Doze,
+}
+
+impl SeatPastime {
+    /// A seated guest's pastime: fixed per person (`seed`) for the visit, and as the night
+    /// gets late (`late` 0 before ~02:30 … 1 at ~05:00) more and more of them doze off.
+    /// Deterministic and render-only.
+    pub fn pick(seed: u64, late: f32) -> SeatPastime {
+        let mut z = seed ^ 0x5eed_9a57_1e00_0001;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^= z >> 31;
+        let a = (z & 0xffff) as f32 / 65535.0;
+        let b = ((z >> 16) & 0xffff) as f32 / 65535.0;
+        if b < late.clamp(0.0, 1.0) * 0.55 {
+            return SeatPastime::Doze;
+        }
+        match a {
+            x if x < 0.22 => SeatPastime::None,
+            x if x < 0.55 => SeatPastime::Phone,
+            x if x < 0.75 => SeatPastime::Book,
+            _ => SeatPastime::ChinOnHand,
         }
     }
 }
@@ -673,6 +716,37 @@ impl PersonLook {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seat_pastimes_are_stable_varied_and_sleepier_late() {
+        let count = |late: f32, p: SeatPastime| {
+            (0..400u64).filter(|&s| SeatPastime::pick(s, late) == p).count()
+        };
+        // the same guest keeps the same pastime (no flicker frame to frame)
+        for seed in 0..100 {
+            assert_eq!(SeatPastime::pick(seed, 0.3), SeatPastime::pick(seed, 0.3));
+        }
+        // before 02:30 nobody dozes, and every pastime shows up in a crowd
+        assert_eq!(count(0.0, SeatPastime::Doze), 0);
+        for p in [
+            SeatPastime::None,
+            SeatPastime::Phone,
+            SeatPastime::Book,
+            SeatPastime::ChinOnHand,
+        ] {
+            assert!(count(0.0, p) > 30, "{p:?}");
+        }
+        // towards dawn about half of them nod off, never everyone
+        let dozing = count(1.0, SeatPastime::Doze);
+        assert!((150..=280).contains(&dozing), "{dozing}");
+        assert!(count(0.5, SeatPastime::Doze) < dozing);
+        // whoever dozes at 03:00 still dozes at 04:00
+        for seed in 0..400 {
+            if SeatPastime::pick(seed, 0.4) == SeatPastime::Doze {
+                assert_eq!(SeatPastime::pick(seed, 0.8), SeatPastime::Doze);
+            }
+        }
+    }
 
     #[test]
     fn random_look_is_deterministic() {
