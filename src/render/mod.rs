@@ -144,6 +144,7 @@ pub use floor_fx::{
 pub use furniture::{
     COUNTER_H, FURNITURE_IDS, FurnitureState, JOIN_E, JOIN_N, JOIN_S, JOIN_W, counter_joins,
     draw_furniture, furniture_lights, furniture_sort_key, holo_flicker, joins_counter,
+    pendant_shade_rect,
 };
 pub use handson::{
     CupGlyph, LatteArt, OrderMark, QUEUE_CHIP, QUEUE_LIFT, QueueIcon, TIP_COLLECT_SECS,

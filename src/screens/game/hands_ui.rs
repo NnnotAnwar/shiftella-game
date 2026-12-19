@@ -265,12 +265,15 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let mut seen: Vec<Vec2> = Vec::new();
     let mut placed: Vec<Rect> = Vec::new();
     let plain = t.small_medium().weight(crate::ui::Weight::SemiBold);
+    // the café's chatter speaks quieter than the player's wins: lighter type, a softer colour,
+    // a fainter backing and a shorter rise
+    let chatter = t.small_medium();
     for f in live {
         use hands::FloatTone as Tone;
         // the player's good work stands out from the café's chatter: an icon, its own colour,
         // a body-size label for a perfect serve, a lit edge
         let (st, icon, col) = match f.tone {
-            Tone::Plain => (plain, None, Color::from_hex(0xffd88a)),
+            Tone::Plain => (chatter, None, with_a(Color::from_hex(0xf3dcb0), 0.82)),
             Tone::Money => (plain, Some(Icon::Money), t.emerald_400),
             Tone::Good => (plain, Some(Icon::Heart), Color::from_hex(0xffc7d6)),
             Tone::Perfect => (t.strong(), Some(Icon::Sparkle), Color::from_hex(0xffe3a3)),
@@ -295,7 +298,8 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             continue;
         }
         let anchor = world_to_ui(g, ui, f.at);
-        let rise = 6.0 + 18.0 * (1.0 - (1.0 - k).powi(2));
+        let reach = if f.tone == Tone::Plain { 12.0 } else { 18.0 };
+        let rise = 6.0 + reach * (1.0 - (1.0 - k).powi(2));
         let w = ui.fonts.measure(&text, &st) + pad.x * 2.0 + icon_w;
         let h = st.line_h() + pad.y * 2.0;
         let mut r = Rect::new(anchor.x - w / 2.0, anchor.y - rise - h, w, h);
@@ -312,12 +316,13 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             r = float_clear_of(r, b);
         }
         placed.push(r);
-        fill_rrect(r, h / 2.0, with_a(t.ink, 0.55 * fade));
+        let backing = if f.tone == Tone::Plain { 0.4 } else { 0.55 };
+        fill_rrect(r, h / 2.0, with_a(t.ink, backing * fade));
         if f.tone != Tone::Plain {
             // a soft lit edge in the float's own colour
             crate::ui::draw::stroke_rrect(r, h / 2.0, 1.0, with_a(col, 0.35 * fade));
         }
-        let col = with_a(col, fade);
+        let col = with_a(col, col.a * fade);
         if let Some(icon) = icon {
             draw_icon(
                 icon,

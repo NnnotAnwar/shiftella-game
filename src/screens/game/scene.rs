@@ -1152,6 +1152,11 @@ impl WorldScene {
             .collect();
         let mut q = RenderQueue::new();
         for (sprite, origin, size, st) in &pieces {
+            // a pendant lamp hangs over everything: one whose shade would sit on the
+            // house-drink board's chalk (its name, its price) is left out there
+            if sprite == "pendant_lamp" && covers_board(*origin, &self.steady_light) {
+                continue;
+            }
             q.push_furniture(sprite, *origin, *size, *st);
         }
         // the appliances' evening (v0.2): the warm lamp, the pot, the cake, the milk, the bag
@@ -1949,6 +1954,13 @@ fn interior_fill_strength(ambient: Color) -> f32 {
     INTERIOR_FILL_STRENGTH * dark
 }
 
+/// Would a pendant lamp at `origin` hang its shade over one of the board faces `boards`
+/// (world rects)? Its light stays; only the shade is not drawn over the chalk.
+fn covers_board(origin: Vec2, boards: &[Rect]) -> bool {
+    let shade = crate::render::pendant_shade_rect(origin);
+    boards.iter().any(|b| b.overlaps(&shade))
+}
+
 /// Tile-aligned x positions (world px) for the bar's pendant lamps: one every ~2.5 tiles,
 /// inset from the counter's ends.
 fn bar_pendant_columns(x0: f32, x1: f32) -> Vec<f32> {
@@ -1968,6 +1980,18 @@ fn bar_pendant_columns(x0: f32, x1: f32) -> Vec<f32> {
 #[cfg(test)]
 mod bar_light_tests {
     use super::*;
+
+    #[test]
+    fn a_pendant_over_the_board_face_is_left_out_others_stay() {
+        let lamp = vec2(5.0 * TILE, 4.0 * TILE);
+        let shade = crate::render::pendant_shade_rect(lamp);
+        // a board face right where the shade hangs; one far away; none at all
+        let face = Rect::new(shade.x - 20.0, shade.y + 4.0, 100.0, 60.0);
+        assert!(covers_board(lamp, &[face]));
+        let far = Rect::new(shade.x + 400.0, shade.y, 100.0, 60.0);
+        assert!(!covers_board(lamp, &[far]));
+        assert!(!covers_board(lamp, &[]));
+    }
 
     #[test]
     fn bar_pendants_are_spread_over_the_counter_and_stay_on_it() {

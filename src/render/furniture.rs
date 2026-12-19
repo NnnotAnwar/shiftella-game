@@ -1352,7 +1352,7 @@ pub fn draw_furniture(sprite: &str, tile_origin: Vec2, size: (u8, u8), state: &F
             draw_floor_shade(cx, sy, state.active, lit_t, lit_b);
         }
         "pendant_lamp" => {
-            let ly = cy - 96.0;
+            let ly = cy - PENDANT_DROP;
             // the cord rises to the "ceiling" and fades — it doesn't cross out the hall
             quad(
                 [
@@ -1587,6 +1587,17 @@ pub fn draw_furniture(sprite: &str, tile_origin: Vec2, size: (u8, u8), state: &F
             ellipse(q.x, q.y + 6.5, 1.3, 1.3, WHITE);
         }
     }
+}
+
+/// How far above its tile's middle a pendant lamp's shade hangs (world px).
+const PENDANT_DROP: f32 = 96.0;
+
+/// A pendant lamp's shade with its bulb glow (world px) for a 1×1 piece at `tile_origin`:
+/// what may hang over something drawn below it in depth (the house-drink board's chalk).
+pub fn pendant_shade_rect(tile_origin: Vec2) -> Rect {
+    let cx = tile_origin.x + TILE / 2.0;
+    let ly = tile_origin.y + TILE / 2.0 - PENDANT_DROP;
+    Rect::new(cx - 18.0, ly - 12.0, 36.0, 26.0)
 }
 
 /// The shade of a pendant lamp in the current decor style (`ly` — the shade's mouth line).

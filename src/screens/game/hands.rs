@@ -158,7 +158,7 @@ impl FloatTone {
     /// Seconds the float shows (it rises and fades over that).
     pub fn secs(self) -> f32 {
         match self {
-            FloatTone::Plain => 1.4,
+            FloatTone::Plain => 1.2,
             FloatTone::Money => 1.8,
             FloatTone::Good => 2.0,
             FloatTone::Perfect => 2.6,
@@ -167,6 +167,29 @@ impl FloatTone {
 
     /// The longest any float shows.
     pub const MAX_SECS: f32 = 2.6;
+}
+
+/// Seconds between two pieces of the café's chatter: the next waits its turn.
+pub const CHATTER_GAP: f32 = 0.7;
+/// Chatter that would wait longer than this is stale news and is dropped.
+pub const CHATTER_MAX_WAIT: f32 = 2.1;
+
+/// Queues a piece of the café's chatter (an appliance finishing): born while another one is
+/// still rising, it waits [`CHATTER_GAP`] after the last, so three appliances finishing at
+/// once over the counter read one by one instead of piling up (the stacking in the HUD keeps
+/// the brief overlap apart). Too far down the queue it is dropped.
+pub fn queue_chatter(floats: &mut Vec<Float>, mut f: Float) {
+    let last = floats
+        .iter()
+        .filter(|o| o.tone == FloatTone::Plain)
+        .map(|o| o.born)
+        .fold(f32::NEG_INFINITY, f32::max);
+    let born = f.born.max(last + CHATTER_GAP);
+    if born - f.born > CHATTER_MAX_WAIT {
+        return;
+    }
+    f.born = born;
+    floats.push(f);
 }
 
 /// A coin on a table as the player sees it (the sim's `TipCoin` id → a render coin).
@@ -601,6 +624,23 @@ impl GameScreen {
                 args,
                 tone,
             });
+        }
+        // three appliances finishing together over the counter (the prep half hour)
+        for (text, dx) in [
+            ("equip.done.warm_up", -60.0),
+            ("equip.done.milk", 0.0),
+            ("equip.done.soup_on", 60.0),
+        ] {
+            queue_chatter(
+                &mut self.hands.floats,
+                Float {
+                    at: head + vec2(dx, 90.0),
+                    text: text.into(),
+                    born: self.time,
+                    args: Vec::new(),
+                    tone: FloatTone::Plain,
+                },
+            );
         }
     }
 
@@ -1749,13 +1789,16 @@ impl GameScreen {
                         .extend_from_slice(equip_sounds(*action, kind));
                     self.hands.tut.bump("equip_done");
                     if let Some(at) = top(&self.world, *uid) {
-                        self.hands.floats.push(Float {
-                            at,
-                            text: format!("equip.done.{}", action.id()),
-                            born: self.time,
-                            args: Vec::new(),
-                            tone: FloatTone::Plain,
-                        });
+                        queue_chatter(
+                            &mut self.hands.floats,
+                            Float {
+                                at,
+                                text: format!("equip.done.{}", action.id()),
+                                born: self.time,
+                                args: Vec::new(),
+                                tone: FloatTone::Plain,
+                            },
+                        );
                     }
                 }
                 let _ = content;
@@ -2532,5 +2575,52 @@ fn equip_sounds(
         A::Milk => &[(Sfx::FridgeDoor, 0.7), (Sfx::BottleClink, 0.5)],
         A::CountTill => &[(Sfx::TillCoins, 0.8)],
         A::Trash => &[(Sfx::TrashBag, 0.7), (Sfx::DoorOutside, 0.55)],
+    }
+}
+
+#[cfg(test)]
+mod chatter_tests {
+    use super::*;
+
+    fn chat(born: f32) -> Float {
+        Float {
+            at: vec2(0.0, 0.0),
+            text: "equip.done.milk".into(),
+            born,
+            args: Vec::new(),
+            tone: FloatTone::Plain,
+        }
+    }
+
+    #[test]
+    fn appliances_finishing_together_take_turns_and_stale_news_is_dropped() {
+        let mut fl = Vec::new();
+        for _ in 0..5 {
+            queue_chatter(&mut fl, chat(10.0));
+        }
+        let born: Vec<f32> = fl.iter().map(|f| f.born).collect();
+        // one now, the next ones a gap apart; the fifth would wait too long
+        assert_eq!(born.len(), 4, "{born:?}");
+        for w in born.windows(2) {
+            assert!((w[1] - w[0] - CHATTER_GAP).abs() < 1e-4, "{born:?}");
+        }
+        // a player's win is not chatter: the queue only counts the café's own news
+        let mut fl = vec![chat(10.0)];
+        let mut win = chat(10.5);
+        win.tone = FloatTone::Perfect;
+        fl.push(win);
+        queue_chatter(&mut fl, chat(10.0));
+        assert_eq!(fl[2].born, 10.0 + CHATTER_GAP);
+        // a quiet moment later: shown at once
+        queue_chatter(&mut fl, chat(20.0));
+        assert_eq!(fl[3].born, 20.0);
+    }
+
+    #[test]
+    fn chatter_is_the_shortest_float() {
+        for t in [FloatTone::Money, FloatTone::Good, FloatTone::Perfect] {
+            assert!(FloatTone::Plain.secs() < t.secs());
+        }
+        assert!(CHATTER_GAP < FloatTone::Plain.secs());
     }
 }
