@@ -851,7 +851,7 @@ impl WorldScene {
             let (w, h) = macroquad::miniquad::window::screen_size();
             (w as u32, h as u32)
         }));
-        draw_outside(self.street, t);
+        draw_outside_at(self.street, t, &world.town().name);
         crate::profile::mark("world.outside");
         draw_outside_season(self.street, &look, t);
         draw_train(self.street, train_p, t);

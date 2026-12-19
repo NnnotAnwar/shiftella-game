@@ -425,8 +425,15 @@ fn draw_pavement_baked(street: [u32; 4], bounds: Rect, meshes: &[macroquad::mode
     })
 }
 
-/// The street behind the café in the world rect `rect_world` (bottom = the café's back wall).
+/// The street behind the café in the world rect `rect_world` (bottom = the café's back wall),
+/// at the story's station.
 pub fn draw_outside(rect_world: Rect, t: f32) {
+    draw_outside_at(rect_world, t, crate::sim::STORY_TOWN);
+}
+
+/// [`draw_outside`] with the town on the platform's name board (a Sandbox café in Kraków
+/// doesn't sit at Praha-Holešovice).
+pub fn draw_outside_at(rect_world: Rect, t: f32, station: &str) {
     let r = rect_world;
     let b = bands(r);
 
@@ -583,19 +590,25 @@ pub fn draw_outside(rect_world: Rect, t: f32) {
         glow(px, py0 - 40.0, 14.0, alpha(c::INDIGO_SOFT, 0.5));
         px += 5.0 * TILE;
     }
-    // station name board
+    // station name board (wider for a longer name)
     let sign_x = r.x + r.w * 0.62;
+    let station = match station.trim() {
+        "" => crate::sim::STORY_TOWN,
+        s => s,
+    }
+    .to_uppercase();
+    let board_w = (world_text_width(&station, 12.0) + 24.0).max(156.0);
     rrect_v(
-        sign_x - 78.0,
+        sign_x - board_w / 2.0,
         py0 + 14.0,
-        156.0,
+        board_w,
         22.0,
         4.0,
         Color::from_hex(0x2f3b7a),
         Color::from_hex(0x232c60),
     );
     world_text(
-        "PRAHA-HOLEŠOVICE",
+        &station,
         vec2(sign_x, py0 + 30.0),
         12.0,
         WHITE,
