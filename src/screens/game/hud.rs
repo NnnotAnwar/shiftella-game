@@ -1230,6 +1230,15 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // it is checked against are the ones over where it is drawn
     let sw = ui.screen().w;
     r.x = r.x.clamp(8.0, (sw - r.w - 8.0).max(8.0));
+    // never under an open panel (drawn after it): beside it, or not at all (QA 2026-12-19: a
+    // regular's line stuck out of the crew card's edge, cut in half). Sideways only, and before
+    // the HUD check below, so the cards over its new place are the ones it keeps clear of
+    if let Some(panel) = g.panel_rect {
+        match bubble_beside_panel(r, panel, sw) {
+            Some(moved) => r = moved,
+            None => return,
+        }
+    }
     let top = g
         .anchors
         .iter()
@@ -1322,9 +1331,48 @@ pub(crate) fn bubble_clear_of(mut r: Rect, stack: Rect) -> Rect {
     r
 }
 
+/// A speech bubble `r` moved off an open panel `panel` on a screen `sw` wide: to its right,
+/// else to its left, at the same height; `None` when it fits on neither side (it waits until
+/// the panel closes). Untouched when they don't meet.
+pub(crate) fn bubble_beside_panel(mut r: Rect, panel: Rect, sw: f32) -> Option<Rect> {
+    const GAP: f32 = 8.0;
+    if !r.overlaps(&panel.grow(GAP / 2.0)) {
+        return Some(r);
+    }
+    let right = panel.right() + GAP;
+    let left = panel.x - GAP - r.w;
+    if right + r.w <= sw - GAP {
+        r.x = right;
+    } else if left >= GAP {
+        r.x = left;
+    } else {
+        return None;
+    }
+    Some(r)
+}
+
 #[cfg(test)]
 mod bubble_tests {
     use super::*;
+
+    /// QA 2026-12-19: Vera's line ran under the crew card and stuck out of its edge.
+    #[test]
+    fn a_bubble_steps_aside_from_an_open_panel() {
+        let crew = Rect::new(12.0, 88.0, 340.0, 560.0);
+        // half under the card: right of it, same height
+        let r = bubble_beside_panel(Rect::new(250.0, 120.0, 240.0, 40.0), crew, 1280.0).unwrap();
+        assert!(!r.overlaps(&crew));
+        assert_eq!(r.y, 120.0);
+        // clear of it: untouched
+        let far = Rect::new(700.0, 300.0, 240.0, 40.0);
+        assert_eq!(bubble_beside_panel(far, crew, 1280.0), Some(far));
+        // a panel as wide as the screen: no room on either side, not drawn
+        let wide = Rect::new(8.0, 500.0, 1264.0, 200.0);
+        assert_eq!(
+            bubble_beside_panel(Rect::new(300.0, 520.0, 240.0, 40.0), wide, 1280.0),
+            None
+        );
+    }
 
     /// QA 2026-12-17: a regular's line on the street, under the toast stack.
     #[test]

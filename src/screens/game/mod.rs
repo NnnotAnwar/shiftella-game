@@ -320,6 +320,9 @@ pub struct GameScreen {
     /// Where the speech bubble was drawn last frame: the floats keep clear of it (it is drawn
     /// after them and would cover a «Just right · Good»).
     pub bubble_rect: Option<Rect>,
+    /// Where the open side panel (crew card, build bar, …) was drawn last frame: the speech
+    /// bubble, drawn before it, keeps clear of it instead of being cut by its edge.
+    pub panel_rect: Option<Rect>,
     /// Karolina's hands-on loop: order card, mini-game, rail, coins, … (see `hands`).
     pub hands: hands::Hands,
     /// Settings: relaxed mini-games (copied from the settings each frame).
@@ -428,6 +431,7 @@ impl GameScreen {
             times: FrameTimes::default(),
             anchors: Vec::new(),
             bubble_rect: None,
+            panel_rect: None,
             automation: std::env::var("SHIFTELLA_SHOT").is_ok(),
             reading: Default::default(),
             hands: hands::Hands::default(),
@@ -1976,6 +1980,10 @@ impl GameScreen {
                 Some(Panel::Restore) => restore_ui::panel(self, ui, cx),
                 None => {}
             }
+            self.panel_rect = self
+                .panel
+                .and_then(|_| self.anchors.iter().rev().find(|a| a.0 == "panel"))
+                .map(|a| a.1);
             if self.world.phase() == Phase::Day && self.summary.is_none() {
                 day::planning(self, ui, cx);
             }
