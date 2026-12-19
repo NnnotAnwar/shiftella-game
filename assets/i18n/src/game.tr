@@ -690,6 +690,12 @@ en {train} pulls into Holešovice
 uk {train} прибуває в Голешовиці
 ru {train} прибывает в Голешовице
 
+ui.ticker.train_sandbox
+cs {train} přijíždí na nádraží
+en {train} pulls into the station
+uk {train} прибуває на вокзал
+ru {train} прибывает на вокзал
+
 ui.ticker.weather
 cs Počasí: {weather}
 en Weather: {weather}

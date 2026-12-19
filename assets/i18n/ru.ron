@@ -4316,6 +4316,7 @@
     "ui.ticker.staff_sick": "{name} сегодня болеет",
     "ui.ticker.staff_walked_out": "{name} уходит со смены",
     "ui.ticker.train": "{train} прибывает в Голешовице",
+    "ui.ticker.train_sandbox": "{train} прибывает на вокзал",
     "ui.ticker.weather": "Погода: {weather}",
     "ui.tipjar.count": "Посчитать банку",
     "ui.tipjar.goal": "Следующая цель банки: {amount}",

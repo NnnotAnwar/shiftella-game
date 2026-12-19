@@ -4316,6 +4316,7 @@
     "ui.ticker.staff_sick": "{name} dnes stůně",
     "ui.ticker.staff_walked_out": "{name} opouští směnu",
     "ui.ticker.train": "{train} přijíždí do Holešovic",
+    "ui.ticker.train_sandbox": "{train} přijíždí na nádraží",
     "ui.ticker.weather": "Počasí: {weather}",
     "ui.tipjar.count": "Spočítat sklenici",
     "ui.tipjar.goal": "Další cíl sklenice: {amount}",

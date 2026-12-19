@@ -999,8 +999,14 @@ impl GameScreen {
                     .find(|s| s.id == station)
                     .map(|s| s.name.clone())
                     .unwrap_or(station);
+                // a Sandbox café isn't at Holešovice: its line names no station
+                let key = if self.world.mode() == sim::Mode::Sandbox {
+                    "ui.ticker.train_sandbox"
+                } else {
+                    "ui.ticker.train"
+                };
                 let t = tr(
-                    "ui.ticker.train",
+                    key,
                     &[("train".into(), name), ("station".into(), st)],
                 );
                 self.push_ticker(Icon::Train, t);

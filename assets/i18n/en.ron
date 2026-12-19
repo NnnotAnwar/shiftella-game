@@ -4316,6 +4316,7 @@
     "ui.ticker.staff_sick": "{name} is sick tonight",
     "ui.ticker.staff_walked_out": "{name} walked out of the shift",
     "ui.ticker.train": "{train} pulls into Holešovice",
+    "ui.ticker.train_sandbox": "{train} pulls into the station",
     "ui.ticker.weather": "Weather: {weather}",
     "ui.tipjar.count": "Count the jar",
     "ui.tipjar.goal": "Next jar goal: {amount}",
