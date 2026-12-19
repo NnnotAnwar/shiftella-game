@@ -599,3 +599,53 @@ fn the_cold_bias_is_small_and_off_on_mild_nights() {
             .all(|b| b.1 >= -t.door_penalty - 1e-4 && b.1 <= t.warm_bonus + 1e-4)
     );
 }
+
+#[test]
+fn the_radiator_is_a_warm_spot_on_a_cold_night() {
+    use crate::content::Weather;
+    let c = content();
+    let t = &c.handson.tuning.cold_night;
+    let rad = c.furniture_def("radiator_bed").expect("the radiator");
+    assert!(
+        t.warm_tags.iter().any(|tag| rad.has_tag(tag)),
+        "the radiator draws guests on a cold night"
+    );
+    let mut w = night(&c, 3, Difficulty::Cozy);
+    w.weather = Weather::Snow;
+    let doors = w.grid.door_tiles();
+    // the seat farthest from the door (no draught), then a radiator on a free tile beside it
+    let all = guests::seats(&w, &c);
+    let far = |s: &guests::SeatInfo| {
+        doors
+            .iter()
+            .map(|d| grid::chebyshev(*d, s.tile))
+            .min()
+            .unwrap_or(0)
+    };
+    let seat = all.iter().max_by_key(|s| far(s)).expect("seats").clone();
+    let refs: Vec<&guests::SeatInfo> = all.iter().collect();
+    let before = guests::cold_seat_bias(&w, &c, &refs);
+    let key = (seat.uid, seat.idx);
+    let bias = |v: &[((u32, u8), f32)]| v.iter().find(|b| b.0 == key).map_or(0.0, |b| b.1);
+    assert_eq!(bias(&before), 0.0, "{seat:?}: no draught, nothing warm yet");
+    let placed = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)]
+        .iter()
+        .any(|(dx, dy)| {
+            super::commands::place_free(
+                &mut w,
+                &c,
+                "radiator_bed",
+                seat.tile.0 + dx,
+                seat.tile.1 + dy,
+                0,
+            )
+        });
+    assert!(placed, "room for a radiator beside {seat:?}");
+    let all = guests::seats(&w, &c);
+    let refs: Vec<&guests::SeatInfo> = all.iter().collect();
+    let after = guests::cold_seat_bias(&w, &c, &refs);
+    assert!(
+        (bias(&after) - t.warm_bonus).abs() < 1e-4,
+        "{seat:?} beside the radiator: {after:?}"
+    );
+}

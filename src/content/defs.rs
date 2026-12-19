@@ -868,6 +868,8 @@ pub const FURNITURE_TAGS: &[&str] = &[
     "door",
     "power_socket",
     "grandma",
+    // a cold night's guests like a seat beside it (`handson.ron` → `cold_night.warm_tags`)
+    "warm",
 ];
 
 #[derive(Debug, Clone, Deserialize)]

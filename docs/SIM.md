@@ -778,7 +778,7 @@ chip and a tooltip line on the build card. Only pieces in the hall count, each *
 | newspaper stand | night 3 | solo guests +15 % patience |
 | waiting-room bench | night 5 | 2 seats; travelers / train crew +15 % patience |
 | station clock | night 8 | +2 satisfaction for shift workers, nurses, taxi drivers, train crew |
-| radiator with a cat bed | night 10 | +2 coziness in frost / Advent / first snow / snow; the cat sleeps on it |
+| radiator with a cat bed | night 10 | +2 coziness in frost / Advent / first snow / snow; tagged `warm` (cold nights: seats beside it +1.5); the cat sleeps on it |
 | board-game shelf | reputation 40 (2 ★) | +3 satisfaction for parties of 3+ |
 | railway poster | photos restored or night 16 | beauty, station-retro theme |
 | fish tank | reputation 60 (3 ★) | +2 satisfaction within 2 tiles |
@@ -1078,7 +1078,7 @@ night start); `Party.extra_seat` / `Party.rounds` and `NightSummary.payoff` are 
   **Cold nights** (`handson.ron` → `cold_night`, weathers Snow / Storm,
   `guests::cold_seat_bias`): a seat loses up to `door_penalty` (2) by the door, fading to 0
   `draught_tiles` (5) away, and gains `warm_bonus` (1.5) within `warm_tiles` of a piece tagged
-  `warm`; every other night the score is unchanged. Story Classic, 108 seeds: see the commit.
+  `warm` (the radiator; content validation fails if no piece carries a `warm_tags` tag); every other night the score is unchanged. Story Classic, 108 seeds: see the commit.
 * **To go (0.2.2, `sim::to_go`, data `purchases.ron` → `to_go`).** No seat, a plain party
   (never a regular, never a wish party) whose order has something in `categories` (Drink,
   Dessert) takes it to go with chance `chance` 0.9 (Classic `classic_chance` 0.65), rolled

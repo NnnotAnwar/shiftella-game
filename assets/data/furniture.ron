@@ -62,7 +62,7 @@
      perks: [Patience(mul: 1.15, archetypes: ["travelers", "train_crew"], tip: "passengers")]),
     (id: "station_clock", sprite: "station_clock", category: Decor, size: (1, 1), price: 2400, tags: ["decor"], beauty: 2.0, unlock_night: 8,
      perks: [Satisfaction(add: 2.0, archetypes: ["nurses", "shift_workers", "taxi_drivers", "train_crew"], tip: "clock")]),
-    (id: "radiator_bed", sprite: "radiator_bed", category: Decor, size: (1, 1), price: 2200, tags: ["decor", "comfort"], comfort: 1.0, beauty: 1.0, unlock_night: 10,
+    (id: "radiator_bed", sprite: "radiator_bed", category: Decor, size: (1, 1), price: 2200, tags: ["decor", "comfort", "warm"], comfort: 1.0, beauty: 1.0, unlock_night: 10,
      perks: [Cozy(add: 2.0, when: [Any([SeasonPhase("frost"), SeasonPhase("advent"), SeasonPhase("first_snow"), Weather(Snow)])], tip: "cold"),
              CatBed(tip: "cat")]),
     (id: "board_games", sprite: "board_games", category: Decor, size: (1, 1), price: 1900, tags: ["decor"], beauty: 1.5,

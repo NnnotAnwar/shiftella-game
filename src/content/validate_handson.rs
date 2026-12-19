@@ -214,6 +214,16 @@ pub(super) fn validate(c: &Content, i18n: &I18n, ix: &Index<'_>, out: &mut Vec<S
     }
 
     tuning(&mut v, h);
+    // a cold night's warm spots: a real furniture tag that some piece carries (a typo, or a
+    // tag no piece has, would quietly leave the warm bonus with nothing to point at)
+    for tag in &h.tuning.cold_night.warm_tags {
+        v.tag(tag, "handson.ron cold_night.warm_tags");
+        if !c.furniture.iter().any(|f| f.has_tag(tag)) {
+            v.push(format!(
+                "handson.ron cold_night.warm_tags: no furniture is tagged `{tag}`"
+            ));
+        }
+    }
     recipes(&mut v, c);
     wishes(&mut v, c);
     moments(&mut v, c);
@@ -295,6 +305,8 @@ fn tuning(v: &mut Ctx, h: &HandsOn) {
     ] {
         v.unit(x, what, ctx);
     }
+    // a cold night's warm spots must name a real furniture tag (a typo, or a tag no piece
+    // carries, would quietly leave the warm bonus with nothing to point at)
     let m = &t.match_tiers;
     if !(m.perfect > m.good && m.good > m.okay && m.okay > 0.0) {
         v.push(format!(

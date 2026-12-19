@@ -310,10 +310,11 @@ to finish the story.
 * **Decor that does a little something.** Some pieces have one small perk, shown as a chip
   and a line in the tooltip: an umbrella stand by the door warms wet nights, a newspaper
   stand keeps solo guests patient, a waiting-room bench suits passengers, a station clock
-  pleases those who live by shifts, the radiator steams in the cold and the cat sleeps on its
-  bed, board games please groups, a fish tank the tables beside it, and an upright piano may
-  get played late at night. Some unlock by night, others with reputation, a restoration or
-  Advent — a locked card says how. Decor never stands in the doorway.
+  pleases those who live by shifts, the radiator steams in the cold (on snowy and stormy
+  nights guests like the seats beside it) and the cat sleeps on its bed, board games please
+  groups, a fish tank the tables beside it, and an upright piano may get played late at
+  night. Some unlock by night, others with reputation, a restoration or Advent — a locked
+  card says how. Decor never stands in the doorway.
 * **While holding a piece** the atmosphere meter and a little label over the piece show how
   much coziness it would add or take (`+0,6`), the lamps' warm pools appear with the seats
   they light (a warm dot = lit, a violet ring = in the dark), and decor shows its 3-tile
@@ -342,7 +343,7 @@ to finish the story.
 * **Cold nights** (snow, storm) say so in the HUD's weather (*Snow · cold night*; hover the
   weather for what it means): guests ask for warm drinks and soup (the wishes already follow
   the weather) and, given the choice, sit away from the door's draught and next to anything
-  warm (`handson.ron` → `cold_night`; a piece tagged `warm` draws them).
+  warm (`handson.ron` → `cold_night`; a piece tagged `warm` — the radiator — draws them).
 
 ## Karolina's own small life: the walk home and the back step
 
