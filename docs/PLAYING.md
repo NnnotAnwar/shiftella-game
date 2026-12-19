@@ -818,9 +818,11 @@ picks the way, `SHIFTELLA_T=<seconds>` jumps into the scene, `SHIFTELLA_WEATHER=
 sets the sky, `SHIFTELLA_NIGHT` the season.
 `SHIFTELLA_SCENE=story_marker|story_card` plays story night 8 (or `SHIFTELLA_NIGHT`) to
 `SHIFTELLA_TIME` (default 23:00) until a stranger carries a story (if none came within 30 min,
-`SHIFTELLA_STORY=<id>` — default `call` — is put on a seated stranger) and shows the marker /
-its card. `SHIFTELLA_SCENE=storm` plays night 29 to 01:20 with the blankets and the soup asked
-for (the Snowed-in card, the toasts); `storm_talk` to the 03:00 talk, `SHIFTELLA_LINE=n` its
+`call` is put on a seated stranger) and shows the marker / its card; with `SHIFTELLA_STORY=<id>`
+that story is put on a seated stranger at `SHIFTELLA_TIME` (filters not checked) and its card shown.
+`SHIFTELLA_STORY_ANSWER=<answer>` (with `story_card`) answers it and plays on `SHIFTELLA_STORY_WAIT`
+minutes (default 35): the reaction, the night-log toast and a "later" beat's toast.
+`SHIFTELLA_SCENE=storm` plays night 29 to 01:20 with the blankets and the soup asked for (the Snowed-in card, the toasts); `storm_talk` to the 03:00 talk, `SHIFTELLA_LINE=n` its
 line (0 = the narration).
 `SHIFTELLA_SCENE=auto_pause` plays story night 3 (or `SHIFTELLA_NIGHT`) to `SHIFTELLA_TIME`
 (default 00:30), starts `SHIFTELLA_EVENT=<id>` (default `storm`) and shows the night auto-paused

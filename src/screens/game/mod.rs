@@ -1047,6 +1047,13 @@ impl GameScreen {
                 self.notices
                     .push(Notice::ChoiceResolved { event: id, choice });
             }
+            SimEvent::Toast { key } if key.starts_with("story.") => {
+                // a little story's later beat: a whole sentence, so it goes in the body
+                let t = tr(&key, &[]);
+                self.push_ticker(Icon::Heart, t.clone());
+                let title = tr("story.toast", &[]);
+                self.toast(ToastKind::Info, Icon::Heart, title, Some(t));
+            }
             SimEvent::Toast { key } => {
                 let t = tr(&key, &[]);
                 self.push_ticker(Icon::Info, t.clone());

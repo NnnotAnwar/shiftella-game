@@ -11,7 +11,13 @@
 // kind: a mild reaction and a small `effects`. Ignoring a story is fine — it fades.
 //
 // Filters: `archetypes` (empty = any stranger), `female` / `elder` (the persona), `party`
-// (min, max size), `from` / `until` (clock, night order), `wet` (only when it rains / snows).
+// (min, max size), `from` / `until` (clock, night order), `wet` (only when it rains / snows),
+// `platform` (only a party that came in off a train, through the platform door), `happening`
+// (sandbox town life: only on a night with that happening), `when` (hands-on conditions, e.g.
+// `[SeasonPhase("frost")]`), `weight` (default 1: a story with a narrow window may weigh more).
+// `when` / `happening` stories are situational: they never hold the sandbox's pool shut.
+// A "later" beat is an answer's `Later(minutes: …, effects: [Toast("story.<id>.later")])` (or
+// `NextNight([...])` for the next evening): one short line, written for the toast.
 // Texts are written in the present tense and without pronouns where a language would need a
 // gender (cs/uk/ru); reactions are the guest's own words, also gender-free.
 #![enable(implicit_some)]
@@ -19,8 +25,9 @@
     // story nights from this one (night 1 belongs to the tutorial); the sandbox from night 1
     from_night: 2,
     // stories a night: the budget is 0, 1 or 2 with these weights (one at a time) — about
-    // 0.8 a night, so the 22 vignettes last the whole 30-night story
-    per_night: [0.35, 0.5, 0.15],
+    // 0.9 a night (0.4.1: was 0.8 for 22; the 6 winter / platform / town-life ones joined
+    // without crowding the old ones out), so the 28 vignettes last the whole 30-night story
+    per_night: [0.3, 0.5, 0.2],
     // when they may appear (minutes after 22:00): 22:20 – 04:40
     from_minute: 20,
     until_minute: 400,
@@ -202,6 +209,65 @@
             (id: "look", good: true, effects: [TargetSatisfaction(15.0), Tip(min: 20, max: 60)]),
             (id: "cocoa", good: true, effects: [TargetSatisfaction(12.0)]),
             (id: "nod", effects: [TargetSatisfaction(4.0)]),
+         ]),
+        // ── 0.4.1: winter, the platform door, town life ──
+        (id: "cukrovi",
+         archetypes: ["shift_workers", "nurses", "drone_operators", "students", "travelers", "train_crew"],
+         elder: false, party: (1, 2),
+         when: [Any([SeasonPhase("advent"), SeasonPhase("first_snow")])],
+         weight: 1.5,
+         answers: [
+            (id: "share", good: true, effects: [TargetSatisfaction(12.0), GuestSatisfactionNear(add: 4.0, tiles: 6), Coziness(add: 1.5, minutes: 60),
+                Later(minutes: 25, effects: [Toast("story.cukrovi.later")])]),
+            (id: "tea", good: true, effects: [TargetSatisfaction(14.0), TargetStay(15)]),
+            (id: "word", effects: [TargetSatisfaction(5.0)]),
+         ]),
+        (id: "gloves",
+         party: (1, 2),
+         when: [SeasonPhase("frost")],
+         weight: 1.5,
+         answers: [
+            (id: "box", good: true, effects: [TargetSatisfaction(14.0), NextNight([Toast("story.gloves.later")])]),
+            (id: "cup", good: true, effects: [TargetSatisfaction(12.0), TargetStay(10)]),
+            (id: "tea", effects: [TargetSatisfaction(5.0)]),
+         ]),
+        (id: "first_night",
+         archetypes: ["travelers"],
+         elder: false, party: (1, 1), platform: true,
+         answers: [
+            (id: "welcome", good: true, effects: [TargetSatisfaction(15.0), ThankYouNote(None)]),
+            (id: "stay", good: true, effects: [TargetSatisfaction(12.0), TargetStay(30),
+                Later(minutes: 30, effects: [Toast("story.first_night.later")])]),
+            (id: "luck", effects: [TargetSatisfaction(5.0)]),
+         ]),
+        // (a stallholder on the way to the square: any town's night people, well before the
+        // 04:20 breakfast rush — a rush holds the stories back)
+        (id: "flowers",
+         archetypes: ["night_wanderer", "insomniacs", "shift_workers", "travelers"],
+         happening: "market_morning", from: "01:00",
+         weight: 3.0,
+         answers: [
+            (id: "tables", good: true, effects: [TargetSatisfaction(12.0), Coziness(add: 2.0, minutes: None),
+                NextNight([Coziness(add: 1.0, minutes: None), Toast("story.flowers.later")])]),
+            (id: "breakfast", good: true, effects: [TargetSatisfaction(15.0), Tip(min: 20, max: 50)]),
+            (id: "word", effects: [TargetSatisfaction(5.0)]),
+         ]),
+        (id: "screens",
+         archetypes: ["drone_operators", "insomniacs", "night_wanderer"],
+         party: (1, 1),
+         answers: [
+            (id: "face_down", good: true, effects: [TargetSatisfaction(14.0), TargetStay(15)]),
+            (id: "window", good: true, effects: [TargetSatisfaction(12.0), Later(minutes: 30, effects: [Toast("story.screens.later")])]),
+            (id: "coffee", effects: [TargetSatisfaction(5.0)]),
+         ]),
+        (id: "czech",
+         archetypes: ["students", "travelers", "shift_workers", "drone_operators", "nurses"],
+         party: (1, 2),
+         answers: [
+            (id: "slow", good: true, effects: [TargetSatisfaction(14.0), Tip(min: 20, max: 40)]),
+            (id: "twister", good: true, effects: [TargetSatisfaction(12.0), GuestSatisfactionNear(add: 3.0, tiles: 4),
+                Later(minutes: 20, effects: [Toast("story.czech.later")])]),
+            (id: "english", effects: [TargetSatisfaction(5.0)]),
          ]),
     ],
 

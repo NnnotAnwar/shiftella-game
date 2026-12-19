@@ -23,7 +23,7 @@ use super::rng::{Rng, hash_str};
 use super::systems::{Highlight, WalkKind, XTarget};
 use super::types::*;
 use super::world::*;
-use crate::content::handson::{Fx, HighlightKind};
+use crate::content::handson::{Cond, Fx, HighlightKind};
 use crate::content::{ClockTime, Content};
 
 // ---------------------------------------------------------------------------------------------
@@ -76,6 +76,15 @@ pub struct StoryDef {
     /// Only on a wet / snowy night.
     #[serde(default)]
     pub wet: bool,
+    /// Only for a party that came in off a train (through the platform door).
+    #[serde(default)]
+    pub platform: bool,
+    /// Sandbox town life: only on a night with this happening (`town_life.ron`).
+    #[serde(default)]
+    pub happening: Option<String>,
+    /// Hands-on conditions that must all hold now (e.g. `SeasonPhase("frost")`).
+    #[serde(default)]
+    pub when: Vec<Cond>,
     #[serde(default = "one")]
     pub weight: f32,
     pub answers: Vec<AnswerDef>,
@@ -93,6 +102,11 @@ impl StoryDef {
     /// The polaroid caption of a good answer (`{name}`).
     pub fn caption_key(&self) -> String {
         format!("journal.caption.story.{}", self.id)
+    }
+    /// Told only on some nights (a season phase, a town happening): it never holds the
+    /// sandbox's pool shut — the others start over without it, it comes when its night does.
+    pub fn situational(&self) -> bool {
+        !self.when.is_empty() || self.happening.is_some()
     }
     pub fn answer(&self, id: &str) -> Option<&AnswerDef> {
         self.answers.iter().find(|a| a.id == id)
@@ -321,7 +335,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
 }
 
 /// Sandbox: every story this town's guests could carry was told (a story whose archetypes
-/// never come here doesn't count).
+/// never come here doesn't count, nor a situational one: a season's, a happening's).
 fn pool_spent(w: &World, content: &Content) -> bool {
     let here = |arch: &str| {
         content.guest(arch).is_some_and(|g| {
@@ -332,12 +346,13 @@ fn pool_spent(w: &World, content: &Content) -> bool {
     };
     data().stories.iter().all(|s| {
         w.stories.told.contains(&s.id)
+            || s.situational()
             || (!s.archetypes.is_empty() && !s.archetypes.iter().any(|a| here(a)))
     })
 }
 
 /// Every (story, guest, weight) that could appear now.
-fn candidates(w: &World, content: &Content) -> Vec<(String, u32, f32)> {
+pub(crate) fn candidates(w: &World, content: &Content) -> Vec<(String, u32, f32)> {
     let d = data();
     let m = w.minute();
     let told = &w.stories.told;
@@ -347,6 +362,7 @@ fn candidates(w: &World, content: &Content) -> Vec<(String, u32, f32)> {
     let spent = w.mode == Mode::Sandbox && pool_spent(w, content);
     let fresh = |id: &str| !told.contains(id) || spent;
     let wet = w.weather.is_wet() || w.weather == crate::content::Weather::Snow;
+    let tonight = w.happening_tonight_id();
     let mut out = Vec::new();
     for p in &w.parties {
         if p.regular.is_some()
@@ -393,7 +409,12 @@ fn candidates(w: &World, content: &Content) -> Vec<(String, u32, f32)> {
                 && (s.party.0..=s.party.1).contains(&size)
                 && s.from.is_none_or(|t| m as i32 >= t.minutes_since_open())
                 && s.until.is_none_or(|t| (m as i32) < t.minutes_since_open())
-                && (!s.wet || wet);
+                && (!s.wet || wet)
+                && (!s.platform || p.platform)
+                && s.happening
+                    .as_ref()
+                    .is_none_or(|h| tonight.as_deref() == Some(h.as_str()))
+                && (s.when.is_empty() || super::xlogic::holds(w, content, &s.when));
             if fits {
                 out.push((s.id.clone(), leader, s.weight.max(0.01)));
             }

@@ -1231,6 +1231,378 @@ en {name} and the new grandchild
 uk {name} і новенький онук
 ru {name} и новорождённый внук
 
+# ─────────────────────────── 23. Christmas biscuits from home (advent, first snow) ───────────────────────────
+
+story.cukrovi.text
+cs Plechovka vánočního cukroví z domova, poslaná poštou. Na jednoho je ho až moc.
+en A tin of Christmas biscuits from home, sent by post. Far too many for one.
+uk Бляшанка різдвяного печива з дому, надіслана поштою. Як на одного — забагато.
+ru Жестянка рождественского печенья из дома, пришла по почте. Одному столько не осилить.
+
+story.cukrovi.opt.share
+cs Dát talířek na pult pro všechny
+en Put a plateful out on the counter
+uk Викласти тарілку на стійку для всіх
+ru Выложить тарелку на стойку для всех
+
+story.cukrovi.opt.tea
+cs K tomu konvičku lipového čaje
+en A pot of linden tea to go with them
+uk До нього — чайничок липового чаю
+ru К нему — чайничек липового чая
+
+story.cukrovi.opt.word
+cs Říct, že voní jako domov
+en Say they smell like home
+uk Сказати, що пахне домом
+ru Сказать, что пахнет домом
+
+story.cukrovi.react.share
+cs Ano, prosím! Máma stejně každý rok peče pro celou ulici.
+en Yes, please! Mum bakes for the whole street every year anyway.
+uk Так, будь ласка! Мама щороку все одно пече на всю вулицю.
+ru Да, пожалуйста! Мама всё равно каждый год печёт на всю улицу.
+
+story.cukrovi.react.tea
+cs Teď jsou Vánoce. Ochutnejte — vanilkové rohlíčky jsou nejlepší.
+en Now it's Christmas. Try one — the vanilla crescents are the best.
+uk Ось тепер Різдво. Скуштуйте — ванільні рогалики найкращі.
+ru Вот теперь Рождество. Попробуйте — ванильные рогалики лучше всех.
+
+story.cukrovi.react.word
+cs Že jo? Vanilka a trochu stesku po domově.
+en They do, don't they? Vanilla and a little homesickness.
+uk Правда ж? Ваніль і трошки туги за домом.
+ru Правда? Ваниль и немножко тоски по дому.
+
+story.cukrovi.log
+cs {name}: plechovka cukroví z domova, konečně otevřená.
+en {name}: a tin of Christmas biscuits from home, opened at last.
+uk {name}: бляшанка різдвяного печива з дому — нарешті відкрита.
+ru {name}: жестянка рождественского печенья из дома — наконец открыта.
+
+story.cukrovi.later
+cs Talířek s cukrovím na pultu je prázdný. Jeden vanilkový rohlíček ti nechali.
+en The biscuit plate on the counter is empty. Someone saved you one vanilla crescent.
+uk Тарілка з печивом на стійці порожня. Один ванільний рогалик хтось лишив тобі.
+ru Тарелка с печеньем на стойке опустела. Один ванильный рогалик кто-то оставил тебе.
+
+journal.caption.story.cukrovi
+cs {name} a plechovka cukroví
+en {name} and a tin of Christmas biscuits
+uk {name} і бляшанка різдвяного печива
+ru {name} и жестянка рождественского печенья
+
+# ─────────────────────────── 24. gloves left on the tram (frost) ───────────────────────────
+
+story.gloves.text
+cs Rukavice zůstaly v noční tramvaji. Prsty tak zkřehlé, že se hrnek v rukou třese.
+en Gloves left behind on the night tram. Fingers so cold the cup won't keep still.
+uk Рукавички лишилися в нічному трамваї. Пальці так задубіли, що чашка тремтить.
+ru Перчатки остались в ночном трамвае. Пальцы так замёрзли, что чашка дрожит.
+
+story.gloves.opt.box
+cs Půjčit pár z krabice ztrát a nálezů
+en Lend gloves from the lost-and-found
+uk Позичити пару з коробки знахідок
+ru Дать перчатки из коробки находок
+
+story.gloves.opt.cup
+cs Nahřátý hrnek do obou dlaní
+en A warmed cup, both hands round it
+uk Нагріту чашку — в обидві долоні
+ru Нагретую чашку — в обе ладони
+
+story.gloves.opt.tea
+cs Horký čaj na účet podniku
+en Hot tea, on the house
+uk Гарячий чай від закладу
+ru Горячий чай от заведения
+
+story.gloves.react.box
+cs Trochu velké. Dokonalé. Vrátím je, slibuju.
+en A bit big. Perfect. I'll bring them back, promise.
+uk Трохи завеликі. Ідеально. Я поверну, чесне слово.
+ru Великоваты. Идеально. Я верну, честное слово.
+
+story.gloves.react.cup
+cs Ach… prsty se vracejí. Jeden po druhém.
+en Oh… the fingers are coming back. One by one.
+uk Ох… пальці оживають. Один за одним.
+ru Ох… пальцы оживают. Один за другим.
+
+story.gloves.react.tea
+cs Děkuju. Už jen ho držet pomáhá.
+en Thank you. Just holding it helps.
+uk Дякую. Навіть просто тримати — вже легше.
+ru Спасибо. Даже просто держать — уже легче.
+
+story.gloves.log
+cs {name}: mrazivá noc a zase teplé ruce.
+en {name}: a frosty night, and warm hands again.
+uk {name}: морозна ніч — і знову теплі руки.
+ru {name}: морозная ночь — и снова тёплые руки.
+
+story.gloves.later
+cs V krabici ztrát a nálezů: půjčené rukavice jsou zpátky, s lístkem „Děkuju.“
+en In the lost-and-found box: the borrowed gloves, back, with a note — "Děkuju."
+uk У коробці знахідок — позичені рукавички повернулися, із запискою: «Děkuju».
+ru В коробке забытых вещей — одолженные перчатки вернулись, с запиской: «Děkuju».
+
+journal.caption.story.gloves
+cs {name}, teplé ruce v mrazivé noci
+en {name}, warm hands on a frosty night
+uk {name}: теплі руки морозної ночі
+ru {name}: тёплые руки морозной ночью
+
+# ─────────────────────────── 25. the first night in Prague (off a train) ───────────────────────────
+
+story.first_night.text
+cs Z nočního vlaku, zítra nová práce v Praze. První dveře ve městě jsou tyhle.
+en Off the night train, a new job in Prague tomorrow. This café is the first door in the city.
+uk З нічного потяга, а завтра — нова робота в Празі. Ця кав'ярня — перші двері в місті.
+ru С ночного поезда, а завтра — новая работа в Праге. Это кафе — первая дверь в городе.
+
+story.first_night.opt.welcome
+cs První šálek v Praze na účet podniku
+en First cup in Prague: on the house
+uk Перша чашка в Празі — від закладу
+ru Первая чашка в Праге — от заведения
+
+story.first_night.opt.stay
+cs Ať tu počká na první tramvaj
+en Wait here for the first tram
+uk Дочекатися тут першого трамвая
+ru Дождаться здесь первого трамвая
+
+story.first_night.opt.luck
+cs Popřát hodně štěstí v nové práci
+en Wish luck with the new job
+uk Побажати успіху на новій роботі
+ru Пожелать удачи на новой работе
+
+story.first_night.react.welcome
+cs První šálek v novém městě. Ten si budu pamatovat.
+en The first cup in a new city. I'll remember this one.
+uk Перша чашка в новому місті. Цю я запам'ятаю.
+ru Первая чашка в новом городе. Её я запомню.
+
+story.first_night.react.stay
+cs Až do první tramvaje? Netušíte, co to dnes v noci znamená.
+en Till the first tram? You've no idea what that means tonight.
+uk До першого трамвая? Ви не уявляєте, що це сьогодні значить.
+ru До первого трамвая? Вы не представляете, что это сегодня значит.
+
+story.first_night.react.luck
+cs Děkuju. Budu potřebovat všechno — a kávu.
+en Thank you. I'll need all of it — and coffee.
+uk Дякую. Знадобиться все до краплі — і кава.
+ru Спасибо. Пригодится вся до капли — и кофе.
+
+story.first_night.log
+cs {name}: první noc v Praze začala v téhle kavárně.
+en {name}: the first night in Prague began at this café.
+uk {name}: перша ніч у Празі почалася в цій кав'ярні.
+ru {name}: первая ночь в Праге началась в этом кафе.
+
+story.first_night.later
+cs Z batohu se stal polštář. První tramvaj si může dát na čas.
+en The rucksack has become a pillow. The first tram can take its time.
+uk Рюкзак став подушкою. Перший трамвай може не поспішати.
+ru Рюкзак стал подушкой. Первый трамвай может не спешить.
+
+journal.caption.story.first_night
+cs {name}, první noc v Praze
+en {name}, the first night in Prague
+uk {name}: перша ніч у Празі
+ru {name}: первая ночь в Праге
+
+# ─────────────────────────── 26. flowers from the morning market (sandbox town life) ───────────────────────────
+
+story.flowers.text
+cs Z ranního trhu: náruč včerejších květin, které by na stánku další den nevydržely.
+en From the morning market: an armful of yesterday's flowers, too tired for another day.
+uk З ранкового ринку: оберемок учорашніх квітів, яким уже не простояти ще день.
+ru С утреннего рынка: охапка вчерашних цветов, которые на прилавке ещё день не простоят.
+
+story.flowers.opt.tables
+cs Dát je do vody na každý stůl
+en Put them in water on every table
+uk Поставити у воду на кожен столик
+ru Поставить в воду на каждый столик
+
+story.flowers.opt.breakfast
+cs Teplou snídani před trhem
+en A hot breakfast before the market
+uk Гарячий сніданок перед ринком
+ru Горячий завтрак перед рынком
+
+story.flowers.opt.word
+cs Říct, že jsou pořád krásné
+en Say they're still beautiful
+uk Сказати, що вони ще гарні
+ru Сказать, что они ещё красивые
+
+story.flowers.react.tables
+cs Líp tady než v popelnici. Sem se hodí.
+en Better here than in the bin. They suit the place.
+uk Краще тут, ніж на смітнику. Їм тут пасує.
+ru Лучше здесь, чем в мусорке. Им тут к лицу.
+
+story.flowers.react.breakfast
+cs Teď vydržím u stánku až do poledne.
+en Now I can stand at the stall till noon.
+uk Тепер я вистою за прилавком до полудня.
+ru Теперь я за прилавком до полудня простою.
+
+story.flowers.react.word
+cs To jsou. Jen unavené. Jako my všichni v tuhle hodinu.
+en They are. Just tired. Like the rest of us at this hour.
+uk Гарні. Просто втомлені. Як і всі ми о цій порі.
+ru Красивые. Просто устали. Как и все мы в этот час.
+
+story.flowers.log
+cs {name}: květiny z trhu a teplý začátek před svítáním.
+en {name}: market flowers and a warm start before dawn.
+uk {name}: квіти з ринку і теплий початок дня ще до світанку.
+ru {name}: цветы с рынка и тёплое начало дня до рассвета.
+
+story.flowers.later
+cs Včerejší květiny z trhu pořád stojí na stolech. Vydržely ještě jednu noc.
+en Yesterday's market flowers are still on the tables. They held on one more night.
+uk Учорашні квіти з ринку досі стоять на столиках. Протрималися ще одну ніч.
+ru Вчерашние цветы с рынка всё ещё стоят на столиках. Продержались ещё одну ночь.
+
+journal.caption.story.flowers
+cs {name} a náruč květin
+en {name} and an armful of flowers
+uk {name} і оберемок квітів
+ru {name} и охапка цветов
+
+# ─────────────────────────── 27. forty drones on one screen ───────────────────────────
+
+story.screens.text
+cs Přestávka od čtyřiceti dronů na jednom tabletu. Devět hodin v kuse u displeje.
+en A break from forty delivery drones on one tablet. Nine hours without looking up.
+uk Перерва від сорока дронів на одному планшеті. Дев'ять годин не відриваючись від екрана.
+ru Перерыв от сорока дронов на одном планшете. Девять часов, не отрываясь от экрана.
+
+story.screens.opt.face_down
+cs Otočit tablet, podat hrnek
+en Turn the tablet over, bring a cup
+uk Перевернути планшет, подати чашку
+ru Перевернуть планшет, подать чашку
+
+story.screens.opt.window
+cs Místo u okna: skutečná obloha
+en The window seat: a real sky
+uk Місце біля вікна: справжнє небо
+ru Место у окна: настоящее небо
+
+story.screens.opt.coffee
+cs Silnou kávu na účet podniku
+en A strong coffee, on the house
+uk Міцну каву від закладу
+ru Крепкий кофе от заведения
+
+story.screens.react.face_down
+cs …Aha. Venku je celá ulice. Vypadáte, že ten pocit znáte.
+en …Oh. There's a whole street out there. You look like you know the feeling.
+uk …Ох. Там надворі ціла вулиця. Здається, вам це знайомо.
+ru …Ох. Там снаружи целая улица. Кажется, вам это знакомо.
+
+story.screens.react.window
+cs Někde tam venku létá čtyřicet světýlek. Ať létají beze mě.
+en Forty little lights out there somewhere. Let them fly without me.
+uk Десь там сорок вогників. Хай політають без мене.
+ru Где-то там сорок огоньков. Пусть полетают без меня.
+
+story.screens.react.coffee
+cs Díky. Za deset minut zpátky ke čtyřiceti.
+en Thanks. Back to the forty in ten minutes.
+uk Дякую. За десять хвилин — назад до сорока.
+ru Спасибо. Через десять минут — обратно к сорока.
+
+story.screens.log
+cs {name}: deset minut bez obrazovky.
+en {name}: ten minutes without a screen.
+uk {name}: десять хвилин без екрана.
+ru {name}: десять минут без экрана.
+
+story.screens.later
+cs Pořád u okna. Tablet od té doby nikdo nevzal do ruky.
+en Still at the window. Nobody has picked the tablet up since.
+uk Досі біля вікна. Планшет відтоді ніхто не брав до рук.
+ru Всё ещё у окна. Планшет с тех пор никто не брал в руки.
+
+journal.caption.story.screens
+cs {name}, deset minut offline
+en {name}, ten minutes offline
+uk {name}: десять хвилин офлайн
+ru {name}: десять минут офлайн
+
+# ─────────────────────────── 28. learning Czech, one ř at a time ───────────────────────────
+
+story.czech.text
+cs Polohlasem si opakuje češtinu z konverzační příručky. To ř ne a ne vyjít.
+en Practising Czech from a phrasebook under the breath. The ř just won't come.
+uk Пошепки вчить чеську за розмовником. Ця «ř» ніяк не виходить.
+ru Вполголоса учит чешский по разговорнику. Эта «ř» никак не выходит.
+
+story.czech.opt.slow
+cs Vzít objednávku česky, hezky pomalu
+en Take the order in Czech, slowly
+uk Замовлення чеською, повільно
+ru Принять заказ по-чешски, медленно
+
+story.czech.opt.twister
+cs Naučit jazykolam s ř
+en Teach a tongue-twister with ř
+uk Навчити скоромовки з ř
+ru Научить скороговорке с ř
+
+story.czech.opt.english
+cs Radši přejít do angličtiny
+en Switch to English, it's easier
+uk Перейти на англійську — так легше
+ru Перейти на английский — так проще
+
+story.czech.react.slow
+cs „Jeden čaj, prosím.“ …Rozuměla jste mi! Dneska poprvé.
+en "Jeden čaj, prosím." …You understood me! The first time today.
+uk «Jeden čaj, prosím». …Ви мене зрозуміли! Сьогодні вперше.
+ru «Jeden čaj, prosím». …Вы меня поняли! Сегодня впервые.
+
+story.czech.react.twister
+cs Tři sta třicet tři… stříbrných… To je nemožné. Ještě jednou!
+en Tři sta třicet tři… stříbrných… This is impossible. Again!
+uk Tři sta třicet tři… stříbrných… Це неможливо. Ще раз!
+ru Tři sta třicet tři… stříbrných… Это невозможно. Ещё раз!
+
+story.czech.react.english
+cs Děkuju. Zítra to zkusím znovu česky.
+en Thank you. Tomorrow I try again in Czech.
+uk Дякую. Завтра знову спробую чеською.
+ru Спасибо. Завтра снова попробую по-чешски.
+
+story.czech.log
+cs {name}: čeština po nocích, jedno ř po druhém.
+en {name}: Czech by night, one ř at a time.
+uk {name}: чеська вночі — по одній «ř» за раз.
+ru {name}: чешский по ночам — по одной «ř» за раз.
+
+story.czech.later
+cs Z rohu, úplně potichu, už podesáté: „…tři sta třicet tři stříbrných stříkaček.“
+en From the corner, very quietly, for the tenth time: "…tři sta třicet tři stříbrných stříkaček."
+uk Із кутка, зовсім тихо, вже вдесяте: «…tři sta třicet tři stříbrných stříkaček».
+ru Из угла, совсем тихо, уже в десятый раз: «…tři sta třicet tři stříbrných stříkaček».
+
+journal.caption.story.czech
+cs {name} a české ř
+en {name} and the Czech ř
+uk {name} і чеська «ř»
+ru {name} и чешская «ř»
+
 # ═══════════════════════════ the storm night ═══════════════════════════
 
 storm.forecast.title

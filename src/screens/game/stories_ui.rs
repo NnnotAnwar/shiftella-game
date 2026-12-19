@@ -821,14 +821,20 @@ pub fn scene_setup(g: &mut GameScreen, content: &std::rc::Rc<Content>, loc: &Loc
                 .and_then(|t| crate::content::ClockTime::parse(&t).ok())
                 .map(|t| t.minutes_since_open().max(0))
                 .unwrap_or(60);
+            // a named story (SHIFTELLA_STORY) is put on a stranger at that time; without one,
+            // the night plays on until a stranger carries a story by themselves
+            let wanted = crate::app::scene_env("SHIFTELLA_STORY");
+            let natural = wanted.is_none();
             g.play_headless(content, loc, 1500.0, &move |g| {
                 let m = g.world.minutes_since_open();
-                (m >= until && !g.world.stories_active().is_empty()) || m >= until + 30
+                (m >= until && (!natural || !g.world.stories_active().is_empty()))
+                    || m >= until + 30
             });
-            // none came on its own by then: put the wanted one on a seated stranger
-            if g.world.stories_active().is_empty() {
-                let want =
-                    crate::app::scene_env("SHIFTELLA_STORY").unwrap_or_else(|| "call".into());
+            let want = wanted.unwrap_or_else(|| "call".into());
+            let has_it = |g: &GameScreen| g.world.stories_active().iter().any(|a| a.story == want);
+            // none came on its own by then (or not the named one): put it on a seated stranger
+            if g.world.stories_active().is_empty() || (!natural && !has_it(g)) {
+                let busy: Vec<u32> = g.world.stories_active().iter().map(|a| a.guest).collect();
                 let pick = g
                     .world
                     .parties()
@@ -839,7 +845,8 @@ pub fn scene_setup(g: &mut GameScreen, content: &std::rc::Rc<Content>, loc: &Loc
                     })
                     .filter_map(|p| p.leader())
                     .find(|l| {
-                        g.world.persona(*l).is_some()
+                        !busy.contains(l)
+                            && g.world.persona(*l).is_some()
                             && g.world
                                 .guests()
                                 .iter()
@@ -850,10 +857,49 @@ pub fn scene_setup(g: &mut GameScreen, content: &std::rc::Rc<Content>, loc: &Loc
                     g.drain_and_handle(content, Some(loc));
                 }
             }
+            let open = g
+                .world
+                .stories_active()
+                .iter()
+                .find(|a| a.story == want)
+                .or(g.world.stories_active().first())
+                .map(|a| a.guest);
             if name == "story_card"
-                && let Some(gid) = g.world.stories_active().first().map(|a| a.guest)
+                && let Some(gid) = open
             {
                 g.open_story(gid);
+                // SHIFTELLA_STORY_ANSWER=<answer>: she answers it, and the night plays on
+                // SHIFTELLA_STORY_WAIT minutes (default 35) to show its toasts (the later beat)
+                // (the sim alone: the autoplayer would take her off to other guests)
+                if let Some(ans) = crate::app::scene_env("SHIFTELLA_STORY_ANSWER") {
+                    g.answer_story(content, gid, &ans);
+                    let wait: u32 = crate::app::scene_env("SHIFTELLA_STORY_WAIT")
+                        .and_then(|w| w.parse().ok())
+                        .unwrap_or(35);
+                    let to = g.world.minutes_since_open() + wait as i32;
+                    let mut guard = 0;
+                    while g.world.phase() == sim::Phase::Night
+                        && g.world.minutes_since_open() < to
+                        && guard < 20_000
+                    {
+                        if g.cutscene_playing() {
+                            g.finish_cutscene_now(content, loc);
+                        }
+                        g.world.tick(content);
+                        g.drain_and_handle(content, Some(loc));
+                        guard += 1;
+                    }
+                    // only the story's own toasts on the shot
+                    g.notices.retain(|n| {
+                        matches!(
+                            n,
+                            Notice::Toast {
+                                icon: Icon::Heart,
+                                ..
+                            }
+                        )
+                    });
+                }
             }
         }
         "storm" | "storm_talk" => {

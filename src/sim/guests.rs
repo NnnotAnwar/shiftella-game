@@ -945,6 +945,7 @@ pub(crate) fn spawn_party_from(
         extra_seat: false,
         rounds: 0,
         to_go: false,
+        platform: from.is_some(),
     };
     let prefer = reg.and_then(|r| r.seat.clone());
     let nothing_to_order = party.wishes.is_empty() && !wish_party;

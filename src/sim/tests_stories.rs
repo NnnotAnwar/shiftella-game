@@ -646,3 +646,279 @@ fn a_moment_about_a_guest_closes_when_they_leave_too() {
         "no blanket for an empty chair"
     );
 }
+
+// ───────────────────────── 0.4.1: season, platform, town-life stories ─────────────────────────
+
+/// Every season phase a story's `when` names.
+fn phases_in(conds: &[crate::content::handson::Cond], out: &mut Vec<String>) {
+    use crate::content::handson::{Cond, XCondition};
+    for c in conds {
+        if let Cond::X(x) = c {
+            match x {
+                XCondition::SeasonPhase(p) => out.push(p.clone()),
+                XCondition::All(l) | XCondition::Any(l) => phases_in(l, out),
+                XCondition::Not(c) => phases_in(std::slice::from_ref(c.as_ref()), out),
+                _ => {}
+            }
+        }
+    }
+}
+
+#[test]
+fn story_filters_and_later_beats_name_real_things() {
+    use crate::content::Effect;
+    use crate::content::handson::Fx;
+    use crate::content::handson::logic::walk_fx;
+    let c = content();
+    let i18n = I18n::load(I18N).unwrap_or_else(|e| panic!("{e}"));
+    let happenings: Vec<&str> = super::town_life::data()
+        .happenings
+        .iter()
+        .map(|h| h.id.as_str())
+        .collect();
+    let mut seasonal = 0;
+    for s in &stories::data().stories {
+        let mut phases = Vec::new();
+        phases_in(&s.when, &mut phases);
+        for p in &phases {
+            assert!(c.handson.phase(p).is_some(), "{}: phase {p}", s.id);
+        }
+        seasonal += usize::from(!phases.is_empty());
+        if let Some(h) = &s.happening {
+            assert!(happenings.contains(&h.as_str()), "{}: happening {h}", s.id);
+        }
+        assert!(s.weight > 0.0 && s.weight <= 4.0, "{}: weight", s.id);
+        // a toast in an answer (a "later" beat) has its line in every language
+        for a in &s.answers {
+            walk_fx(&a.effects, &mut |f| {
+                if let Fx::Core(Effect::Toast(k)) = f {
+                    for lang in Lang::ALL {
+                        assert!(i18n.has(lang, k), "{}: {k} missing in {lang:?}", s.id);
+                    }
+                }
+            });
+        }
+    }
+    assert!(seasonal >= 2, "winter stories");
+    let d = stories::data();
+    assert!(d.stories.iter().any(|s| s.platform), "a story off a train");
+    assert!(
+        d.stories.iter().any(|s| s.happening.is_some()),
+        "a town-life story"
+    );
+}
+
+/// The stories `w` could start now (ids).
+fn could(w: &World, c: &Content) -> BTreeSet<String> {
+    stories::candidates(w, c).into_iter().map(|x| x.0).collect()
+}
+
+#[test]
+fn winter_stories_wait_for_their_season() {
+    let c = content();
+    // night 8: late autumn — night 16: frost — night 23: advent — night 28: first snow
+    let at = |n: u32| {
+        let mut w = night(&c, n, true);
+        let _ = seated(&mut w, &c, "shift_workers", 1);
+        ticks(&mut w, &c, 60);
+        could(&w, &c)
+    };
+    let (autumn, frost, advent, snow) = (at(8), at(16), at(23), at(28));
+    assert!(
+        !autumn.contains("gloves") && !autumn.contains("cukrovi"),
+        "{autumn:?}"
+    );
+    assert!(
+        frost.contains("gloves") && !frost.contains("cukrovi"),
+        "{frost:?}"
+    );
+    assert!(
+        advent.contains("cukrovi") && !advent.contains("gloves"),
+        "{advent:?}"
+    );
+    assert!(snow.contains("cukrovi"), "{snow:?}");
+    // the old ones are still there alongside
+    assert!(frost.contains("pay_cheque"), "{frost:?}");
+}
+
+#[test]
+fn the_first_night_story_needs_someone_off_a_train() {
+    let c = content();
+    let mut w = night(&c, 8, true);
+    let (pid, _) = seated(&mut w, &c, "travelers", 1);
+    ticks(&mut w, &c, 60);
+    assert!(
+        !could(&w, &c).contains("first_night"),
+        "walked in from the street"
+    );
+    w.parties.iter_mut().find(|p| p.id == pid).unwrap().platform = true;
+    // an elder never starts a new job off the night train
+    let young = w
+        .persona(w.parties.iter().find(|p| p.id == pid).unwrap().members[0])
+        .is_some_and(|p| !p.elder);
+    assert_eq!(could(&w, &c).contains("first_night"), young);
+    // the train's passengers really are marked as coming from the platform
+    let mut w = night(&c, 8, false);
+    let (mut train, mut street) = (false, false);
+    while w.phase() == Phase::Night && w.minute() < 200 && !(train && street) {
+        ticks(&mut w, &c, 1);
+        train |= w.parties.iter().any(|p| p.platform);
+        street |= w.parties.iter().any(|p| !p.platform);
+    }
+    assert!(train, "the trains' passengers");
+    assert!(street, "and walk-ins from the street");
+}
+
+#[test]
+fn the_market_flowers_come_only_on_a_market_morning() {
+    let c = content();
+    let mut w = World::new_sandbox(
+        &c,
+        super::tests_sandbox::setup(&c, 7, Difficulty::Cozy, "default"),
+    );
+    w.sys.tutorial_off = true;
+    bot::finish_cutscenes(&mut w, &c);
+    w.start_night(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.skip_prep(&c);
+    w.mods.push(Modifier {
+        kind: ModKind::GuestRate,
+        mul: 0.0,
+        until: None,
+        event: None,
+    });
+    w.town_life.tonight = None;
+    to_minute(&mut w, &c, 200); // 01:20
+    let _ = seated(&mut w, &c, "night_wanderer", 1);
+    ticks(&mut w, &c, 60);
+    assert!(!could(&w, &c).contains("flowers"), "an ordinary night");
+    w.town_life.tonight = Some(super::town_life::Tonight {
+        id: "market_morning".into(),
+        done: 0,
+        goal: 5,
+        met: false,
+        announced: true,
+        timed_done: Vec::new(),
+        counted: Vec::new(),
+    });
+    assert!(could(&w, &c).contains("flowers"), "the market is on");
+    // never in the story
+    let mut s = night(&c, 12, true);
+    to_minute(&mut s, &c, 200);
+    let _ = seated(&mut s, &c, "night_wanderer", 1);
+    ticks(&mut s, &c, 60);
+    assert!(!could(&s, &c).contains("flowers"));
+}
+
+#[test]
+fn a_later_beat_follows_a_good_answer() {
+    let c = content();
+    let mut w = night(&c, 6, true);
+    let (_, g) = seated(&mut w, &c, "students", 1);
+    assert!(w.debug_story("czech", g));
+    w.apply(
+        &c,
+        Command::AnswerStory {
+            guest: g,
+            answer: "twister".into(),
+        },
+    )
+    .unwrap();
+    let ev = ticks(&mut w, &c, 900);
+    let answered = ev
+        .iter()
+        .position(|e| matches!(e, SimEvent::StoryAnswered { good: true, .. }))
+        .expect("answered");
+    let later = ev
+        .iter()
+        .position(|e| matches!(e, SimEvent::Toast { key } if key == "story.czech.later"))
+        .expect("20 minutes later, from the corner");
+    assert!(later > answered);
+    // the borrowed gloves come back the next evening
+    let mut w = night(&c, 16, true);
+    let (_, g) = seated(&mut w, &c, "nurses", 1);
+    assert!(w.debug_story("gloves", g));
+    w.apply(
+        &c,
+        Command::AnswerStory {
+            guest: g,
+            answer: "box".into(),
+        },
+    )
+    .unwrap();
+    ticks(&mut w, &c, 900);
+    assert_eq!(
+        w.stories().answered,
+        vec![("gloves".into(), "box".into(), true)]
+    );
+    let mut b = bot::PlayerBot::new(bot::BotConfig::default());
+    let _ = b.run_night(&mut w, &c);
+    let ev = b.run_night(&mut w, &c);
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, SimEvent::Toast { key } if key == "story.gloves.later")),
+        "the gloves are back"
+    );
+}
+
+/// QA (ignored; `cargo test --release --lib story_pool_over_whole_stories -- --ignored
+/// --nocapture`): how many stories a whole 30-night story tells, and which, over a few seeds.
+#[test]
+#[ignore]
+fn story_pool_over_whole_stories() {
+    use std::collections::BTreeMap;
+    let c = content();
+    let seeds = 8u64;
+    let mut seen: BTreeMap<String, u32> = BTreeMap::new();
+    let mut totals = Vec::new();
+    for seed in 1..=seeds {
+        let mut w = World::new_story_seeded(&c, Difficulty::Cozy, seed * 7919);
+        let mut b = bot::PlayerBot::new(bot::BotConfig {
+            hire_nights: vec![3, 5, 9],
+            ..Default::default()
+        });
+        let mut n = 0;
+        while w.night() <= 30 && w.ending().is_none() {
+            for e in b.run_night(&mut w, &c) {
+                if let SimEvent::StoryNoticed { story, .. } = e {
+                    *seen.entry(story).or_default() += 1;
+                    n += 1;
+                }
+            }
+        }
+        totals.push(n);
+    }
+    println!("stories per 30-night story: {totals:?}");
+    for s in &stories::data().stories {
+        println!(
+            "{:>12} {}/{seeds}",
+            s.id,
+            seen.get(&s.id).copied().unwrap_or(0)
+        );
+    }
+    // the sandbox: a year (120 nights) in a few towns — every story, the town-life one too
+    let mut sand: BTreeMap<String, u32> = BTreeMap::new();
+    let mut markets = 0;
+    for seed in 1..=4u64 {
+        let mut w = World::new_sandbox(
+            &c,
+            super::tests_sandbox::setup(&c, seed, Difficulty::Cozy, "default"),
+        );
+        let mut b = super::tests_sandbox::bot_for(seed, Difficulty::Cozy);
+        while w.night() <= 120 {
+            markets += u32::from(
+                w.happening_on(w.night())
+                    .is_some_and(|h| h.id == "market_morning"),
+            );
+            for e in b.run_night(&mut w, &c) {
+                if let SimEvent::StoryNoticed { story, .. } = e {
+                    *sand.entry(story).or_default() += 1;
+                }
+            }
+        }
+    }
+    println!("sandbox, 4 towns x 120 nights ({markets} market mornings):");
+    for s in &stories::data().stories {
+        println!("{:>12} {}", s.id, sand.get(&s.id).copied().unwrap_or(0));
+    }
+}

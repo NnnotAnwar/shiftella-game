@@ -360,6 +360,9 @@ pub struct Party {
     /// register, wait by it, walk out with the cup; `guests::to_go`).
     #[serde(default)]
     pub to_go: bool,
+    /// They came in off a train, from the platform (a story may be about that).
+    #[serde(default)]
+    pub platform: bool,
 }
 
 impl Party {
