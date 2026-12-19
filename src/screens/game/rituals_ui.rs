@@ -420,6 +420,7 @@ pub fn step(
                 text: "ritual.perfect".into(),
                 born: g.time,
                 args: Vec::new(),
+                tone: super::hands::FloatTone::Perfect,
             });
         }
     }

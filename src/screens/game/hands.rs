@@ -135,6 +135,38 @@ pub struct Float {
     pub born: f32,
     /// i18n key + args, translated when drawn (the logic half has no locale).
     pub args: Vec<(String, String)>,
+    /// How it reads: the café's small chatter, or the player's own good work standing out.
+    pub tone: FloatTone,
+}
+
+/// The voice of a [`Float`] (feel pass 2026-12-19): a perfect serve, a good one and a tip
+/// used to look exactly like "The soup is warming"; now good play reads as good play.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FloatTone {
+    /// The café's own small news ("Garlic toast · ready", "The milk is out").
+    #[default]
+    Plain,
+    /// A wish served just right: a sparkle, brighter, a little longer.
+    Perfect,
+    /// A good match: a small heart.
+    Good,
+    /// A tip landing in the jar: a coin, in the money colour.
+    Money,
+}
+
+impl FloatTone {
+    /// Seconds the float shows (it rises and fades over that).
+    pub fn secs(self) -> f32 {
+        match self {
+            FloatTone::Plain => 1.4,
+            FloatTone::Money => 1.8,
+            FloatTone::Good => 2.0,
+            FloatTone::Perfect => 2.6,
+        }
+    }
+
+    /// The longest any float shows.
+    pub const MAX_SECS: f32 = 2.6;
 }
 
 /// A coin on a table as the player sees it (the sim's `TipCoin` id → a render coin).
@@ -539,6 +571,39 @@ fn in_hands(w: &World, act: &PlayerAct) -> bool {
 }
 
 impl GameScreen {
+    /// Screenshot runs (`SHIFTELLA_FLOATS=1`): one float of every tone in a row over
+    /// Karolina's head — the café's chatter, a tip, a good and a perfect serve.
+    pub fn sample_floats(&mut self) {
+        let Some(k) = self.world.karolina() else {
+            return;
+        };
+        let head = vec2(k.pos.0, k.pos.1) - vec2(0.0, 110.0);
+        let q = (
+            "quality".to_string(),
+            "@minigame.quality.lovely".to_string(),
+        );
+        let samples = [
+            ("equip.done.warm_up", vec![], FloatTone::Plain, -240.0),
+            (
+                "ui.hands.tip_float",
+                vec![("amount".to_string(), "money:38".to_string())],
+                FloatTone::Money,
+                -80.0,
+            ),
+            ("ui.served.good", vec![q.clone()], FloatTone::Good, 80.0),
+            ("ui.served.perfect", vec![q], FloatTone::Perfect, 260.0),
+        ];
+        for (text, args, tone, dx) in samples {
+            self.hands.floats.push(Float {
+                at: head + vec2(dx, 0.0),
+                text: text.into(),
+                born: self.time,
+                args,
+                tone,
+            });
+        }
+    }
+
     /// Sim time multiplier for this frame (speed × overlay scale, ×1 at most under an
     /// overlay) and the real seconds per tick.
     pub fn sim_rate(&self, content: &Content) -> (f32, f32) {
@@ -1444,11 +1509,18 @@ impl GameScreen {
                         "ui.served.plain".to_string()
                     };
                     let q = content.handson.minigames.quality_tiers.label(*quality);
+                    let tone = match tier {
+                        _ if !wish => FloatTone::Plain,
+                        MatchTier::Perfect => FloatTone::Perfect,
+                        MatchTier::Good => FloatTone::Good,
+                        _ => FloatTone::Plain,
+                    };
                     self.hands.floats.push(Float {
                         at: head - vec2(0.0, 18.0),
                         text: tier_key,
                         born: self.time,
                         args: vec![("quality".into(), format!("@minigame.quality.{q}"))],
+                        tone,
                     });
                 }
             }
@@ -1477,6 +1549,7 @@ impl GameScreen {
                         text: "ui.hands.ready_float".into(),
                         born: self.time,
                         args: vec![("item".into(), format!("@menu.{item}.name"))],
+                        tone: FloatTone::Plain,
                     });
                 }
             }
@@ -1489,6 +1562,7 @@ impl GameScreen {
                     text: "ui.hands.tip_float".into(),
                     born: self.time + crate::render::TIP_COLLECT_SECS,
                     args: vec![("amount".into(), format!("money:{amount}"))],
+                    tone: FloatTone::Money,
                 });
             }
             SimEvent::RegularIncoming {
@@ -1680,6 +1754,7 @@ impl GameScreen {
                             text: format!("equip.done.{}", action.id()),
                             born: self.time,
                             args: Vec::new(),
+                            tone: FloatTone::Plain,
                         });
                     }
                 }
@@ -1762,7 +1837,9 @@ impl GameScreen {
             }
         }
         self.hands.coins.retain(|v| v.coin.alive(now));
-        self.hands.floats.retain(|f| now - f.born < 1.6);
+        self.hands
+            .floats
+            .retain(|f| now - f.born < FloatTone::MAX_SECS + 0.2);
         self.hands.water.retain(|_, until| *until > now);
         self.scene.shine.retain(|s| now - s.1 < 6.0);
         let m = self.world.minute();

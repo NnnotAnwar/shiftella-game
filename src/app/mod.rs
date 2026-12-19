@@ -71,6 +71,8 @@
 //! * `SHIFTELLA_WEATHER=rain|downpour|fog|storm|snow|clear` on `night` (and the walk home):
 //!   tonight's sky; `SHIFTELLA_LIGHTNING=0.55` holds a storm's flash; `SHIFTELLA_ZOOM_AT=x,y`
 //!   with `SHIFTELLA_ZOOM` looks at that tile.
+//! * `SHIFTELLA_FLOATS=1` — one float of every tone over Karolina (chatter, tip, good and
+//!   perfect serve);
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
 //! * `SHIFTELLA_COMBO=story_card,crew,photo,…` — opens several layers at once over the scene
@@ -446,6 +448,10 @@ impl App {
         // SHIFTELLA_DIRT=0.4: dirt blots on the hall floor (colour-blind marker shots)
         if let Some(d) = env("SHIFTELLA_DIRT").and_then(|d| d.parse::<f32>().ok()) {
             g.world.dirt = d.clamp(0.0, 1.0);
+        }
+        // SHIFTELLA_FLOATS=1: a float of every tone over Karolina (feel pass shots)
+        if env("SHIFTELLA_FLOATS").is_some() {
+            g.sample_floats();
         }
         if let Some(s) = env("SHIFTELLA_SPEED").and_then(|s| s.parse::<u8>().ok()) {
             g.set_speed(s);

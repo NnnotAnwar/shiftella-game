@@ -510,6 +510,44 @@ en A rough night. Tomorrow is a new shift — and a new schedule.
 uk Важка ніч. Завтра нова зміна — і новий розпис.
 ru Тяжёлая ночь. Завтра новая смена — и новое расписание.
 
+# her own night stood out (feel pass): most wishes just right / a long rhythm of serves
+ui.summary.mood_just_right
+cs Přání za přáním, přesně podle chuti. Babička by se usmála.
+en Wish after wish, just right. Grandma would have smiled.
+uk Бажання за бажанням — саме те. Бабуся б усміхнулася.
+ru Желание за желанием — в точку. Бабушка бы улыбнулась.
+
+ui.summary.mood_rhythm
+cs Dnes jsi chytila rytmus — šálek, podšálek, úsměv a znovu.
+en You found the rhythm tonight — cup, saucer, smile, again.
+uk Сьогодні ти впіймала ритм — чашка, блюдце, усмішка, і знову.
+ru Сегодня ты поймала ритм — чашка, блюдце, улыбка, и снова.
+
+# the morning's "behind the counter" strip: a number over each label
+ui.summary.hands.cups
+cs tvoje šálky
+en your cups
+uk твої чашки
+ru твои чашки
+
+ui.summary.hands.by_hand
+cs ručně
+en by hand
+uk вручну
+ru вручную
+
+ui.summary.hands.just_right
+cs přání přesně
+en wishes just right
+uk бажань — саме те
+ru желаний — в точку
+
+ui.summary.hands.regulars
+cs pro štamgasty
+en for the regulars
+uk для постійних
+ru для постоянных
+
 ui.summary.new_note
 cs nový lístek!
 en a new note!

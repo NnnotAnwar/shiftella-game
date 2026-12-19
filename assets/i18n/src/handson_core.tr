@@ -208,11 +208,12 @@ uk {name} уже цим займається — візьми щось інше.
 ru {name} уже этим занимается — возьми что-нибудь другое.
 
 # --- tip jar ----------------------------------------------------------------------------------------
+# the jar chip by the money panel (which says "+… tonight" for the takings): tips only
 ui.tipjar.tonight
-cs Dnes: {amount}
-en Tonight: {amount}
-uk Цієї ночі: {amount}
-ru Этой ночью: {amount}
+cs Spropitné: {amount}
+en Tips: {amount}
+uk Чайові: {amount}
+ru Чаевые: {amount}
 
 ui.tipjar.lifetime
 cs Ve sklenici zatím: {amount}

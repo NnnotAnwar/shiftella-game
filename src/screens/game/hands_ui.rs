@@ -243,9 +243,6 @@ pub fn hud(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     tip_jar(g, ui, cx);
 }
 
-/// How long a float shows (s); it rises and fades over that.
-const FLOAT_SECS: f32 = 1.4;
-
 /// The small floats over the café ("+38 Kč" over the jar, "Perfect · Lovely" over a served
 /// guest, "The milk is out" over the fridge), drawn in screen space so they keep a readable
 /// size at any zoom and follow the text size. One per piece (a newer one over the same stove
@@ -262,21 +259,35 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .hands
         .floats
         .iter()
-        .filter(|f| (0.0..FLOAT_SECS).contains(&(now - f.born)))
+        .filter(|f| (0.0..f.tone.secs()).contains(&(now - f.born)))
         .collect();
     live.sort_by(|a, b| b.born.total_cmp(&a.born));
     let mut seen: Vec<Vec2> = Vec::new();
     let mut placed: Vec<Rect> = Vec::new();
-    let st = t.small_medium().weight(crate::ui::Weight::SemiBold);
-    let pad = vec2(6.0, 2.0);
+    let plain = t.small_medium().weight(crate::ui::Weight::SemiBold);
     for f in live {
+        use hands::FloatTone as Tone;
+        // the player's good work stands out from the café's chatter: an icon, its own colour,
+        // a body-size label for a perfect serve, a lit edge
+        let (st, icon, col) = match f.tone {
+            Tone::Plain => (plain.clone(), None, Color::from_hex(0xffd88a)),
+            Tone::Money => (plain.clone(), Some(Icon::Money), t.emerald_400),
+            Tone::Good => (plain.clone(), Some(Icon::Heart), Color::from_hex(0xffc7d6)),
+            Tone::Perfect => (t.strong(), Some(Icon::Sparkle), Color::from_hex(0xffe3a3)),
+        };
+        let icon_w = if icon.is_some() { st.size + 3.0 } else { 0.0 };
+        let pad = if f.tone == Tone::Perfect {
+            vec2(8.0, 3.0)
+        } else {
+            vec2(6.0, 2.0)
+        };
         // one float per piece / guest: the newest says what is happening now
         if seen.iter().any(|p| p.distance(f.at) < 4.0) {
             continue;
         }
         seen.push(f.at);
         let age = now - f.born;
-        let k = age / FLOAT_SECS;
+        let k = age / f.tone.secs();
         let fade = (1.0 - k).powf(0.7) * (age / 0.12).min(1.0);
         let args = super::resolve_args(&loc, &f.args);
         let text = super::world_view::tr_args(&loc, &f.text, &args);
@@ -285,7 +296,7 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         }
         let anchor = world_to_ui(g, ui, f.at);
         let rise = 6.0 + 18.0 * (1.0 - (1.0 - k).powi(2));
-        let w = ui.fonts.measure(&text, &st) + pad.x * 2.0;
+        let w = ui.fonts.measure(&text, &st) + pad.x * 2.0 + icon_w;
         let h = st.line_h() + pad.y * 2.0;
         let mut r = Rect::new(anchor.x - w / 2.0, anchor.y - rise - h, w, h);
         // stack over the ones already placed (a few steps at most)
@@ -302,10 +313,22 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         }
         placed.push(r);
         fill_rrect(r, h / 2.0, with_a(t.ink, 0.55 * fade));
-        let col = with_a(Color::from_hex(0xffd88a), fade);
+        if f.tone != Tone::Plain {
+            // a soft lit edge in the float's own colour
+            crate::ui::draw::stroke_rrect(r, h / 2.0, 1.0, with_a(col, 0.35 * fade));
+        }
+        let col = with_a(col, fade);
+        if let Some(icon) = icon {
+            draw_icon(
+                icon,
+                vec2(r.x + pad.x + st.size / 2.0, r.y + r.h / 2.0),
+                st.size,
+                col,
+            );
+        }
         ui.fonts.draw(
             &text,
-            r.x + pad.x,
+            r.x + pad.x + icon_w,
             ui.fonts.baseline_in(r, &st),
             &st.color(col),
         );

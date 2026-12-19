@@ -709,7 +709,22 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .filter(|v| **v != 0)
             .count() as f32
         + 22.0;
-    let (w, h) = (440.0 + pw, (430.0 + money_h + pay_h).min(s.h - 24.0));
+    // "Behind the counter": what Karolina made with her own hands tonight (feel pass: the
+    // morning used to be all accounting; the player's own work comes first now)
+    let hands = hands_stats(&sm);
+    let hands_h = if hands.is_empty() {
+        0.0
+    } else {
+        HANDS_H + 10.0
+    };
+    // the panel always kept ~90 pt of air above its button: the strip takes half of it, so
+    // the panel grows less and stays clear of the HUD at 720p
+    let grow = if hands.is_empty() {
+        0.0
+    } else {
+        hands_h - 30.0
+    };
+    let (w, h) = (440.0 + pw, (430.0 + money_h + pay_h + grow).min(s.h - 24.0));
     let pr = Rect::new((s.w - w) / 2.0, (s.h - h) / 2.0 - 10.0, w, h);
     ui.glass(pr, &Glass::panel().radius(14.0));
     let c = Rect::new(pr.x, pr.y, 440.0, pr.h).inset(22.0);
@@ -726,6 +741,10 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         &t.title(),
     );
     let mut y = c.y + 40.0;
+    if !hands.is_empty() {
+        hands_strip(ui, &loc, Rect::new(c.x, y, c.w, HANDS_H), sm.night, &hands);
+        y += hands_h;
+    }
     let line = |ui: &mut Ui, y: f32, label: &str, value: String, color: Color| {
         ui.fonts.draw_in(
             label,
@@ -981,14 +1000,8 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             y += 18.0;
         }
     }
-    // a warm closing line
-    let mood = if sm.avg_satisfaction >= 70.0 {
-        "ui.summary.mood_good"
-    } else if sm.avg_satisfaction >= 45.0 || sm.guests_served == 0 {
-        "ui.summary.mood_ok"
-    } else {
-        "ui.summary.mood_hard"
-    };
+    // a warm closing line (about her own night when it stood out)
+    let mood = closing_line(&sm);
     ui.fonts.draw_wrapped(
         loc.tr(mood),
         Rect::new(c.x, y + 4.0, c.w, 40.0),
@@ -1014,6 +1027,104 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         super::walk_home::begin(g, cx.content, None);
     }
     let _ = wv::clock_of_minute(0);
+}
+
+/// Height of the morning's "behind the counter" strip.
+const HANDS_H: f32 = 48.0;
+
+/// The morning's hand-made numbers: (value, label key), two or three of them — the cups
+/// Karolina made, how many by hand, and the wishes she got just right (or, on a night
+/// without wishes, the regulars' cups). Empty when she stepped back all night.
+fn hands_stats(sm: &sim::NightSummary) -> Vec<(String, &'static str)> {
+    if sm.karolina_items == 0 {
+        return Vec::new();
+    }
+    let mut v = vec![
+        (sm.karolina_items.to_string(), "ui.summary.hands.cups"),
+        (sm.minigames.to_string(), "ui.summary.hands.by_hand"),
+    ];
+    if sm.wishes_served > 0 {
+        v.push((
+            format!("{} / {}", sm.wishes_perfect, sm.wishes_served),
+            "ui.summary.hands.just_right",
+        ));
+    } else if sm.regular_items_karolina > 0 {
+        v.push((
+            sm.regular_items_karolina.to_string(),
+            "ui.summary.hands.regulars",
+        ));
+    }
+    v
+}
+
+/// The strip itself: a warm well with the numbers counting up (still under calm motion).
+fn hands_strip(
+    ui: &mut Ui,
+    loc: &crate::settings::Locale,
+    r: Rect,
+    night: u32,
+    stats: &[(String, &'static str)],
+) {
+    let t = ui.theme.clone();
+    fill_rrect(r, 10.0, with_a(t.amber, 0.08));
+    let k = if crate::ui::motion::calm() {
+        1.0
+    } else {
+        ui.ease_value(ui.id(("summary_hands", night)), 1.0, 0.35)
+    };
+    let cw = r.w / stats.len() as f32;
+    let num = t.h1().color(t.amber).tabular();
+    for (i, (value, key)) in stats.iter().enumerate() {
+        let cell = Rect::new(r.x + cw * i as f32, r.y, cw, r.h).inset(6.0);
+        // "3 / 5" counts up its first number only
+        let shown = count_up(value, k);
+        ui.fonts.draw_in(
+            &shown,
+            Rect::new(cell.x, cell.y + 1.0, cell.w, 20.0),
+            &num,
+            Align::Center,
+        );
+        let label = loc.tr(key);
+        let st = ui
+            .fonts
+            .fit_width(label, cell.w, &t.small().color(t.text_dim));
+        ui.fonts.draw_in(
+            label,
+            Rect::new(cell.x, cell.y + 21.0, cell.w, 16.0),
+            &st,
+            Align::Center,
+        );
+    }
+}
+
+/// `value`'s leading number at `k` (0..1) of the way up; the rest as it is.
+fn count_up(value: &str, k: f32) -> String {
+    let digits = value.chars().take_while(char::is_ascii_digit).count();
+    match value[..digits].parse::<u32>() {
+        Ok(n) if k < 0.999 => format!(
+            "{}{}",
+            (n as f32 * k.clamp(0.0, 1.0)).round() as u32,
+            &value[digits..]
+        ),
+        _ => value.to_string(),
+    }
+}
+
+/// The morning's last line: a rough night first, then her own night when it stood out
+/// (most wishes just right, a long rhythm), then the café's mood.
+fn closing_line(sm: &sim::NightSummary) -> &'static str {
+    let hard = sm.guests_served > 0 && sm.avg_satisfaction < 45.0;
+    if hard {
+        "ui.summary.mood_hard"
+    } else if sm.wishes_perfect >= 3 && sm.wishes_perfect * 2 >= sm.wishes_served {
+        "ui.summary.mood_just_right"
+    } else if sm.best_rhythm >= 4 {
+        "ui.summary.mood_rhythm"
+    } else if sm.avg_satisfaction >= 70.0 {
+        "ui.summary.mood_good"
+    } else {
+        "ui.summary.mood_ok"
+    }
 }
 
 /// One "What the café gave you tonight" line in words: `@key` args are translated (piece and
