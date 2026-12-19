@@ -717,12 +717,12 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     } else {
         HANDS_H + 10.0
     };
-    // the panel always kept ~90 pt of air above its button: the strip takes half of it, so
-    // the panel grows less and stays clear of the HUD at 720p
+    // the panel always kept ~90 pt of air above its button: the strip takes most of it, so
+    // the panel grows by 18 pt only and stays clear of the HUD at 720p
     let grow = if hands.is_empty() {
         0.0
     } else {
-        hands_h - 30.0
+        hands_h - 40.0
     };
     let (w, h) = (440.0 + pw, (430.0 + money_h + pay_h + grow).min(s.h - 24.0));
     let pr = Rect::new((s.w - w) / 2.0, (s.h - h) / 2.0 - 10.0, w, h);
