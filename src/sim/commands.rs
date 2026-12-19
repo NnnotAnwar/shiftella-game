@@ -95,7 +95,17 @@ pub(super) fn people_in_the_way(
     let here = |p: (f32, f32)| fp.contains(&grid::px_to_tile(p));
     // (or where they are walking to: the last step of a path may be entered even when it
     // isn't walkable — a sofa seat — so a piece put there would be walked into)
-    let going = |path: &[(i32, i32)]| path.last().is_some_and(|t| fp.contains(t));
+    // A seat is also never put across anybody's way: nobody re-plans over a chair that
+    // was walkable when they set out, so a guest could sit down on it as a helper steps
+    // onto it (0.4 chaos find: a table and its chairs moved onto a helper's way).
+    let seat = d.seats > 0;
+    let going = |path: &[(i32, i32)]| {
+        if seat {
+            path.iter().any(|t| fp.contains(t))
+        } else {
+            path.last().is_some_and(|t| fp.contains(t))
+        }
+    };
     if w.guests
         .iter()
         .any(|g| !g.gone && (here(g.pos) || going(&g.path)))

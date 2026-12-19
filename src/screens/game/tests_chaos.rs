@@ -1190,6 +1190,19 @@ fn chaos_quick_screen() {
     assert!(all.is_empty(), "{all:#?}");
 }
 
+/// Chaos find (2026-12-19, kind 3 seed 1096, night 18): at 01:25 a table moved with its
+/// chairs at night, one chair onto a tile a helper's path still crossed (a chair is walked
+/// across, so nobody re-planned); a guest sat down on it as the helper stepped onto it. A
+/// seat is now never put across anybody's way (`people_in_the_way`).
+#[test]
+fn chaos_replay_chair_never_lands_on_a_helpers_way() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let found = run_one(&c, &loc, 3, 1096, 18, 0.08);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 /// Chaos find (2026-12-17, kind 4 seed 1097, night 15): a guest sat down on the outer chair
 /// of a nook while another sat on the inner one, whose only way out was over that chair —
 /// at 05:41 the inner guest left over her. `choose_seats` now leaves such a chair free.
