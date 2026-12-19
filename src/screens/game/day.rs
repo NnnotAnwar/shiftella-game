@@ -133,6 +133,8 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         y += card_h + 10.0;
     }
+    // a special night (Štědrý večer): its name and why it's quiet, both modes
+    y = special_card(g, ui, cx, Rect::new(c.x, y, c.w, 0.0));
     // sandbox town life: tonight's happening / milestone, tomorrow on the town's calendar
     if !story {
         y = town_card(g, ui, cx, Rect::new(c.x, y, c.w, 0.0), night);
@@ -426,7 +428,7 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .trains
         .trains
         .iter()
-        .filter(|tr| tr.announce_if.is_empty())
+        .filter(|tr| tr.announce_if.is_empty() && g.world.train_runs(content, &tr.id))
         .map(|tr| tr.arrives.to_string())
         .collect();
     if fits(y, step) {
@@ -555,6 +557,45 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 /// The planner's town-life card (sandbox): tonight's happening (what it is, what the town
 /// would love), a milestone night, and tomorrow's happening announced a day ahead. Returns
 /// the y below it (`r.y` when there's nothing to show).
+/// Tonight's special night (`seasons.ron` → `nights`): "Tonight · Štědrý večer" and its line,
+/// wrapped (grows with a long Russian line). Returns the y below it.
+fn special_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -> f32 {
+    let Some(n) = g.world.special_night(cx.content) else {
+        return r.y;
+    };
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let hint = loc.tr_owned(&n.toast_key());
+    let hint_st = t.small().color(t.text);
+    let hh = ui
+        .fonts
+        .wrapped_height(&hint, r.w - 24.0, &hint_st, Some(3));
+    let card = Rect::new(r.x, r.y, r.w, 34.0 + hh);
+    g.anchors.push(("day.special_night", card));
+    fill_rrect(card, 10.0, with_a(t.amber, 0.12));
+    draw_icon(
+        Icon::Star,
+        vec2(card.x + 16.0, card.y + 16.0),
+        14.0,
+        t.amber,
+    );
+    ui.fonts.draw_fit(
+        &loc.trf("town.plan.tonight", &[("name", loc.tr(&n.name_key()))]),
+        Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
+        &t.strong(),
+        Align::Left,
+        0.8,
+    );
+    ui.fonts.draw_wrapped(
+        &hint,
+        Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, hh),
+        &hint_st,
+        Align::Left,
+        Some(3),
+    );
+    card.bottom() + 10.0
+}
+
 fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32) -> f32 {
     let t = ui.theme.clone();
     let loc = cx.loc;

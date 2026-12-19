@@ -579,6 +579,10 @@ fn moments(v: &mut Ctx, c: &Content) {
     }
     lists.extend(h.tutorial.iter().map(|s| s.on_show.as_slice()));
     let mut spawned: HashSet<&str> = HashSet::new();
+    // a special night's moments are offered at their times (sim::special_night)
+    for n in &h.seasons.nights {
+        spawned.extend(n.moments.iter().map(|(_, m)| m.as_str()));
+    }
     for list in lists {
         walk_fx(list, &mut |e| {
             if let Fx::X(XEffect::SpawnMoment(m)) = e {
