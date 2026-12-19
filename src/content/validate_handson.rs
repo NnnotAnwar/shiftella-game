@@ -819,6 +819,47 @@ fn seasons(v: &mut Ctx, c: &Content) {
             v.push(format!("seasons.ron: sandbox {:?} bad nights", sp.season));
         }
     }
+    // special one-off nights (Štědrý večer)
+    let mut ids = std::collections::BTreeSet::new();
+    for n in &s.nights {
+        let ctx = format!("seasons.ron: special night `{}`", n.id);
+        if !ids.insert(n.id.as_str()) {
+            v.push(format!("{ctx}: duplicate id"));
+        }
+        if n.story_night.is_some_and(|x| x == 0 || x > total) {
+            v.push(format!("{ctx}: bad story_night"));
+        }
+        if let Some((season, x)) = n.sandbox
+            && (x == 0 || x > 30 || s.sandbox_phase(season, x).is_none())
+        {
+            v.push(format!("{ctx}: sandbox night outside every phase"));
+        }
+        if !(0.0..=2.0).contains(&n.guest_rate) {
+            v.push(format!("{ctx}: guest_rate out of 0..=2"));
+        }
+        for (g, mul) in &n.mix {
+            if c.guest(g).is_none() || *mul < 0.0 {
+                v.push(format!("{ctx}: bad mix `{g}`"));
+            }
+        }
+        for t in &n.trains_off {
+            if !c.trains.trains.iter().any(|x| &x.id == t) {
+                v.push(format!("{ctx}: unknown train `{t}`"));
+            }
+        }
+        for e in &n.events_off {
+            if !c.events.iter().any(|x| &x.id == e) {
+                v.push(format!("{ctx}: unknown event `{e}`"));
+            }
+        }
+        for (_, m) in &n.moments {
+            match c.handson.moment(m) {
+                None => v.push(format!("{ctx}: unknown moment `{m}`")),
+                Some(d) if !d.follow_up => v.push(format!("{ctx}: moment `{m}` must be follow_up")),
+                _ => {}
+            }
+        }
+    }
 }
 
 fn decor(v: &mut Ctx, c: &Content) {
@@ -1277,6 +1318,9 @@ pub(super) fn required_keys(c: &Content) -> Vec<String> {
     }
     for p in &h.seasons.phases {
         k.extend([p.name_key(), p.toast_key()]);
+    }
+    for n in &h.seasons.nights {
+        k.extend([n.name_key(), n.toast_key()]);
     }
     if let Some(cal) = &c.story.calendar {
         k.extend(

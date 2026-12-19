@@ -1,0 +1,128 @@
+# Štědrý večer — the café's own Christmas Eve (seasons.ron → nights, sim::special_night).
+# Story: night 27 (the café keeps it early, on the night of the first snow); sandbox: winter night 24.
+# Guests by role only. Karolina is addressed as ty/ти/ты (feminine forms).
+
+# --- the night -------------------------------------------------------------------------------------
+special_night.stedry_vecer.name
+cs Štědrý večer
+en Štědrý večer
+uk Святвечір
+ru Сочельник
+
+special_night.stedry_vecer.toast
+cs Dnes má kavárna svůj Štědrý večer. Babička ho držela každý rok — pro ty, kdo nemají kam jít.
+en Tonight the café keeps its own Christmas Eve. Grandma did it every year — for anyone with nowhere else to be.
+uk Сьогодні в кав'ярні свій Святвечір. Бабуся влаштовувала його щороку — для тих, кому нікуди піти.
+ru Сегодня у кафе свой Сочельник. Бабушка устраивала его каждый год — для тех, кому некуда пойти.
+
+# --- m_extra_plate: the place set for an unexpected guest ------------------------------------------
+moment.m_extra_plate.title
+cs Talíř navíc
+en One more plate
+uk Ще одна тарілка
+ru Ещё одна тарелка
+
+moment.m_extra_plate.text
+cs Na Štědrý večer se prostírá o talíř víc, než je lidí — pro toho, kdo přijde z mrazu.
+en On Christmas Eve you set one place more than there are people — for whoever comes in from the cold.
+uk На Святвечір ставлять на одну тарілку більше, ніж є людей, — для того, хто прийде з морозу.
+ru В Сочельник ставят на одну тарелку больше, чем людей, — для того, кто придёт с мороза.
+
+moment.m_extra_plate.opt.set
+cs Prostřít
+en Set the place
+uk Накрити
+ru Накрыть
+
+moment.m_extra_plate.opt.not_tonight
+cs Dnes ne
+en Not tonight
+uk Не сьогодні
+ru Не сегодня
+
+moment.m_extra_plate.result.set
+cs Talíř, lžíce, složený ubrousek — jako u babičky. Prázdné místo čeká.
+en A plate, a spoon, a folded napkin — just like Grandma's. The empty place waits.
+uk Тарілка, ложка, складена серветка — як у бабусі. Порожнє місце чекає.
+ru Тарелка, ложка, сложенная салфетка — как у бабушки. Пустое место ждёт.
+
+moment.m_extra_plate.result.not_tonight
+cs Třeba příští rok.
+en Maybe next year.
+uk Може, наступного року.
+ru Может, в следующем году.
+
+# --- m_extra_plate_guest: the guest it was for ------------------------------------------------------
+moment.m_extra_plate_guest.title
+cs Někdo u dveří
+en Someone at the door
+uk Хтось біля дверей
+ru Кто-то у двери
+
+moment.m_extra_plate_guest.text
+cs Ve dveřích stojí průvodčí, ještě v uniformě, služba jí končí až ráno. „Všechno ostatní je dnes zavřené. Najde se u vás místo?“
+en A train conductor in the doorway, still in uniform, her shift runs till morning. "Everything else is shut tonight. Is there room?"
+uk У дверях провідниця, ще у формі: зміна в неї до ранку. «Сьогодні все зачинено. У вас знайдеться місце?»
+ru В дверях проводница, ещё в форме: смена у неё до утра. «Сегодня всё закрыто. У вас найдётся место?»
+
+moment.m_extra_plate_guest.opt.seat
+cs Máme pro vás prostřeno
+en There's a place set for you
+uk Для вас уже накрито
+ru Для вас уже накрыто
+
+moment.m_extra_plate_guest.result.seat
+cs Sedne si na prázdné místo a chvíli mlčí. „Tohle dělávala i moje babička.“
+en She sits down at the empty place and is quiet for a moment. "My grandma used to do that too."
+uk Вона сідає на порожнє місце й на мить замовкає. «Моя бабуся теж так робила».
+ru Она садится на пустое место и ненадолго замолкает. «Моя бабушка тоже так делала».
+
+# --- m_walnut_shells: walnut-shell boats, or an apple cut crosswise ---------------------------------
+moment.m_walnut_shells.title
+cs Lodičky ze skořápek
+en Walnut-shell boats
+uk Горіхові кораблики
+ru Ореховые кораблики
+
+moment.m_walnut_shells.text
+cs Na dně babiččiny vánoční krabice: ořechové skořápky se špačky svíček a červené jablko.
+en At the bottom of Grandma's Christmas box: walnut shells with candle stubs, and a red apple.
+uk На дні бабусиної різдвяної коробки: горіхові шкаралупки з недогарками свічок і червоне яблуко.
+ru На дне бабушкиной рождественской коробки: ореховые скорлупки с огарками свечей и красное яблоко.
+
+moment.m_walnut_shells.opt.boats
+cs Pustit lodičky
+en Float the boats
+uk Пустити кораблики
+ru Пустить кораблики
+
+moment.m_walnut_shells.opt.apple
+cs Rozkrojit jablko
+en Cut the apple crosswise
+uk Розрізати яблуко
+ru Разрезать яблоко
+
+moment.m_walnut_shells.result.boats
+cs Na každém stole miska vody, v každé skořápce plamínek. Hosté se naklánějí: čí lodička drží u kraje, ten zůstane doma.
+en A bowl of water on every table, a small flame in every shell. Guests lean in: whose boat keeps to the edge stays home next year.
+uk На кожному столі миска з водою, у кожній шкаралупці вогник. Гості нахиляються ближче: чий кораблик тримається краю, той лишиться вдома.
+ru На каждом столе миска с водой, в каждой скорлупке огонёк. Гости склоняются ближе: чей кораблик держится у края, тот останется дома.
+
+moment.m_walnut_shells.result.apple
+cs Napříč, jak to dělávala babička: jádřinec má tvar hvězdičky. Tak to bude dobrý rok.
+en Crosswise, the way Grandma did it: the core is a little star. A good year, then.
+uk Упоперек, як робила бабуся: серцевина — маленька зірочка. Отже, рік буде добрим.
+ru Поперёк, как делала бабушка: сердцевина — маленькая звёздочка. Значит, год будет хорошим.
+
+# --- the polaroid captions (journal.ron → moments) ---------------------------------------------------
+journal.caption.moment.m_extra_plate_guest
+cs Prostřeno pro nikoho — a host se našel.
+en A place set for nobody, and somebody came.
+uk Місце, накрите ні для кого, дочекалося гостя.
+ru Место, накрытое ни для кого, дождалось гостя.
+
+journal.caption.moment.m_walnut_shells
+cs Štědrý večer v kavárně: malá světla, staré zvyky.
+en Christmas Eve at the café: small lights, old customs.
+uk Святвечір у кав'ярні: маленькі вогники, старі звичаї.
+ru Сочельник в кафе: маленькие огоньки, старые обычаи.

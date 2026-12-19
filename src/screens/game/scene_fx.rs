@@ -135,7 +135,11 @@ pub fn visuals(world: &World, content: &Content) -> Visuals {
         garlands: garland_progress(world, content),
         wreath,
         coziness: (world.coziness().value / 100.0).clamp(0.0, 1.0),
-        fairy: theme == DecorTheme::WinterLights,
+        // the fairy lights: the winter theme's, or a special night's (Štědrý večer)
+        fairy: theme == DecorTheme::WinterLights
+            || world
+                .special_night(content)
+                .is_some_and(|n| n.visuals.fairy),
         restore: restore_art(world, content),
     }
 }

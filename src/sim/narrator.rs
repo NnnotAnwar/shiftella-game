@@ -168,6 +168,10 @@ fn random_events(w: &mut World, content: &Content) {
         if !e.modes.allows(mode) || w.night < e.min_night || e.severity > max_sev {
             continue;
         }
+        // a special night's quiet (Štědrý večer: no party crowd; not in the Challenge)
+        if super::special_night::event_off(w, content, &e.id) {
+            continue;
+        }
         if on_cooldown(w, e) {
             continue;
         }

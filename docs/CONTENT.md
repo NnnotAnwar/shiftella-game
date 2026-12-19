@@ -118,7 +118,7 @@ Times are `"HH:MM"` strings → `ClockTime`. Money is CZK (`i64`/`u32`). IDs are
 | moments.ron | `Vec<MomentDef>` | 25 night moments: 10 MUST + `m_hang_garlands` (MUST) + 14 SHOULD (§10.4) |
 | minigames.ron | `MiniGamesFile` | tuning per mini-game kind and variant, quality tiers, 11 latte patterns (§10.5) |
 | records.ron | `RecordsFile` | grandma's jukebox: house playlist, 6 records (3 starters), hall-mood effects, music rules (§10.6) |
-| seasons.ron | `SeasonsFile` | 4 story phases + 2 sandbox phases, sandbox mapping (§10.7) |
+| seasons.ron | `SeasonsFile` | 4 story phases + 2 sandbox phases, sandbox mapping, one-off special nights (`nights`: Štědrý večer) (§10.7) |
 | decor.ron | `DecorFile` | 5 decor themes, the coziness formula (§10.7) |
 | journal.ron | `JournalFile` | polaroid highlight rules, captioned scenes and moments (§10.8) |
 | tutorial.ron | `Vec<TutorialStep>` | 26 coach marks, nights 1–4 + 8 + 21 (§10.9) |

@@ -454,6 +454,10 @@ fn pick_for(w: &World, content: &Content, night: u32) -> Option<String> {
     if night < d.from_night {
         return None;
     }
+    // a special night (Štědrý večer) is the town's night already
+    if super::special_night::sandbox_on(content, season_on(w, night), (night.max(1) - 1) % 30 + 1) {
+        return None;
+    }
     let st = &w.town_life;
     let last = last_busy_before(st, night);
     // never two nights in a row

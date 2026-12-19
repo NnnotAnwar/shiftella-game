@@ -570,7 +570,9 @@ fn train_passing(w: &World, content: &Content) -> bool {
     let m = w.minutes_since_open();
     content.trains.trains.iter().any(|t| {
         let at = t.arrives.minutes_since_open();
-        t.announce_if.is_empty() && (m - 1..=m + 3).contains(&at)
+        t.announce_if.is_empty()
+            && (m - 1..=m + 3).contains(&at)
+            && !super::special_night::train_off(w, content, &t.id)
     })
 }
 

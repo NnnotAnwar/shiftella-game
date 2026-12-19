@@ -97,6 +97,8 @@ pub(crate) fn cond(
         IngredientUnlocked(i) => w.hands.knowledge.ingredients.contains(i),
         RecordUnlocked(r) => w.hands.music.unlocked.contains(r),
         SeasonPhase(p) => super::pacing::season_phase(w, content).is_some_and(|x| x == p),
+        SpecialNight(id) => super::special_night::tonight(w, content).is_some_and(|n| &n.id == id),
+        Challenge => super::challenge::enabled(w),
         CozinessAtLeast(n) => w.sys.atmos.coziness.value >= *n,
         HiredArchetype(a) => w.staff.iter().any(|s| !s.owner && &s.archetype == a),
         ShiftsWorked(a, n) => w

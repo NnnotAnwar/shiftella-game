@@ -1375,8 +1375,13 @@ impl WorldScene {
             let key = fx::cat_sort_key(world, content, &cat);
             q.push_custom(key, move || fx::draw_the_cat(cat, t));
         }
-        // blackout candles: lit table by table once Karolina lights them
-        let candles: Vec<(Vec2, f32)> = if world.candles_lit() {
+        // blackout candles: lit table by table once Karolina lights them; on a special night
+        // (Štědrý večer) a candle stands on every table all night
+        let special_candles = world.phase() == sim::Phase::Night
+            && world
+                .special_night(content)
+                .is_some_and(|n| n.visuals.candles);
+        let candles: Vec<(Vec2, f32)> = if world.candles_lit() || special_candles {
             let since = *self.candles_since.get_or_insert(t);
             pieces
                 .iter()

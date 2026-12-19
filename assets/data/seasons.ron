@@ -40,4 +40,23 @@
         (season: Winter, nights: (1, 20), phase: "frost"),
         (season: Winter, nights: (21, 30), phase: "first_snow"),
     ],
+    // One-off nights inside a phase (sim::special_night): the phase stays what it is, the night
+    // adds its toast (special_night.<id>.name / .toast), look and moments (offered at a clock
+    // time; follow_up in moments.ron). guest_rate / mix / trains_off apply in the story and
+    // Endless only — the «Challenge» keeps its numbers (look and flavour only).
+    nights: [
+        // Štědrý večer — the café's own Christmas Eve, the way Lida kept it: on the night of the
+        // first snow for the people with nowhere else to be (the story calendar ends on 6 Dec,
+        // so the café keeps it early; the sandbox's winter has it on night 24, once a year).
+        // Quieter: fewer walk-ins, the regional train and a freight don't run; the people who
+        // come are the ones working through it or far from home.
+        (id: "stedry_vecer", story_night: 27, sandbox: (Winter, 24),
+         guest_rate: 0.75,
+         mix: [("train_crew", 1.8), ("nurses", 1.6), ("shift_workers", 1.5), ("insomniacs", 1.5),
+               ("taxi_drivers", 1.3), ("clubbers", 0.3), ("students", 0.6)],
+         trains_off: ["Os 2141", "Nex 9002"],
+         events_off: ["student_party", "concert_crowd", "open_mic", "night_blogger", "health_inspection", "dine_and_dash"],
+         visuals: (candles: true, fairy: true, bells: "00:00"),
+         moments: [("22:20", "m_extra_plate"), ("00:40", "m_walnut_shells")]),
+    ],
 )

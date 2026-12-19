@@ -1540,6 +1540,7 @@ impl World {
         super::orders::check_learning(self, content);
         super::music::check_unlocks(self, content);
         super::atmos::on_day_start(self, content);
+        super::special_night::on_day_start(self, content);
         super::app::on_day_start(self, content);
         super::rozpis::on_day_start(self, content);
         super::tool::on_day_start(self, content);
@@ -1940,6 +1941,7 @@ impl World {
         super::orders::assist_wishes(self, content);
         super::pacing::on_minute(self, content);
         super::xlogic::run_later(self, content);
+        super::special_night::on_minute(self, content);
         super::moments::on_minute(self, content);
         super::moments::naming_nudge(self, content);
         super::atmos::on_minute(self, content);

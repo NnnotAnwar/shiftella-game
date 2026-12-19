@@ -187,6 +187,16 @@ pub(super) fn cafe_life(g: &mut GameScreen, content: &Content, audio: &mut Audio
             let outside = ss::bed(g.world.weather()).outside;
             audio.play_sfx_vol(Sfx::StationGong, 0.55 * outside);
         }
+        // a special night's distant bells (Štědrý večer: midnight, from across the tracks),
+        // a soft ring and its fainter echo a minute later
+        if let Some(at) = g.world.special_night(content).and_then(|n| n.visuals.bells) {
+            let k = m - at.minutes_since_open();
+            if k == 0 || k == 1 {
+                let outside = ss::bed(g.world.weather()).outside;
+                let v = if k == 0 { 0.32 } else { 0.18 };
+                audio.play_sfx_vol(Sfx::TramBell, v * outside);
+            }
+        }
     }
     // the espresso machine working for a helper: its steam, low, from where it stands
     let mut machine = 0.0f32;
@@ -221,6 +231,7 @@ pub(super) fn train_due(g: &GameScreen, content: &Content, m: i32) -> bool {
     content.trains.trains.iter().any(|t| {
         t.arrives.minutes_since_open() == m
             && t.announce_if.is_empty()
+            && g.world.train_runs(content, &t.id)
             && matches!(
                 t.kind,
                 TrainKind::Regional | TrainKind::Express | TrainKind::Night

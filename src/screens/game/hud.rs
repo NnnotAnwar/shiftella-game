@@ -214,7 +214,8 @@ fn clock_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let now = w.minutes_since_open();
     for tr in &cx.content.trains.trains {
         let m = tr.arrives.minutes_since_open();
-        if !(-(sim::PREP_MINUTES as i32)..480).contains(&m) {
+        // (a train cut from tonight's holiday timetable isn't on the line)
+        if !(-(sim::PREP_MINUTES as i32)..480).contains(&m) || !w.train_runs(cx.content, &tr.id) {
             continue;
         }
         let x = at(m);

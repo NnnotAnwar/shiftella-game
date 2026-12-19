@@ -1231,6 +1231,28 @@ visuals; Winter = frost, then garlands and snow for the last 10 nights of the se
   asks for something warm "for a poem". **Hot chocolate on the house** (3 Quick brews by Karolina) →
   Reputation +3, a polaroid candidate (75) · **A koláč for each** · **Just applause**.
 
+**Štědrý večer — the café's own Christmas Eve** (`seasons.ron` → `nights`, `sim::special_night`).
+A one-off night *inside* a phase: the phase stays `first_snow` (garlands, wreath, the tree's perk and
+every `SeasonPhase(..)` condition hold), the night adds its own toast, look and moments. Story: night 27
+(Sat 3 Dec, the first snow — the story calendar ends on 6 Dec, so the café keeps it early, the way Lida
+did, "for anyone with nowhere else to be"); sandbox: winter night 24, once a year (the town's planner
+leaves that night free).
+* Quieter: walk-ins ×0.75, the regional Os 2141 and the freight Nex 9002 don't run (holiday timetable,
+  also off the HUD timeline); the people who come are the ones working through it or far from home
+  (train crew, nurses, shift workers, insomniacs, taxi drivers more; clubbers and students fewer). Roles only.
+  No rowdy random events that night (`events_off`: the student party, the concert crowd, open mic, the
+  blogger, the inspection, dine-and-dash).
+* Look: a candle on every table all night, the fairy lights over the windows whatever the theme, distant
+  bells at midnight (the CC0 tram bell, soft, with a fainter echo).
+* `m_extra_plate` (22:20, a table): the old custom of setting one place more than there are people →
+  **Set the place** (hold) → 65 min later `m_extra_plate_guest` at the door: a train conductor whose
+  shift runs till morning; **There's a place set for you** → she comes in and sits (one guest), polaroid
+  (MomentWarm). **Not tonight** ends it.
+* `m_walnut_shells` (00:40, the counter, from Lida's Christmas box): **Float the boats** (walnut-shell
+  candles on every table) or **Cut the apple crosswise** (the star in the core) → polaroid (MomentWarm).
+* The «Challenge» keeps its numbers: no arrival/mix/timetable change, no extra guest, no coziness —
+  the look, the moments and their polaroids only.
+
 Data: `assets/data/seasons.ron`:
 ```ron
 #![enable(implicit_some)]

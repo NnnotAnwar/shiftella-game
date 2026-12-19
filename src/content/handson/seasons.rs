@@ -82,12 +82,75 @@ pub struct SandboxPhase {
     pub phase: String,
 }
 
+/// What the render adds on a special night (all procedural, on top of the phase's look).
+#[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SpecialNightVisuals {
+    /// A small candle on every table all night.
+    pub candles: bool,
+    /// The fairy lights over the windows, whatever the decor theme.
+    pub fairy: bool,
+    /// Distant bells at this clock time (a soft one-shot from the station side).
+    pub bells: Option<crate::content::ClockTime>,
+}
+
+/// A one-off night inside a season phase (`seasons.ron` → `nights`): its own toast, look and
+/// moments. The phase itself stays what it is (every `SeasonPhase(..)` condition still holds).
+/// Keys: `special_night.<id>.name` / `special_night.<id>.toast` (at day start).
+/// The numbers (`guest_rate`, `mix`, `trains_off`) apply in the story and Endless only: the
+/// «Challenge» keeps its numbers (look and flavour only), like town life.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpecialNightDef {
+    pub id: String,
+    /// The story night it falls on.
+    #[serde(default)]
+    pub story_night: Option<u32>,
+    /// Sandbox: once a year, on this night (1..=30) of this season.
+    #[serde(default)]
+    pub sandbox: Option<(Season, u32)>,
+    /// Walk-in arrivals × (trains are separate: `trains_off`).
+    #[serde(default = "one")]
+    pub guest_rate: f32,
+    /// Guest archetype pick weight × mul (who comes tonight).
+    #[serde(default)]
+    pub mix: Vec<(String, f32)>,
+    /// Train ids that don't run tonight (the holiday timetable).
+    #[serde(default)]
+    pub trains_off: Vec<String>,
+    /// Random event ids that don't come tonight (a rowdy party on a quiet holy night).
+    #[serde(default)]
+    pub events_off: Vec<String>,
+    #[serde(default)]
+    pub visuals: SpecialNightVisuals,
+    /// Its moments, each offered at a clock time (they wait a while for room; mark them
+    /// `follow_up` in `moments.ron` so the director never rolls them on other nights).
+    #[serde(default)]
+    pub moments: Vec<(crate::content::ClockTime, String)>,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+impl SpecialNightDef {
+    pub fn name_key(&self) -> String {
+        format!("special_night.{}.name", self.id)
+    }
+    pub fn toast_key(&self) -> String {
+        format!("special_night.{}.toast", self.id)
+    }
+}
+
 /// `assets/data/seasons.ron`.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SeasonsFile {
     pub phases: Vec<PhaseDef>,
     pub sandbox: Vec<SandboxPhase>,
+    /// One-off nights inside a phase (Štědrý večer).
+    #[serde(default)]
+    pub nights: Vec<SpecialNightDef>,
 }
 
 impl SeasonsFile {
@@ -101,6 +164,22 @@ impl SeasonsFile {
             p.story_nights
                 .is_some_and(|(a, b)| (a..=b).contains(&night))
         })
+    }
+
+    /// The special night of a story night.
+    pub fn story_special(&self, night: u32) -> Option<&SpecialNightDef> {
+        self.nights.iter().find(|n| n.story_night == Some(night))
+    }
+
+    /// The sandbox special night on night `night_of_season` (1..=30) of `season`.
+    pub fn sandbox_special(
+        &self,
+        season: Season,
+        night_of_season: u32,
+    ) -> Option<&SpecialNightDef> {
+        self.nights
+            .iter()
+            .find(|n| n.sandbox == Some((season, night_of_season)))
     }
 
     /// The sandbox phase for night `night_of_season` (1..=30) of `season`.

@@ -50,6 +50,7 @@ mod rituals;
 pub mod rng;
 mod rozpis;
 pub mod signature;
+mod special_night;
 mod staff;
 mod steer;
 mod stories;
@@ -139,6 +140,8 @@ mod tests_seats;
 #[cfg(test)]
 mod tests_signature;
 #[cfg(test)]
+mod tests_special_night;
+#[cfg(test)]
 mod tests_steer;
 #[cfg(test)]
 mod tests_stories;
@@ -149,9 +152,9 @@ mod tests_sys;
 #[cfg(test)]
 mod tests_t10;
 #[cfg(test)]
-mod tests_task_claims;
-#[cfg(test)]
 mod tests_talks;
+#[cfg(test)]
+mod tests_task_claims;
 #[cfg(test)]
 mod tests_town_life;
 #[cfg(test)]
@@ -219,6 +222,10 @@ pub(crate) fn trains_tick(w: &mut World, content: &Content) {
         if at < 0 || at as u32 != m {
             continue;
         }
+        // the holiday timetable of a special night
+        if special_night::train_off(w, content, &t.id) {
+            continue;
+        }
         let mut ctx = EffectCtx::default();
         if !logic::all(w, content, &t.announce_if, &mut ctx) {
             continue;
@@ -269,6 +276,9 @@ pub(crate) fn trains_tick(w: &mut World, content: &Content) {
 pub(crate) fn prep_trains(w: &mut World, content: &Content, m: i32) {
     for t in &content.trains.trains {
         if t.arrives.minutes_since_open() != m || m >= 0 {
+            continue;
+        }
+        if special_night::train_off(w, content, &t.id) {
             continue;
         }
         let mut ctx = EffectCtx::default();

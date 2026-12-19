@@ -92,6 +92,10 @@ pub enum XCondition {
     ThemeOwned(String),
     /// This restoration (`restore.ron`) is finished.
     RestoreDone(String),
+    /// Tonight is this special night (`seasons.ron` → `nights`).
+    SpecialNight(String),
+    /// The sandbox «Challenge» is on (its numbers stay its own).
+    Challenge,
 }
 
 /// Variant names of [`XCondition`] (keep in sync; a test checks every name parses).
@@ -118,6 +122,8 @@ pub const XCONDITION_NAMES: &[&str] = &[
     "NapkinsAtLeast",
     "ThemeOwned",
     "RestoreDone",
+    "SpecialNight",
+    "Challenge",
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -431,7 +437,9 @@ impl Cond {
                 | StaffLowEnergy(_)
                 | CozinessAtLeast(_)
                 | TipsLifetimeAtLeast(_)
-                | NapkinsAtLeast(_) => {}
+                | NapkinsAtLeast(_)
+                | SpecialNight(_)
+                | Challenge => {}
             },
         }
     }

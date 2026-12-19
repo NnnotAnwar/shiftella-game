@@ -206,6 +206,34 @@
         (id: "applause", effects: [GuestSatisfaction(2.0)]),
      ]),
 
+    // Štědrý večer (seasons.ron → nights; sim::special_night offers them at their times):
+    // the place set for an unexpected guest, then the guest it was for; walnut-shell boats
+    // or an apple cut crosswise. Flavour only in the «Challenge» (no extra guest, no coziness).
+    (id: "m_extra_plate", kind: Season, tier: Should, anchor: Tag("table"), follow_up: true, quiet: true,
+     expires_minutes: 60,
+     options: [
+        (id: "set", interaction: Hold(1.2),
+         effects: [If(conditions: [Not(Challenge)], then: [Coziness(add: 1.0, minutes: None)]),
+                   Later(minutes: 65, effects: [SpawnMoment("m_extra_plate_guest")])]),
+        (id: "not_tonight"),
+     ]),
+    (id: "m_extra_plate_guest", kind: Season, tier: Should, anchor: Door, follow_up: true, expires_minutes: 40,
+     options: [
+        (id: "seat", effects: [If(conditions: [Not(Challenge)],
+                                  then: [GuestRush(guest: "train_crew", count: (1, 1), within: 1, patience_mul: 2.0)]),
+                               Highlight(MomentWarm)]),
+     ]),
+    (id: "m_walnut_shells", kind: Season, tier: Should, anchor: Counter, follow_up: true, quiet: true,
+     expires_minutes: 60,
+     options: [
+        (id: "boats", interaction: LightEachTable,
+         effects: [If(conditions: [Not(Challenge)], then: [Coziness(add: 1.0, minutes: None)]),
+                   Highlight(MomentWarm)]),
+        (id: "apple", interaction: Hold(1.0),
+         effects: [If(conditions: [Not(Challenge)], then: [Coziness(add: 1.0, minutes: None)]),
+                   Highlight(MomentWarm)]),
+     ]),
+
     // the cat's naming moment at friendship level 10 (extras.ron → cat)
     (id: "m_cat_name", kind: Cat, tier: Should, anchor: Tag("window_spot"), quiet: true, expires_minutes: 120,
      conditions: [CounterAtLeast("cat_affection", 10), VarIs("cat_name", "none")],
