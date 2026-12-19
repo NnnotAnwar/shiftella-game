@@ -43,7 +43,9 @@ warm, pay off the debt — or let the café go, gently. Nothing here is meant to
    greet guests, take their orders, read their wishes, brew, serve, pick up the tips, clear,
    wash up and mop. Helpers (from night 3) only do the duties you give them. Events pop up as
    toasts; some have buttons (they wait while paused, and fall back to a default after a while).
-6. **Morning** (when you close up). A short summary of the night: guests, revenue, tips, wages, costs, reputation,
+6. **Morning** (when you close up). A short summary of the night: first what you made with your
+   own hands (your cups, how many by hand, the wishes you got just right), then guests, revenue,
+   tips, wages, costs, reputation,
    grandma's notes found — and the night's polaroid developing beside it. Then the next day
    begins (and the game autosaves).
 
@@ -160,7 +162,9 @@ plating (drag the pieces). **Space** holds, arrows / **WASD** steer, **Enter** i
 widens every sweet spot and waits for a Done button.
 
 **Tips** stay on the table as coins — click them (or let a dishes helper pick them up); at
-06:00 the rest goes into the jar anyway. Quick serves one after another build a little amber
+06:00 the rest goes into the jar anyway (the jar chip under the money panel counts tonight's
+tips). A wish served just right floats a sparkle over the guest, a good match a heart, a tip a
+green coin over the jar. Quick serves one after another build a little amber
 rhythm on the tip jar (tips +4 % a step).
 
 **Duties (H)** — helpers only do what you give them: dishes, floor, register, bar, kitchen,
@@ -776,6 +780,9 @@ filled), `signature_board` (night 8, 00:30, the chalkboard by the counter), `pho
 `SHIFTELLA_DEVELOP=0..1`), `journal_photos` (day 9, extra photos on nights 3, 5 and 7;
 `SHIFTELLA_OPEN=<slot>` enlarges a night, `SHIFTELLA_SHOWN=<n>` picks its photo).
 `SHIFTELLA_SIG_NAME` names the drink; `SHIFTELLA_NIGHT` / `SHIFTELLA_TIME` as usual.
+
+`SHIFTELLA_FLOATS=1` on `night` shows one float of every tone over Karolina (the café's
+chatter, a tip, a good and a perfect serve).
 
 `SHIFTELLA_TIME=HH:MM` also takes the two quiet halves: `21:30`–`21:59` start the night
 before the doors open (e.g. `SHIFTELLA_SCENE=night SHIFTELLA_NIGHT=1 SHIFTELLA_TIME=21:40`),
