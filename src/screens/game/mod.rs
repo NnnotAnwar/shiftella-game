@@ -27,6 +27,7 @@ mod hands_hud;
 mod hands_ui;
 mod hands_view;
 mod hud;
+mod lull_ui;
 pub mod indoor_weather;
 mod journal_ui;
 mod moments_ui;
@@ -2005,6 +2006,8 @@ impl GameScreen {
             hands_ui::overlays(self, ui, cx, dt);
             stories_ui::card(self, ui, cx);
             signature_ui::overlays(self, ui, cx);
+            // the lull's "×2?" beside Karolina, clear of everything drawn above
+            lull_ui::draw(self, ui, cx);
             photo_mode::frame_ui(self, ui, cx, dt);
             self.tutorial_update(cx);
             tutorial::draw(self, ui, cx);

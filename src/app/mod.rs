@@ -73,6 +73,7 @@
 //!   with `SHIFTELLA_ZOOM` looks at that tile.
 //! * `SHIFTELLA_FLOATS=1` — one float of every tone over Karolina (chatter, tip, good and
 //!   perfect serve);
+//! * `SHIFTELLA_LULL=1` — the lull's "It's quiet — ×2?" chip held on screen;
 //! * `SHIFTELLA_DIRT=0.4` — dirt blots on the floor; `SHIFTELLA_SETTINGS_TAB=0|1|2` — the
 //!   settings scene opens on General / Accessibility / Controls (package J, access).
 //! * `SHIFTELLA_COMBO=story_card,crew,photo,…` — opens several layers at once over the scene
@@ -452,6 +453,10 @@ impl App {
         // SHIFTELLA_FLOATS=1: a float of every tone over Karolina (feel pass shots)
         if env("SHIFTELLA_FLOATS").is_some() {
             g.sample_floats();
+        }
+        // SHIFTELLA_LULL=1: the lull director's "×2?" chip held on screen (chip placement shots)
+        if env("SHIFTELLA_LULL").is_some() {
+            g.hands.lull_until = f32::MAX;
         }
         if let Some(s) = env("SHIFTELLA_SPEED").and_then(|s| s.parse::<u8>().ok()) {
             g.set_speed(s);

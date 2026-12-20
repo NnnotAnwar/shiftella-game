@@ -783,6 +783,9 @@ filled), `signature_board` (night 8, 00:30, the chalkboard by the counter), `pho
 
 `SHIFTELLA_FLOATS=1` on `night` shows one float of every tone over Karolina (the café's
 chatter, a tip, a good and a perfect serve).
+`SHIFTELLA_LULL=1` on `night` (and the panel scenes, `SHIFTELLA_COMBO`) holds the lull's
+"It's quiet — ×2?" chip on screen, beside Karolina (or under the tip jar when no place beside
+her is free).
 
 `SHIFTELLA_TIME=HH:MM` also takes the two quiet halves: `21:30`–`21:59` start the night
 before the doors open (e.g. `SHIFTELLA_SCENE=night SHIFTELLA_NIGHT=1 SHIFTELLA_TIME=21:40`),

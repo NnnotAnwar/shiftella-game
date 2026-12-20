@@ -274,6 +274,10 @@ pub struct Hands {
     pub face_slots: super::hands_ui::FaceSlots,
     /// "It's quiet — ×2?" until `GameScreen::time`.
     pub lull_until: f32,
+    /// The side of Karolina the lull chip sat on last frame (`lull_ui`: it keeps to it).
+    pub lull_side: super::lull_ui::Side,
+    /// Where the lull chip was drawn last frame (it holds still under the mouse).
+    pub lull_at: Option<macroquad::prelude::Rect>,
     /// Cozy: a glass of water over a party (until `GameScreen::time`).
     pub water: HashMap<u32, f32>,
     /// A play-once record and the real seconds it has played.
@@ -1618,7 +1622,7 @@ impl GameScreen {
             }
             SimEvent::LullSuggestion { hint } => match hint {
                 sim::LullHint::Speed => {
-                    self.hands.lull_until = self.time + 20.0;
+                    self.hands.lull_until = self.time + super::lull_ui::LULL_SECS;
                     self.hands.tut.bump("lull_chip");
                 }
                 sim::LullHint::Talk { guest } => {

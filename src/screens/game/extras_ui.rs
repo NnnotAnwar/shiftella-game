@@ -189,12 +189,7 @@ pub fn tip_goal(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .primary()
         .icon(Icon::Jar);
     let bw = ui.button_width(&b);
-    let below = g
-        .anchors
-        .iter()
-        .find(|a| a.0 == "hud.lull")
-        .map_or(jar.bottom(), |a| a.1.bottom());
-    let br = Rect::new(jar.right() - bw, below + 6.0, bw, 28.0);
+    let br = Rect::new(jar.right() - bw, jar.bottom() + 6.0, bw, 28.0);
     g.anchors.push(("hud.jar_goal", br));
     let pulse = 0.5 + 0.5 * (g.time * 2.4).sin();
     fill_rrect(br.grow(3.0), 11.0, with_a(ui.theme.amber, 0.12 * pulse));
@@ -271,7 +266,7 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .anchors
         .iter()
         .filter(|a| {
-            matches!(a.0, "hud.tipjar" | "hud.lull" | "hud.jar_goal")
+            matches!(a.0, "hud.tipjar" | "hud.jar_goal")
                 || (a.0 == "rail" && a.1.right() > x0)
         })
         .map(|a| a.1.bottom())

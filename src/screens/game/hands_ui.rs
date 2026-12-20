@@ -1,5 +1,4 @@
-//! Karolina's loop on screen (design/handson.md §7.4): the ticket rail, the tip jar and lull
-//! chips, the order card, the mini-game, the recipe book and grandma's record picker.
+//! Karolina's loop on screen (design/handson.md §7.4): the ticket rail, the tip jar, the order card, the mini-game, the recipe book and grandma's record picker.
 //! Each widget gets a view model filled from the sim + content here and returns an action.
 
 use std::rc::Rc;
@@ -24,7 +23,7 @@ use crate::ui::handson::{
     TasteNames, TasteTag, Ticket, TicketItem, TicketOwner, order_card, recipe_book, record_picker,
     ticket_rail, ticket_rail_rect,
 };
-use crate::ui::{Align, Button, Glass, Icon, RectExt, Ui, draw_icon};
+use crate::ui::{Align, Glass, Icon, RectExt, Ui, draw_icon};
 use sim::{AgentRef, Command, Phase, TicketStage};
 
 // ───────────────────────── content → widget mapping ─────────────────────────
@@ -212,7 +211,7 @@ pub fn faces(g: &mut GameScreen, ui: &mut Ui, content: &Content, loc: &Locale) {
     }
 }
 
-// ───────────────────────── HUD: rail, tip jar, lull chip ─────────────────────────
+// ───────────────────────── HUD: rail, tip jar ─────────────────────────
 
 /// Rail tickets as `(widget id, party, guest)`, in rail order.
 pub fn rail_tickets(g: &GameScreen, content: &Rc<Content>) -> Vec<(u64, u32, u32)> {
@@ -583,21 +582,7 @@ fn tip_jar(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         t
     };
     ui.tooltip(&resp, &tip);
-    // "It's quiet — ×2?" (the lull director's last suggestion; never speeds up by itself)
-    if g.time < g.hands.lull_until && g.speed < 2 && !g.overlay_open() {
-        let s2 = crate::settings::keys::label(crate::settings::keys::Action::Speed2);
-        let b = Button::new(loc.tr("ui.lull.speed"))
-            .secondary()
-            .icon(Icon::Fast)
-            .shortcut(&s2);
-        let bw = ui.button_width(&b);
-        let br = Rect::new(s.w - 12.0 - bw, r.bottom() + 6.0, bw, 28.0);
-        g.anchors.push(("hud.lull", br));
-        if ui.button("lull_speed", br, &b).clicked {
-            g.set_speed(2);
-            g.hands.lull_until = 0.0;
-        }
-    }
+    // (the lull's "×2?" chip floats beside Karolina: `lull_ui`, drawn after the panels)
 }
 
 // ───────────────────────── overlays ─────────────────────────
@@ -634,7 +619,6 @@ pub fn hud_avoid(g: &GameScreen) -> Vec<Rect> {
         "hud.money",
         "hud.ticker",
         "hud.tipjar",
-        "hud.lull",
         "rail",
     ]
     .iter()

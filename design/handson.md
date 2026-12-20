@@ -188,8 +188,9 @@ derived from duties: on → 1, off → 0.
 * **Regular floor:** on Cozy, regular patience is at least 12 game min. A regular's arrival is announced
   2 game min ahead by a portrait chip on the rail ("Radek — to go"), while they are visible crossing the
   street. Content: loosen streak thresholds Hana 4→6 and Radek 3→5 min (they now measure the wait clock).
-* **Speeds:** ×2/×3 are for quiet stretches and helper-heavy late nights. In a lull the HUD shows a
-  one-click "It's quiet — ×2?" chip, and it never auto-speeds.
+* **Speeds:** ×2/×3 are for quiet stretches and helper-heavy late nights. In a lull a one-click
+  "It's quiet — ×2?" chip floats beside Karolina (where the eye is; under the tip jar when
+  nothing beside her is free), and it never auto-speeds.
 
 ### 1.5 Busy nights (MUST)
 
