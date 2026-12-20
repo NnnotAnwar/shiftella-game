@@ -301,19 +301,11 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         let rise = 6.0 + reach * (1.0 - (1.0 - k).powi(2));
         let w = ui.fonts.measure(&text, &st) + pad.x * 2.0 + icon_w;
         let h = st.line_h() + pad.y * 2.0;
-        let mut r = Rect::new(anchor.x - w / 2.0, anchor.y - rise - h, w, h);
-        // stack over the ones already placed (a few steps at most)
-        for _ in 0..6 {
-            match placed.iter().find(|p| p.overlaps(&r)) {
-                Some(p) => r.y = p.y - h - 2.0,
-                None => break,
-            }
-        }
-        // the speech bubble is drawn over the floats: a float under it rises above it
-        // instead (below it when there is no room up there)
-        if let Some(b) = g.bubble_rect {
-            r = float_clear_of(r, b);
-        }
+        let r = place_float(
+            Rect::new(anchor.x - w / 2.0, anchor.y - rise - h, w, h),
+            &placed,
+            g.bubble_rect,
+        );
         placed.push(r);
         let backing = if f.tone == Tone::Plain { 0.4 } else { 0.55 };
         fill_rrect(r, h / 2.0, with_a(t.ink, backing * fade));
@@ -337,6 +329,30 @@ pub fn floats(g: &GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             &st.color(col),
         );
     }
+}
+
+/// Where a float goes: stacked over the ones already `placed` (a few steps at most) and off
+/// the speech bubble (drawn over the floats). Moving it off the bubble can land it on a float
+/// that already went there — a served party's floats all rise above the same thank-you —
+/// so it stacks again after that (QA 2026-12-20: «Just right · Lovely» ×3 on one spot).
+pub(crate) fn place_float(mut r: Rect, placed: &[Rect], bubble: Option<Rect>) -> Rect {
+    for _ in 0..4 {
+        for _ in 0..6 {
+            match placed.iter().find(|p| p.overlaps(&r)) {
+                Some(p) => r.y = p.y - r.h - 2.0,
+                None => break,
+            }
+        }
+        // the speech bubble is drawn over the floats: a float under it rises above it
+        // instead (below it when there is no room up there)
+        let Some(b) = bubble else { break };
+        let moved = float_clear_of(r, b);
+        if moved.y == r.y {
+            break;
+        }
+        r = moved;
+    }
+    r
 }
 
 /// A float `r` moved off the speech bubble `b` (drawn over it): just above it, or just below
@@ -1460,5 +1476,26 @@ mod float_tests {
         // clear of it: untouched
         let r = Rect::new(400.0, 230.0, 120.0, 22.0);
         assert_eq!(float_clear_of(r, bubble).y, r.y);
+    }
+
+    /// QA 2026-12-20: a party served at once — three «Just right · Lovely» under the same
+    /// thank-you all rose to the same spot above it and read as one smudge.
+    #[test]
+    fn floats_moved_off_the_bubble_still_stack() {
+        let bubble = Rect::new(100.0, 200.0, 240.0, 40.0);
+        let mut placed: Vec<Rect> = Vec::new();
+        for x in [140.0, 170.0, 200.0] {
+            let r = place_float(Rect::new(x, 215.0, 130.0, 22.0), &placed, Some(bubble));
+            assert!(!r.overlaps(&bubble), "{r:?} under the bubble");
+            assert!(
+                placed.iter().all(|p| !p.overlaps(&r)),
+                "{r:?} on top of {placed:?}"
+            );
+            placed.push(r);
+        }
+        // without a bubble: the plain stacking, as before
+        let a = place_float(Rect::new(0.0, 100.0, 50.0, 20.0), &[], None);
+        let b = place_float(Rect::new(10.0, 100.0, 50.0, 20.0), &[a], None);
+        assert_eq!((a.y, b.y), (100.0, 78.0));
     }
 }
