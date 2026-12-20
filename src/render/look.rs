@@ -198,10 +198,13 @@ pub enum Expression {
     Thinking,
     Laugh,
     Tired,
+    /// Waiting too long: brows drawn in, a tight flat-down mouth (the café's live faces; see
+    /// `screens::game` for when a guest wears it).
+    Impatient,
 }
 
 impl Expression {
-    pub const ALL: [Expression; 7] = [
+    pub const ALL: [Expression; 8] = [
         Expression::Neutral,
         Expression::Smile,
         Expression::Sad,
@@ -209,6 +212,7 @@ impl Expression {
         Expression::Thinking,
         Expression::Laugh,
         Expression::Tired,
+        Expression::Impatient,
     ];
 
     /// Parses a name from data (`"smile"`, `"Smile"`); unknown → `Neutral`.
@@ -220,6 +224,7 @@ impl Expression {
             "thinking" => Expression::Thinking,
             "laugh" => Expression::Laugh,
             "tired" => Expression::Tired,
+            "impatient" => Expression::Impatient,
             _ => Expression::Neutral,
         }
     }

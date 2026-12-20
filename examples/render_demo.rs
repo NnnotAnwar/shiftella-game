@@ -9,6 +9,10 @@
 //! - `SHIFTELLA_DEMO=portraits|people|furniture` — galleries of portraits, people, furniture
 //!   (the people's sitters cycle through the seated pastimes: none, phone, book, chin, doze;
 //!   `SHIFTELLA_CALM=1` with calm motion on);
+//! - `SHIFTELLA_DEMO=moods` — seated guests' faces at the café's real on-screen size, row by
+//!   row: neutral, smile, impatient, sad, dozing, reading, on the phone (columns: looks, facing
+//!   us / in profile); `SHIFTELLA_PPW=0.4` physical px per world px (0.4 ≈ the overview at
+//!   1280×720, 0.63 at 1920×1080), `SHIFTELLA_LIT=1` under a lamp at night;
 //! - `SHIFTELLA_DEMO=decor` — the 0.3.11 decor pieces, each in its four facings (Down, Left,
 //!   Up, Right) and once "idle" (the perk not at work); `SHIFTELLA_PIECE=<sprite>` shows one
 //!   piece close up, `SHIFTELLA_LIT=1` with the night lighting;
@@ -438,6 +442,7 @@ async fn main() {
     match demo.as_str() {
         "portraits" => return portraits_demo(shot, t0).await,
         "people" => return people_demo(shot, t0).await,
+        "moods" => return moods_demo(shot, t0).await,
         "furniture" => return furniture_demo(shot, t0).await,
         "decor" => return decor_demo(shot, t0).await,
         "themes" => return themes_demo(shot, t0).await,
@@ -1187,6 +1192,98 @@ async fn people_demo(shot: Option<String>, t0: f32) {
                 t,
             };
             draw_emote_ex(emote_anchor(look, &pose), Emote::ALL[ci], 1.0, t);
+        }
+        if finish_frame(&shot, &mut frame).await {
+            break;
+        }
+    }
+}
+
+/// Seated faces in every live mood at the café's on-screen size (`SHIFTELLA_PPW`).
+async fn moods_demo(shot: Option<String>, t0: f32) {
+    let mut frame = 0;
+    let looks: Vec<PersonLook> = ["mirek", "hana", "vera", "filip"]
+        .iter()
+        .map(|id| PersonLook::preset(id))
+        .chain([3u64, 10, 24, 31, 45, 52].map(|s| PersonLook::random(s, false)))
+        .collect();
+    let rows: [(Expression, SeatPastime); 7] = [
+        (Expression::Neutral, SeatPastime::None),
+        (Expression::Smile, SeatPastime::None),
+        (Expression::Impatient, SeatPastime::None),
+        (Expression::Sad, SeatPastime::None),
+        (Expression::Smile, SeatPastime::Doze),
+        (Expression::Neutral, SeatPastime::Book),
+        (Expression::Neutral, SeatPastime::Phone),
+    ];
+    let ppw = env_f("SHIFTELLA_PPW").unwrap_or(0.4);
+    let lit = std::env::var("SHIFTELLA_LIT").is_ok();
+    let mut lighting = Lighting::new();
+    let (cw, ch) = (1.3 * TILE, 1.5 * TILE);
+    let ww = looks.len() as f32 * cw;
+    let wh = rows.len() as f32 * ch;
+    loop {
+        let t = t0
+            + if shot.is_some() {
+                frame as f32 / 60.0
+            } else {
+                get_time() as f32
+            };
+        let zoom = ppw / screen_dpi_scale();
+        let cam = Camera2D {
+            // the gallery in the top-left corner of the window
+            target: vec2(screen_width(), screen_height()) / zoom / 2.0 - vec2(8.0, 8.0) / zoom,
+            zoom: vec2(2.0 * zoom / screen_width(), 2.0 * zoom / screen_height()),
+            ..Default::default()
+        };
+        set_camera(&cam);
+        clear_background(pal::NIGHT_1);
+        for y in 0..(wh / TILE).ceil() as i32 + 1 {
+            for x in 0..(ww / TILE).ceil() as i32 + 1 {
+                draw_floor("floor_wood", vec2(x as f32, y as f32));
+            }
+        }
+        let mut q = RenderQueue::new();
+        for (ri, (expr, pastime)) in rows.iter().enumerate() {
+            for (ci, look) in looks.iter().enumerate() {
+                let f = if ci % 2 == 0 {
+                    Facing::Down
+                } else {
+                    Facing::Right
+                };
+                let o = vec2(ci as f32 * cw + 0.15 * TILE, ri as f32 * ch + 0.75 * TILE);
+                q.push_furniture(
+                    "chair",
+                    o,
+                    (1, 1),
+                    FurnitureState {
+                        facing: f,
+                        ..Default::default()
+                    },
+                );
+                let pose = PersonPose {
+                    feet: sit_anchor(o, f),
+                    facing: f,
+                    pose: Pose::Sit,
+                    t,
+                };
+                let life = Life {
+                    pastime: *pastime,
+                    ..Life::plain(t)
+                };
+                q.push_person_life(look, pose, *expr, life);
+            }
+        }
+        q.flush();
+        if lit {
+            lighting.begin(&cam, ambient_for(0.4));
+            lighting.add_light(Light::new(
+                vec2(ww * 0.5, wh * 0.45),
+                6.0 * TILE,
+                pal::AMBER,
+                1.0,
+            ));
+            lighting.apply();
         }
         if finish_frame(&shot, &mut frame).await {
             break;

@@ -1236,7 +1236,7 @@ impl WorldScene {
                 .then(|| seat_gesture(life_t, look.phase, order.is_some(), life.glances));
             let cup_in_hand = gest.is_some_and(|g| g.in_hand)
                 && matches!(order.map(|o| o.kind), Some(OrderKind::Drink { .. }));
-            q.push_person_life(look, *pose, Expression::Neutral, life);
+            q.push_person_life(look, *pose, live_expression(world, v), life);
             self.push_weather_on(&mut q, v, look, pose, sky, false, trail_now, t);
             // to go (no free seat): the paper cup in hand once served; while they wait, a
             // small paper cup over their head says what they are waiting for
@@ -2046,6 +2046,44 @@ fn is_karolina(v: &AgentView) -> bool {
 
 /// A seated guest's pastime between sips (render-only, from the look's seed; the quiet guy
 /// has his laptop).
+/// Below this share of the current wait's patience a waiting guest looks impatient (well
+/// before the "about to leave" alert, `sim::PATIENCE_NEARLY_OUT`).
+const IMPATIENT_SHARE: f32 = 0.35;
+
+/// A guest's face in the café, from how their visit goes (so the room shows its mood at a
+/// glance): impatient while a wait runs out or after leaving upset, a frown when unhappy, a
+/// smile when happy (the same satisfaction bands as the journal's photos). Staff and
+/// Karolina keep their own neutral face.
+fn live_expression(world: &World, v: &AgentView) -> Expression {
+    match v.agent {
+        AgentRef::Guest(id) => world
+            .party_of_guest(id)
+            .map_or(Expression::Neutral, guest_expression),
+        AgentRef::Staff(_) => Expression::Neutral,
+    }
+}
+
+fn guest_expression(p: &sim::Party) -> Expression {
+    let waiting = matches!(
+        p.state,
+        sim::PartyState::Queue | sim::PartyState::WaitOrder | sim::PartyState::WaitFood
+    );
+    let full = if p.wait_full > 0.0 {
+        p.wait_full
+    } else {
+        p.patience_max
+    };
+    if p.angry || (waiting && full > 0.0 && p.patience < full * IMPATIENT_SHARE) {
+        Expression::Impatient
+    } else if p.satisfaction < 35.0 {
+        Expression::Sad
+    } else if p.satisfaction >= 72.0 {
+        Expression::Smile
+    } else {
+        Expression::Neutral
+    }
+}
+
 fn seat_pastime(v: &AgentView, late: f32) -> SeatPastime {
     let seated_guest = matches!(v.agent, AgentRef::Guest(_)) && v.pose == sim::Pose::Sit;
     if !seated_guest || v.look.preset.as_deref() == Some("anwar") {

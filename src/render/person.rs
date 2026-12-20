@@ -16,7 +16,100 @@ use crate::ui::motion;
 
 const SHOE: Color = Color::new(0.16, 0.13, 0.2, 1.0);
 const EYE: Color = Color::new(0.17, 0.13, 0.22, 1.0);
+/// The eyes / mouth on a small face: a deeper ink, so a 2 px dot still reads on dark skin and
+/// under the amber lamps.
+const EYE_SMALL: Color = Color::new(0.08, 0.05, 0.11, 1.0);
 const BLUSH: Color = Color::new(0.94, 0.45, 0.52, 0.3);
+
+// ───────────────────────── legibility ─────────────────────────
+//
+// At the café's overview a head is only ~11 px across at 1280×720 (~17 px at 1920×1080), and
+// strokes drawn in world units (a 0.9-unit mouth) fall below half a pixel and vanish. So
+// people drawn small get help, eased in by the on-screen size (never in a close-up, never in
+// a baked avatar or a snapshot): a slightly larger head, features no thinner / smaller than a
+// floor in screen pixels, a deeper ink, and the eyes snapped to the pixel grid.
+
+/// Physical screen px per world px at / below which a figure gets the full help (the
+/// overview at 1280×720 is ≈ 0.4), and at / above which none (≈ 0.63 at 1920×1080: a little).
+const LEGIBLE_FULL: f32 = 0.42;
+const LEGIBLE_NONE: f32 = 0.85;
+/// How much bigger the head gets with the full help (the chin stays on the neck).
+const HEAD_BOOST: f32 = 0.14;
+/// Below this head size (physical px across) the mouth is drawn as whole pixels: an arc
+/// only a few pixels wide smears into a blob, a pixel smile stays a smile.
+pub(crate) const TINY_HEAD_PX: f32 = 15.0;
+/// Floors in physical px: the radius of an open eye's dot (a 2 px dot), a mouth / lid stroke,
+/// a brow, a mouth's half width and a smile's / frown's depth.
+pub(crate) const EYE_MIN_R: f32 = 1.0;
+pub(crate) const STROKE_MIN: f32 = 1.15;
+pub(crate) const BROW_MIN: f32 = 0.9;
+pub(crate) const MOUTH_MIN_HALF_W: f32 = 1.9;
+pub(crate) const MOUTH_MIN_DEPTH: f32 = 1.1;
+
+/// The current camera's mapping from world px to physical screen px (an axis-aligned 2D
+/// camera: a scale and an offset per axis).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct ViewPx {
+    sx: f32,
+    sy: f32,
+    ox: f32,
+    oy: f32,
+}
+
+impl ViewPx {
+    /// The camera being drawn with now, straight on the screen. `None` inside a render target
+    /// (baked avatars, polaroids: drawn at their own fixed size, as designed) or with a
+    /// rotated camera.
+    fn current() -> Option<ViewPx> {
+        // SAFETY: reads the state of macroquad's own batcher (the active pass, the projection).
+        let gl = unsafe { get_internal_gl() };
+        if gl.quad_gl.get_active_render_pass().is_some() {
+            return None;
+        }
+        let m = gl.quad_gl.get_projection_matrix();
+        let dpi = screen_dpi_scale();
+        ViewPx::from_projection(m, screen_width() * dpi, screen_height() * dpi)
+    }
+
+    /// From a projection (world → clip space) and the viewport in physical px.
+    pub(crate) fn from_projection(m: Mat4, w: f32, h: f32) -> Option<ViewPx> {
+        if m.x_axis.y != 0.0 || m.y_axis.x != 0.0 || m.x_axis.x == 0.0 || m.y_axis.y == 0.0 {
+            return None;
+        }
+        Some(ViewPx {
+            sx: m.x_axis.x * w / 2.0,
+            sy: m.y_axis.y * h / 2.0,
+            ox: (m.w_axis.x + 1.0) * w / 2.0,
+            oy: (m.w_axis.y + 1.0) * h / 2.0,
+        })
+    }
+
+    /// Physical px per world px.
+    pub(crate) fn px_per_world(&self) -> f32 {
+        self.sx.abs()
+    }
+
+    /// `p` (world px) moved onto the nearest pixel corner, so a 2 px dot covers whole pixels
+    /// instead of smearing over three.
+    fn snap(&self, p: Vec2) -> Vec2 {
+        let x = (p.x * self.sx + self.ox).round();
+        let y = (p.y * self.sy + self.oy).round();
+        vec2((x - self.ox) / self.sx, (y - self.oy) / self.sy)
+    }
+}
+
+/// How much legibility help a figure drawn at `px_per_world` physical px per world px gets:
+/// 0 (as designed) … 1 (full). `None` (a render target) = none.
+pub(crate) fn legibility(px_per_world: Option<f32>) -> f32 {
+    px_per_world.map_or(0.0, |p| {
+        smooth01((LEGIBLE_NONE - p) / (LEGIBLE_NONE - LEGIBLE_FULL))
+    })
+}
+
+/// The head's scale for that help (1.0 = as designed).
+pub(crate) fn head_scale(help: f32) -> f32 {
+    1.0 + HEAD_BOOST * help
+}
 
 // ───────────────────────── tone ─────────────────────────
 
@@ -75,11 +168,82 @@ struct Head<'a> {
     s: f32,
     facing: Facing,
     l: &'a PersonLook,
+    /// The camera on screen (the features' pixel floors), `None` in a render target.
+    view: Option<ViewPx>,
+    /// The legibility help, 0..1 (see [`legibility`]).
+    help: f32,
 }
 
 impl Head<'_> {
     fn p(&self, x: f32, y: f32) -> Vec2 {
         self.c + vec2(x * self.s, y) * self.u
+    }
+    /// `units`, but no less than `px` physical pixels on screen.
+    fn at_least(&self, units: f32, px: f32) -> f32 {
+        match self.view {
+            Some(v) => units.max(px / (v.px_per_world() * self.u).max(1e-4)),
+            None => units,
+        }
+    }
+    /// An open eye's radii (units): as designed, but never below a 2 px dot.
+    fn eye_radii(&self, rx: f32, ry: f32) -> (f32, f32) {
+        (
+            self.at_least(rx, EYE_MIN_R * 0.9),
+            self.at_least(ry, EYE_MIN_R * 1.05),
+        )
+    }
+    /// How far a small face's mouth moves down (units), clear of the eyes' dots.
+    fn mouth_drop(&self) -> f32 {
+        1.2 * self.help
+    }
+    /// The smile: centre y, half width, depth and stroke (units).
+    fn smile(&self) -> (f32, f32, f32, f32) {
+        let lw = if self.l.accessory == Accessory::Piercings {
+            1.3
+        } else {
+            1.0
+        };
+        (
+            5.2 + self.mouth_drop(),
+            self.at_least(3.0, MOUTH_MIN_HALF_W),
+            self.at_least(2.0, MOUTH_MIN_DEPTH),
+            self.at_least(lw, STROKE_MIN),
+        )
+    }
+    /// Physical px per head unit on screen (`None` in a render target).
+    fn px_per_unit(&self) -> Option<f32> {
+        self.view.map(|v| v.px_per_world() * self.u)
+    }
+    /// A tiny face: the head under ~15 px across (the café's overview at 1280×720). Its
+    /// mouth and the dark-skin catchlight are drawn as whole pixels.
+    fn tiny(&self) -> bool {
+        self.px_per_unit().is_some_and(|p| p * 28.0 < TINY_HEAD_PX)
+    }
+    /// A dark skin tone: the tiny face's mouth goes light (a dark ink would vanish on it).
+    fn dark_skin(&self) -> bool {
+        let k = self.l.skin;
+        0.299 * k.r + 0.587 * k.g + 0.114 * k.b < 0.4
+    }
+    /// Whole screen pixels at the pixel corner nearest `(x, y)` (units): `cells` are
+    /// (dx, dy, w, h) in pixels, x mirrored with the head.
+    fn pixels(&self, x: f32, y: f32, cells: &[(f32, f32, f32, f32)], col: Color) {
+        let Some(v) = self.view else {
+            return;
+        };
+        let c = v.snap(self.p(x, y));
+        let d = 1.0 / v.px_per_world();
+        for &(dx, dy, w, h) in cells {
+            let x0 = if self.s < 0.0 { -(dx + w) } else { dx };
+            draw_rectangle(c.x + x0 * d, c.y + dy * d, w * d, h * d, col);
+        }
+    }
+    /// A point in units, snapped to the pixel grid while the face is small.
+    fn p_snap(&self, x: f32, y: f32) -> Vec2 {
+        let p = self.p(x, y);
+        match self.view {
+            Some(v) if self.help > 0.0 => v.snap(p),
+            _ => p,
+        }
     }
     fn ell(&self, x: f32, y: f32, rx: f32, ry: f32, col: Color) {
         let p = self.p(x, y);
@@ -262,6 +426,14 @@ impl Head<'_> {
         };
         let lw = if lipstick { 1.3 } else { 1.0 };
         let brow_col = mix(shade(l.hair, 0.8), skin_d, 0.25);
+        // a small face: a deeper ink for the eyes and the mouth, the mouth a touch lower
+        // (clear of the eyes' 2 px dots)
+        let h = self.help;
+        let eye_col = mix(EYE, EYE_SMALL, h);
+        let mouth_col = mix(mouth_col, EYE_SMALL, 0.45 * h);
+        let my = self.mouth_drop();
+        // every stroke stays at least ~1 px on screen
+        let stroke = |w: f32, px: f32| self.at_least(w, px);
 
         // blush
         let blush_a = match expr {
@@ -291,6 +463,7 @@ impl Head<'_> {
             Expression::Sad => 2.3,
             _ => 1.6,
         };
+        let lid_w = stroke(1.0, STROKE_MIN * 0.9);
         let eyes: &[f32] = if side { &[6.6] } else { &[-5.2, 5.2] };
         for &ex in eyes {
             let ey = eye_ys;
@@ -302,19 +475,41 @@ impl Head<'_> {
             if expr == Expression::Smile {
                 ry *= 0.85;
             }
+            if expr == Expression::Impatient {
+                // narrowed
+                ry *= 0.8;
+            }
             let closed = blink > 0.5;
             if expr == Expression::Laugh || (expr == Expression::Smile && closed) {
                 // arc eyes ^ ^
-                self.arc(ex, ey + 1.2, 2.3, 2.0, PI * 1.1, PI * 1.9, 1.1, EYE);
+                let w = stroke(1.1, STROKE_MIN * 0.9);
+                let rx = self.at_least(2.3, EYE_MIN_R * 1.3);
+                self.arc(ex, ey + 1.2, rx, 2.0, PI * 1.1, PI * 1.9, w, eye_col);
                 continue;
             }
             if closed {
-                self.arc(ex, ey - 0.2, 2.1, 1.0, PI * 0.1, PI * 0.9, 1.0, EYE);
+                // lids down: a soft curve (a dozing guest's eyes stay like this)
+                let rx = self.at_least(2.1, EYE_MIN_R * 1.3);
+                let ry = self.at_least(1.0, 0.6);
+                self.arc(ex, ey - 0.2, rx, ry, PI * 0.1, PI * 0.9, lid_w, eye_col);
                 continue;
             }
             let g = vec2(gaze.x * 0.7, gaze.y * 0.6);
-            self.ell(ex + g.x, ey + g.y, rx, ry, EYE);
-            self.ell(ex + g.x - 0.6, ey + g.y - 0.9, 0.75, 0.75, WHITE);
+            // an eye never shrinks below a 2 px dot, centred on the pixel grid
+            let (rx, ry) = self.eye_radii(rx, ry);
+            let c = self.p_snap(ex + g.x, ey + g.y);
+            ellipse(c.x, c.y, rx * self.u, ry * self.u, eye_col);
+            // (the catchlight would only grey a 2 px dot: it fades out on a small face — but
+            // a tiny dark-skinned face keeps one whole light pixel, or the dot vanishes)
+            if h < 1.0 {
+                let w = alpha(WHITE, 1.0 - h);
+                self.ell(ex + g.x - 0.6, ey + g.y - 0.9, 0.75, 0.75, w);
+            }
+            if self.tiny() && self.dark_skin() {
+                let outer = if ex * self.s > 0.0 || side { 0.0 } else { -1.0 };
+                let light = Color::from_hex(0xf3ece4);
+                self.pixels(ex + g.x, ey + g.y, &[(outer, -1.0, 1.0, 1.0)], light);
+            }
             if l.tired && expr != Expression::Tired {
                 // slightly tired eyes: a light upper lid and soft shadows below
                 self.rr(
@@ -380,7 +575,8 @@ impl Head<'_> {
             }
         }
 
-        // eyebrows
+        // eyebrows (on a small face a little higher: a gap between them and the eyes)
+        let brow_w = stroke(0.85, BROW_MIN);
         for &ex in eyes {
             let sx = ex.signum();
             let (inner, outer) = match expr {
@@ -388,12 +584,15 @@ impl Head<'_> {
                 Expression::Surprised => (-5.2, -5.0),
                 Expression::Tired => (-2.6, -2.6),
                 Expression::Thinking if ex > 0.0 || side => (-4.4, -5.0),
+                // drawn in: the inner ends low
+                Expression::Impatient => (-2.4, -4.0),
                 _ => (-3.4, -3.2),
             };
+            let (inner, outer) = (inner - h, outer - h);
             if side {
-                self.line(ex - 2.2, outer, ex + 2.0, inner, 0.85, brow_col);
+                self.line(ex - 2.2, outer, ex + 2.0, inner, brow_w, brow_col);
             } else {
-                self.line(ex - sx * 1.4, inner, ex + sx * 2.4, outer, 0.85, brow_col);
+                self.line(ex - sx * 1.4, inner, ex + sx * 2.4, outer, brow_w, brow_col);
             }
         }
 
@@ -413,43 +612,129 @@ impl Head<'_> {
             self.ell(0.0, 4.2, 1.0, 0.6, alpha(skin_d, 0.3));
         }
 
-        // mouth
+        // mouth: a smile curves up, a frown down, a neutral mouth stays nearly flat — on a
+        // small face each still at least ~4 px wide, its curve ~1 px deep, its stroke ~1 px
         let mx = if side { 9.2 } else { 0.0 };
-        match expr {
-            Expression::Neutral => {
-                self.arc(mx, 5.6, 2.1, 1.1, PI * 0.25, PI * 0.75, 0.9 * lw, mouth_col)
+        let mw = |w: f32| stroke(w * lw, STROKE_MIN);
+        let half_w = |rx: f32| self.at_least(rx, MOUTH_MIN_HALF_W);
+        let depth = |ry: f32| self.at_least(ry, MOUTH_MIN_DEPTH);
+        let open = Color::from_hex(0x5a2238);
+        // a tiny face: the four live moods as whole pixels — a smile's corners up, a frown's
+        // down, impatience a long pressed line, calm a short dash
+        let pixel = self.tiny()
+            && matches!(
+                expr,
+                Expression::Neutral | Expression::Smile | Expression::Sad | Expression::Impatient
+            );
+        if pixel {
+            let cells: &[(f32, f32, f32, f32)] = match (expr, side) {
+                (Expression::Smile, false) => &[
+                    (-2.0, -1.0, 1.0, 1.0),
+                    (1.0, -1.0, 1.0, 1.0),
+                    (-1.0, 0.0, 2.0, 1.0),
+                ],
+                (Expression::Smile, true) => &[(-1.0, 0.0, 2.0, 1.0), (1.0, -1.0, 1.0, 1.0)],
+                (Expression::Sad, false) => &[
+                    (-1.0, -1.0, 2.0, 1.0),
+                    (-2.0, 0.0, 1.0, 1.0),
+                    (1.0, 0.0, 1.0, 1.0),
+                ],
+                (Expression::Sad, true) => &[(-1.0, -1.0, 2.0, 1.0), (1.0, 0.0, 1.0, 1.0)],
+                (Expression::Impatient, false) => &[(-2.0, 0.0, 4.0, 1.0)],
+                (Expression::Impatient, true) => &[(-1.0, 0.0, 3.0, 1.0)],
+                _ => &[(-1.0, 0.0, 2.0, 1.0)],
+            };
+            let col = if self.dark_skin() && !lipstick {
+                mix(l.skin, Color::from_hex(0xf0a7b2), 0.8)
+            } else {
+                mix(mouth_col, EYE_SMALL, 0.4)
+            };
+            self.pixels(mx, 6.8 + my, cells, col);
+        } else {
+            match expr {
+                Expression::Neutral => {
+                    let rx = self.at_least(2.1, MOUTH_MIN_HALF_W * 0.8);
+                    self.arc(
+                        mx,
+                        5.6 + my,
+                        rx,
+                        1.1,
+                        PI * 0.25,
+                        PI * 0.75,
+                        mw(0.9),
+                        mouth_col,
+                    )
+                }
+                Expression::Smile => {
+                    let (y, rx, ry, w) = self.smile();
+                    self.arc(mx, y, rx, ry, PI * 0.15, PI * 0.85, w, mouth_col)
+                }
+                Expression::Laugh => {
+                    let w = if side { 2.0 } else { 3.2 };
+                    let (rx, ry) = (half_w(w), self.at_least(2.4, MOUTH_MIN_DEPTH * 1.2));
+                    self.ell(mx, 7.2 + my, rx, ry, open);
+                    self.ell(mx, 8.3 + my, rx * 0.6, ry * 0.42, Color::from_hex(0xd8667a));
+                }
+                Expression::Sad => self.arc(
+                    mx,
+                    8.4 + my,
+                    half_w(2.4),
+                    depth(1.3),
+                    PI * 1.2,
+                    PI * 1.8,
+                    mw(0.9),
+                    mouth_col,
+                ),
+                Expression::Surprised => {
+                    let (rx, ry) = (self.at_least(1.4, 0.9), self.at_least(1.8, 1.1));
+                    self.ell(mx, 7.2 + my, rx, ry, open);
+                }
+                Expression::Thinking => {
+                    self.line(mx - 0.5, 7.0 + my, mx + 2.8, 6.4 + my, mw(0.9), mouth_col)
+                }
+                Expression::Tired => {
+                    let rx = self.at_least(1.8, MOUTH_MIN_HALF_W * 0.8);
+                    self.line(mx - rx, 7.0 + my, mx + rx, 7.0 + my, mw(0.8), mouth_col)
+                }
+                Expression::Impatient => self.arc(
+                    mx,
+                    8.2 + my,
+                    half_w(2.5),
+                    self.at_least(0.8, MOUTH_MIN_DEPTH * 0.6),
+                    PI * 1.15,
+                    PI * 1.85,
+                    mw(1.0),
+                    mouth_col,
+                ),
             }
-            Expression::Smile => {
-                self.arc(mx, 5.2, 3.0, 2.0, PI * 0.15, PI * 0.85, 1.0 * lw, mouth_col)
-            }
-            Expression::Laugh => {
-                let w = if side { 2.0 } else { 3.2 };
-                self.ell(mx, 7.2, w, 2.4, Color::from_hex(0x5a2238));
-                self.ell(mx, 8.3, w * 0.6, 1.0, Color::from_hex(0xd8667a));
-            }
-            Expression::Sad => self.arc(mx, 8.4, 2.4, 1.3, PI * 1.2, PI * 1.8, 0.9 * lw, mouth_col),
-            Expression::Surprised => {
-                self.ell(mx, 7.2, 1.4, 1.8, Color::from_hex(0x5a2238));
-            }
-            Expression::Thinking => self.line(mx - 0.5, 7.0, mx + 2.8, 6.4, 0.9 * lw, mouth_col),
-            Expression::Tired => self.line(mx - 1.8, 7.0, mx + 1.8, 7.0, 0.8 * lw, mouth_col),
         }
-        if lipstick && matches!(expr, Expression::Neutral | Expression::Smile) {
+        if lipstick && !pixel && matches!(expr, Expression::Neutral | Expression::Smile) {
             // a second pass a hair lower: full lips, no gaps between the arc's segments
             let (y, rx, ry, a0, a1) = if expr == Expression::Smile {
-                (5.45, 2.9, 1.9, PI * 0.17, PI * 0.83)
+                let (_, rx, ry, _) = self.smile();
+                (5.45, rx - 0.1, ry - 0.1, PI * 0.17, PI * 0.83)
             } else {
-                (5.85, 2.0, 1.0, PI * 0.27, PI * 0.73)
+                let rx = self.at_least(2.1, MOUTH_MIN_HALF_W * 0.8);
+                (5.85, rx - 0.1, 1.0, PI * 0.27, PI * 0.73)
             };
-            self.arc(mx, y, rx, ry, a0, a1, 1.0, mouth_col);
+            self.arc(
+                mx,
+                y + my,
+                rx,
+                ry,
+                a0,
+                a1,
+                stroke(1.0, STROKE_MIN),
+                mouth_col,
+            );
         }
         if lipstick && matches!(expr, Expression::Laugh | Expression::Surprised) {
             // the lips around an open mouth
             let w = if side { 2.0 } else { 3.2 };
             let (y, rx, ry) = if expr == Expression::Laugh {
-                (7.2, w + 0.5, 2.9)
+                (7.2 + my, w + 0.5, 2.9)
             } else {
-                (7.2, 1.9, 2.3)
+                (7.2 + my, 1.9, 2.3)
             };
             let p = self.p(mx, y);
             draw_ellipse_lines(
@@ -950,6 +1235,8 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         SeatPastime::None
     };
     let dozing = pastime == SeatPastime::Doze;
+    // asleep, the face rests (closed lids, a quiet mouth) whatever the mood
+    let expr = if dozing { Expression::Neutral } else { expr };
     let gest = if sitting && !dozing {
         seat_gesture(act, l.phase, dish.is_some(), life.glances)
     } else {
@@ -993,6 +1280,12 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
     };
     let head_x = head_x + pdx * busy;
     let head_y = head_y + pdy * busy;
+    // drawn small, the head grows a little (see `legibility`): its centre rises so the chin
+    // stays on the neck; `head_y` stays the body's reference (hands under the chin, the hair)
+    let view = ViewPx::current();
+    let help = legibility(view.map(|v| v.px_per_world() * l.height));
+    let hk = head_scale(help);
+    let head_cy = head_y + 14.0 * (hk - 1.0);
 
     // shadow
     let sp = pose.feet;
@@ -1011,23 +1304,25 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
     let (apron_a, apron_b) = apron_colors(&l);
 
     let head = Head {
-        c: r.p(head_x, head_y),
-        u: r.k,
+        c: r.p(head_x, head_cy),
+        u: r.k * hk,
         s,
         facing: pose.facing,
         l: &l,
+        view,
+        help,
     };
 
     // ── long hair behind the back (facing us / profile)
     if !up && l.hair_style == HairStyle::Long {
-        let hp = r.p(head_x - if side { 4.0 } else { 0.0 }, head_y);
-        let w = if side { 22.0 } else { 30.0 };
+        let hp = r.p(head_x - if side { 4.0 * hk } else { 0.0 }, head_cy);
+        let w = if side { 22.0 } else { 30.0 } * hk;
         rrect_v(
             hp.x - w * r.k / 2.0,
             hp.y,
             w * r.k,
-            30.0 * r.k,
-            9.0 * r.k,
+            30.0 * hk * r.k,
+            9.0 * hk * r.k,
             l.hair,
             shade(l.hair, 0.8),
         );
@@ -1530,8 +1825,21 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
             // the pad, tilted up towards her, held in the near hand
             let pc = r.p(14.5, sh_y - 9.0);
             let (pw, ph) = (9.0 * r.k, 12.0 * r.k);
-            rrect(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, ph, 1.2 * r.k, c::CREAM);
-            draw_rectangle(pc.x - pw / 2.0, pc.y - ph / 2.0, pw, 2.4 * r.k, c::INDIGO_600);
+            rrect(
+                pc.x - pw / 2.0,
+                pc.y - ph / 2.0,
+                pw,
+                ph,
+                1.2 * r.k,
+                c::CREAM,
+            );
+            draw_rectangle(
+                pc.x - pw / 2.0,
+                pc.y - ph / 2.0,
+                pw,
+                2.4 * r.k,
+                c::INDIGO_600,
+            );
             for k in 0..3 {
                 let y = pc.y - ph / 2.0 + (4.5 + k as f32 * 2.4) * r.k;
                 draw_line(
@@ -1603,7 +1911,10 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
 
     // the phone's cool light on the face (hidden while the hand is away for a sip)
     if !up && !turned && pastime == SeatPastime::Phone && !gesturing {
-        let fp = r.p(head_x + if side { 6.0 } else { 0.0 }, head_y - 6.0);
+        let fp = r.p(
+            head_x + if side { 6.0 * hk } else { 0.0 },
+            head_cy - 6.0 * hk,
+        );
         glow(fp.x, fp.y, 9.0 * r.k, alpha(PHONE_LIGHT, 0.22));
     }
     // chin on hand: the near arm from the table edge up under the chin
@@ -1625,7 +1936,7 @@ pub fn draw_person_life(look: &PersonLook, pose: &PersonPose, expr: Expression, 
         let dish_at = to_rig(d.at);
         // the arm stretches towards it (it can't reach across the whole table)
         let reach_pt = a + (dish_at + vec2(0.0, 4.0) - a).clamp_length_max(18.0);
-        let mouth = vec2(head_x + 9.5, head_y - 7.5);
+        let mouth = vec2(head_x + 9.5 * hk, head_cy - 7.5 * hk);
         let h = if gest.lift > 0.0 {
             reach_pt.lerp(mouth + vec2(1.5, -2.0), gest.lift)
         } else {
@@ -2272,6 +2583,9 @@ pub fn draw_portrait(look: &PersonLook, expression: Expression, rect: Rect, t: f
         s: 1.0,
         facing: Facing::Down,
         l: &l,
+        // (a portrait is drawn at its own size: only the pixel floors, never a bigger head)
+        view: ViewPx::current(),
+        help: 0.0,
     };
     head.hair_back();
     // rim light from the top-right for the portrait
@@ -2959,6 +3273,109 @@ mod tests {
             seat_gesture(12.3, 0.4, true, true),
             seat_gesture(12.3, 0.4, true, true)
         );
+    }
+
+    /// The world camera's projection at `zoom` in a `w`×`h` px window (as `to_camera2d`).
+    fn view_at(zoom: f32, w: f32, h: f32) -> ViewPx {
+        let cam = Camera2D {
+            target: vec2(700.0, 400.0),
+            zoom: vec2(2.0 * zoom / w, 2.0 * zoom / h),
+            ..Default::default()
+        };
+        ViewPx::from_projection(cam.matrix(), w, h).expect("an axis-aligned camera")
+    }
+
+    /// A seated guest's head as `draw_person_life` builds it under that camera.
+    fn head_at<'a>(look: &'a PersonLook, view: Option<ViewPx>) -> Head<'a> {
+        let help = legibility(view.map(|v| v.px_per_world() * look.height));
+        Head {
+            c: vec2(700.0, 400.0),
+            u: look.height * head_scale(help),
+            s: 1.0,
+            facing: Facing::Down,
+            l: look,
+            view,
+            help,
+        }
+    }
+
+    #[test]
+    fn the_view_reads_the_cameras_scale_and_snaps_to_pixels() {
+        let v = view_at(0.4, 1280.0, 720.0);
+        assert!((v.px_per_world() - 0.4).abs() < 1e-5);
+        // a snapped point lands on a whole pixel and moves less than a pixel
+        let p = vec2(713.37, 391.81);
+        let q = v.snap(p);
+        assert!((q - p).length() * 0.4 <= 0.71);
+        let sx = q.x * v.sx + v.ox;
+        assert!((sx - sx.round()).abs() < 1e-3, "{sx}");
+    }
+
+    #[test]
+    fn small_faces_get_help_close_ups_stay_as_designed() {
+        // ≈ the café's overview at 1280×720 / 1920×1080, a close-up, a render target
+        assert_eq!(legibility(Some(0.4)), 1.0);
+        let fhd = legibility(Some(0.63));
+        assert!(fhd > 0.2 && fhd < 0.6, "1080p gets a little: {fhd}");
+        assert_eq!(legibility(Some(1.2)), 0.0);
+        assert_eq!(legibility(None), 0.0);
+        // the head never grows cartoonish
+        assert!(head_scale(1.0) <= 1.15);
+        assert_eq!(head_scale(0.0), 1.0);
+        // up close every feature keeps its designed size
+        let look = PersonLook::random(7, false);
+        let h = head_at(&look, Some(view_at(2.0, 1280.0, 720.0)));
+        assert_eq!(h.eye_radii(1.9, 2.5), (1.9, 2.5));
+        assert_eq!(h.smile(), (5.2, 3.0, 2.0, 1.0));
+        assert_eq!(h.u, look.height);
+    }
+
+    #[test]
+    fn faces_stay_readable_at_720p() {
+        // the café's overview at 1280×720 is ≈ 0.4 screen px per world px; the shortest
+        // and the tallest guests
+        for (seed, height) in [(3, 0.9), (11, 1.0), (24, 1.08)] {
+            let look = PersonLook {
+                height,
+                ..PersonLook::random(seed, false)
+            };
+            let view = view_at(0.4, 1280.0, 720.0);
+            let h = head_at(&look, Some(view));
+            let px = |units: f32| units * h.u * view.px_per_world();
+            // the head itself: at least ~11 px across
+            assert!(px(28.0) >= 10.5, "head {}", px(28.0));
+            // the eyes: 2 px dots with a clear gap between them
+            let (rx, ry) = h.eye_radii(1.9, 2.5);
+            assert!(
+                px(rx) >= 0.89 && px(ry) >= 1.04,
+                "eye {} × {}",
+                px(rx),
+                px(ry)
+            );
+            assert!(px(2.0 * (5.2 - rx)) >= 1.5, "gap {}", px(2.0 * (5.2 - rx)));
+            // the smile: ≥ 3.8 px wide, a ≥ 1.1 px curve, a ≥ 1.15 px stroke…
+            let (my, srx, sry, w) = h.smile();
+            assert!(px(2.0 * srx) >= 3.79, "smile width {}", px(2.0 * srx));
+            assert!(px(sry) >= 1.09, "smile depth {}", px(sry));
+            assert!(px(w) >= 1.14, "stroke {}", px(w));
+            // …and its corners clear of the eyes' dots
+            let corner_top = my + sry * (0.15 * PI).sin() - w / 2.0;
+            let eye_bottom = 1.6 + ry;
+            assert!(
+                px(corner_top - eye_bottom) >= 0.5,
+                "mouth {} px under the eyes",
+                px(corner_top - eye_bottom)
+            );
+            // and the mouth stays on the face (above the chin)
+            assert!(my + sry + w / 2.0 < 13.0);
+            // this small, the live moods' mouths are drawn as whole pixels
+            assert!(h.tiny(), "{seed}: a tiny face at 720p");
+        }
+        // at 1920×1080 the head is ~18 px: smooth arcs again
+        let look = PersonLook::random(11, false);
+        assert!(!head_at(&look, Some(view_at(0.63, 1920.0, 1080.0))).tiny());
+        // a render target: never
+        assert!(!head_at(&look, None).tiny());
     }
 
     #[test]
