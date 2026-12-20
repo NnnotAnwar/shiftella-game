@@ -789,6 +789,32 @@ fn night_one_tutorial_starts_in_the_preparation_half_hour() {
     );
 }
 
+/// A day-2 coach mark (the recipe book) left on screen when the night starts doesn't sit
+/// over the order card and the mini-games all night: it lapses (unlearned) with the day.
+#[test]
+fn a_day_coach_mark_lapses_when_the_night_starts() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 2, None, false);
+    assert_eq!(g.world.phase(), Phase::Day);
+    g.coach.shown = Some(("book".into(), g.time, g.hands.tut.clone()));
+    // by day it stays
+    super::coach::lapse_out_of_phase(&mut g);
+    assert!(g.coach.shown.is_some());
+    g.start_night(&c);
+    assert_eq!(g.world.phase(), Phase::Night);
+    super::coach::lapse_out_of_phase(&mut g);
+    assert!(g.coach.shown.is_none(), "the day's tip lapses at night");
+    let learned = g.extra.tutorial.as_ref().is_some_and(|p| p.coach_done.iter().any(|d| d == "book"));
+    assert!(!learned, "a lapsed tip isn't counted as learned");
+    // a night step stays at night
+    g.coach.shown = Some(("jukebox".into(), g.time, g.hands.tut.clone()));
+    super::coach::lapse_out_of_phase(&mut g);
+    assert!(g.coach.shown.is_some());
+}
+
 /// The HUD bar spans 21:30 → 06:30 and the door chip works ("Open the doors" → 22:00).
 #[test]
 fn open_the_doors_from_the_hud_and_the_door_toast() {

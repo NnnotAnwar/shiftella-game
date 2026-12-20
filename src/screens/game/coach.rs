@@ -97,6 +97,20 @@ pub fn running(g: &GameScreen) -> bool {
         && g.pause.is_none()
 }
 
+/// A day step left on screen when the night starts (the player pressed Start the night
+/// without "Got it" — say the recipe book's) lapses instead of sitting over the order card
+/// and the mini-games all night; a night step likewise doesn't follow her into the day.
+/// It isn't marked learned (the journal step, shown over the morning summary, stays).
+pub(crate) fn lapse_out_of_phase(g: &mut GameScreen) {
+    let day = g.world.phase() == Phase::Day;
+    if let Some((id, _, _)) = &g.coach.shown
+        && id != "journal"
+        && STEPS.iter().any(|s| s.0 == id && s.2 != day)
+    {
+        g.coach.shown = None;
+    }
+}
+
 /// Is this step's mark on screen (widgets highlight what it talks about)?
 pub fn wants(g: &GameScreen, id: &str) -> bool {
     running(g) && g.coach.shown.as_ref().is_some_and(|s| s.0 == id)
@@ -432,6 +446,7 @@ pub fn draw(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if g.summary.is_some() && g.coach.shown.as_ref().is_some_and(|s| s.0 != "journal") {
         g.coach.shown = None;
     }
+    lapse_out_of_phase(g);
     // the next one (tonight's or today's steps, in order; a later night skips the rest)
     if g.coach.shown.is_none() {
         let night_of_summary = if g.summary.is_some() {
