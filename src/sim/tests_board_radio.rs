@@ -222,6 +222,33 @@ fn the_bots_house_drink_is_a_cup_that_makes_sense() {
     assert!(made >= 4, "the bot made a drink on {made} of 12 seeds");
 }
 
+/// QA 2026-12-20: a Sandbox café's bot-made house drink (dev jumps, `SHIFTELLA_SCENE=sandbox`
+/// shots) was «Holešovice Night» on the board of a café that isn't at Holešovice; it takes the
+/// Sandbox's own name idea, like the compose card offers there.
+#[test]
+fn the_bots_sandbox_house_drink_is_not_named_after_holesovice() {
+    let c = content();
+    let mut made = 0;
+    for seed in 0..12u64 {
+        let mut w = World::new_sandbox(
+            &c,
+            SandboxSetup {
+                seed,
+                ..Default::default()
+            },
+        );
+        w.night = 8;
+        w.begin_day(&c);
+        bot::finish_cutscenes(&mut w, &c);
+        w.sig.drink = None;
+        bot::signature_day(&mut w, &c, seed);
+        let Some(d) = w.signature() else { continue };
+        made += 1;
+        assert_eq!(d.name, "Noc na peróně", "seed {seed}");
+    }
+    assert!(made >= 4, "the bot made a drink on {made} of 12 seeds");
+}
+
 // ---------------------------------------------------------------------------------------------
 // Lida's radio plays the records
 // ---------------------------------------------------------------------------------------------

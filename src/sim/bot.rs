@@ -1844,8 +1844,14 @@ pub(crate) fn signature_day(w: &mut World, content: &Content, seed: u64) {
         // (stable: data order among equals)
         pairs.sort_by_key(|p| std::cmp::Reverse(p.0));
         let style = styles[(h as usize / 9) % styles.len()];
+        // a name idea (`signature.suggest.1`, or `signature.suggest.sandbox` in a Sandbox
+        // town, which isn't at Holešovice): the game shows it in the player's language
+        let name = if w.mode() == Mode::Sandbox {
+            "Noc na peróně"
+        } else {
+            "Holešovická noc"
+        };
         for (_, pick) in pairs {
-            // (a name idea, `signature.suggest.1`: the game shows it in the player's language)
             if w.signature_preview(content, base, &pick, style).is_ok()
                 && w.apply(
                     content,
@@ -1853,7 +1859,7 @@ pub(crate) fn signature_day(w: &mut World, content: &Content, seed: u64) {
                         base: base.clone(),
                         jars: pick,
                         style,
-                        name: "Holešovická noc".into(),
+                        name: name.into(),
                     },
                 )
                 .is_ok()
