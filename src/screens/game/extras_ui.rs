@@ -271,7 +271,9 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         })
         .map(|a| a.1.bottom())
         .fold(90.0, f32::max);
-    let r = Rect::new(s.w - 12.0 - w, top + 8.0 - (1.0 - appear) * 8.0, w, h);
+    // the HUD's stacking gap (6 pt, as under the tip jar) even while it slides in, a little
+    // more at rest: a wide paper card right under a small chip reads as stuck to it
+    let r = Rect::new(s.w - 12.0 - w, napkin_y(top, appear), w, h);
     g.anchors.push(("hud.napkin", r));
     crate::ui::draw::push_alpha(appear);
     crate::ui::draw::shadow_rrect(
@@ -401,4 +403,22 @@ pub fn napkins_page(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         }
     }
     ui.end_scroll(sa);
+}
+
+/// The napkin's top under the HUD stack ending at `bottom`, `appear` 0 → 1 as it slides in:
+/// from the standard 6 pt gap down to 10.
+fn napkin_y(bottom: f32, appear: f32) -> f32 {
+    bottom + 6.0 + 4.0 * appear
+}
+
+#[cfg(test)]
+mod napkin_tests {
+    #[test]
+    fn the_napkin_keeps_the_hud_gap_under_the_tip_jar() {
+        for k in 0..=10 {
+            let y = super::napkin_y(110.0, k as f32 / 10.0);
+            assert!(y >= 116.0, "{y}");
+        }
+        assert_eq!(super::napkin_y(110.0, 1.0), 120.0);
+    }
 }
