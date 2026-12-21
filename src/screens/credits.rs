@@ -219,9 +219,7 @@ impl Credits {
         v.push(Line::Text(loc.tr_owned("ui.credits.font")));
         v.push(Line::Gap(36.0));
         v.push(Line::Heading(loc.tr_owned("ui.credits.places_title")));
-        v.push(Line::Text(
-            "Adamov · Beroun · Cheb · Děčín · Ejpovice · Frýdlant · Praha-Holešovice".into(),
-        ));
+        v.push(Line::Text(loc.tr_owned("ui.credits.places")));
         v.push(Line::Gap(60.0));
         v.push(Line::Text(loc.tr_owned("ui.ending.credits_thanks")));
         v.push(Line::Gap(60.0));

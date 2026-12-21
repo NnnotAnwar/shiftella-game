@@ -216,6 +216,12 @@ en STATIONS ON THE LINE
 uk СТАНЦІЇ НА ЛІНІЇ
 ru СТАНЦИИ НА ЛИНИИ
 
+ui.credits.places
+cs Adamov · Beroun · Cheb · Děčín · Ejpovice · Frýdlant · Praha-Holešovice
+en Adamov · Beroun · Cheb · Děčín · Ejpovice · Frýdlant · Praha-Holešovice
+uk Адамов · Бероун · Хеб · Дечин · Ейповіце · Фрідлант · Прага-Голешовиці
+ru Адамов · Бероун · Хеб · Дечин · Эйповице · Фридлант · Прага-Голешовице
+
 ui.credits.skip
 cs Do hlavního menu · Esc
 en To the main menu · Esc
