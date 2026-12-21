@@ -1,4 +1,5 @@
-# Trains and station announcements. Station names are never translated.
+# Trains and station announcements. Station names: as written in Czech for cs/en, in Cyrillic for
+# uk/ru (declined: «из Адамова», «до Хеба»), as the stories write them («Дечин», «Голешовице»).
 
 train.announce.arrival
 cs Vážení cestující, vlak {train} ze stanice {from} do stanice {to}, pravidelný příjezd {time}, přijíždí k nástupišti {platform}.
@@ -15,14 +16,14 @@ ru Уважаемые пассажиры, поезд {train} со станции
 train.os_2141.name
 cs Os 2141 — osobní z Adamova
 en Os 2141 — regional from Adamov
-uk Os 2141 — регіональний з Adamov
-ru Os 2141 — региональный из Adamov
+uk Os 2141 — регіональний з Адамова
+ru Os 2141 — региональный из Адамова
 
 train.en_471.name
 cs EN 471 — noční expres Cheb → Frýdlant
 en EN 471 — night express Cheb → Frýdlant
-uk EN 471 — нічний експрес Cheb → Frýdlant
-ru EN 471 — ночной экспресс Cheb → Frýdlant
+uk EN 471 — нічний експрес Хеб → Фрідлант
+ru EN 471 — ночной экспресс Хеб → Фридлант
 
 train.nex_9002.name
 cs Nex 9002 — samořízený nákladní
@@ -39,5 +40,5 @@ ru Rn 333 — нет ни в одном расписании с 1979 года
 train.r_815.name
 cs R 815 — rychlík Frýdlant → Beroun
 en R 815 — fast train Frýdlant → Beroun
-uk R 815 — швидкий Frýdlant → Beroun
-ru R 815 — скорый Frýdlant → Beroun
+uk R 815 — швидкий Фрідлант → Бероун
+ru R 815 — скорый Фридлант → Бероун
