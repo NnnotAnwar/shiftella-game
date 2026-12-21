@@ -601,10 +601,10 @@ uk дощ {n}%
 ru дождь {n}%
 
 ui.plan.forecast_trains
-cs vlaky {times}
-en trains {times}
-uk поїзди {times}
-ru поезда {times}
+cs Vlaky
+en Trains
+uk Поїзди
+ru Поезда
 
 ui.plan.forecast_guests
 cs předpověď ~{n} hostů

@@ -409,10 +409,10 @@ uk Налаштування
 ru Настройки
 
 ui.plan.crew_tonight
-cs Na směně dnes v noci: {n}
-en On shift tonight: {n}
-uk На зміні цієї ночі: {n}
-ru На смене этой ночью: {n}
+cs Na směně dnes
+en On shift tonight
+uk На зміні сьогодні
+ru На смене сегодня
 
 ui.plan.regulars
 cs DNES MOŽNÁ PŘIJDOU

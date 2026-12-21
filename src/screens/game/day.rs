@@ -296,6 +296,57 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         );
         y += step;
     }
+    // tonight: the trains and who's on shift (rows like the money: label left, value right)
+    let times: Vec<String> = content
+        .trains
+        .trains
+        .iter()
+        .filter(|tr| tr.announce_if.is_empty() && g.world.train_runs(content, &tr.id))
+        .map(|tr| tr.arrives.to_string())
+        .collect();
+    if fits(y, step) {
+        // up to five times: the label keeps its word, the times take the rest (small type,
+        // shrinking a little before they'd be cut)
+        let label = loc.tr("ui.plan.forecast_trains");
+        let lw = ui.fonts.measure(label, &t.small()) + 12.0;
+        ui.fonts.draw_in(
+            label,
+            Rect::new(c.x, y, lw, step - 2.0),
+            &t.small(),
+            Align::Left,
+        );
+        ui.fonts.draw_fit(
+            &times.join(", "),
+            Rect::new(c.x + lw, y, c.w - lw, step - 2.0),
+            &t.small_medium().color(t.text).tabular(),
+            Align::Right,
+            0.8,
+        );
+        y += step;
+    }
+    let on = g
+        .world
+        .staff()
+        .iter()
+        .filter(|s| {
+            g.world
+                .app()
+                .published
+                .get(&s.id)
+                .is_some_and(|w| w[g.world.weekday() as usize] != sim::Shift::Off)
+                || s.owner
+        })
+        .count();
+    if fits(y, step) {
+        row(
+            ui,
+            y,
+            loc.tr("ui.plan.crew_tonight"),
+            &on.to_string(),
+            t.text,
+        );
+        y += step;
+    }
     hline(c.x, c.right(), y + 4.0, t.divider);
     y += 12.0;
     // yesterday
@@ -363,8 +414,8 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             .filter(|r| r.visits_story_night(night) && !r.is_cameo())
             .map(|r| loc.tr_owned(&r.name_key()))
             .collect();
-        // what still has to fit below: the header, the trains and crew lines, the buttons
-        let room = limit - y - 2.0 * step;
+        // what still has to fit below them: the header (the buttons are under `limit`)
+        let room = limit - y;
         let rows_max = if room >= micro_h + 26.0 + 30.0 {
             2
         } else if room >= micro_h + 30.0 {
@@ -422,46 +473,6 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             );
             y += step + 2.0;
         }
-    }
-    // trains
-    let times: Vec<String> = content
-        .trains
-        .trains
-        .iter()
-        .filter(|tr| tr.announce_if.is_empty() && g.world.train_runs(content, &tr.id))
-        .map(|tr| tr.arrives.to_string())
-        .collect();
-    if fits(y, step) {
-        ui.fonts.draw_in(
-            &loc.trf("ui.plan.forecast_trains", &[("times", &times.join(", "))]),
-            Rect::new(c.x, y, c.w, step - 2.0),
-            &t.small(),
-            Align::Left,
-        );
-        y += step + 2.0;
-    }
-    // staff on tonight
-    let on = g
-        .world
-        .staff()
-        .iter()
-        .filter(|s| {
-            g.world
-                .app()
-                .published
-                .get(&s.id)
-                .is_some_and(|w| w[g.world.weekday() as usize] != sim::Shift::Off)
-                || s.owner
-        })
-        .count();
-    if fits(y, step) {
-        ui.fonts.draw_in(
-            &loc.trf("ui.plan.crew_tonight", &[("n", &on.to_string())]),
-            Rect::new(c.x, y, c.w, step - 2.0),
-            &t.small(),
-            Align::Left,
-        );
-        y += step + 4.0;
     }
     if shop_h > 0.0 {
         // the attic on the left, the restorations on the right (a lone one keeps its half),
