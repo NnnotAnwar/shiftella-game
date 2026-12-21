@@ -980,14 +980,18 @@ mod tests {
         let loc = Locale::new(&i, Lang::Cs);
         let mut g = GameScreen::new_story(&c, "cozy", true);
         g.fast_forward(&c, &loc, 10, Some(120), true);
-        let guest = g
-            .world
-            .parties()
-            .iter()
-            .filter(|p| p.regular.is_none())
-            .filter(|p| matches!(p.state, sim::PartyState::WaitFood | sim::PartyState::Eating))
-            .filter_map(|p| p.leader())
-            .find(|l| g.world.persona(*l).is_some() && g.world.story_of(*l).is_none())
+        // a seated stranger, one still waiting for the food first (one near the end of the meal
+        // may get up before Karolina's hands are free to walk over and answer)
+        let stranger = |state: sim::PartyState| {
+            g.world
+                .parties()
+                .iter()
+                .filter(|p| p.regular.is_none() && p.state == state)
+                .filter_map(|p| p.leader())
+                .find(|l| g.world.persona(*l).is_some() && g.world.story_of(*l).is_none())
+        };
+        let guest = stranger(sim::PartyState::WaitFood)
+            .or_else(|| stranger(sim::PartyState::Eating))
             .expect("a seated stranger");
         assert!(g.world.debug_story("czech", guest));
         assert!(g.open_story(guest));
