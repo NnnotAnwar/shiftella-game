@@ -176,7 +176,11 @@ fn every_text_exists_in_four_languages() {
         .iter()
         .find(|n| n.id == ID)
         .unwrap();
-    let mut keys = vec![n.name_key(), n.toast_key()];
+    let mut keys = vec![
+        n.name_key(),
+        n.toast_key(),
+        format!("special_night.{ID}.event.first_snow"),
+    ];
     for (_, m) in &n.moments {
         keys.push(format!("journal.caption.moment.{m}"));
     }

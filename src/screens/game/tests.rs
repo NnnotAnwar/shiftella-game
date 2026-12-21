@@ -823,6 +823,31 @@ fn the_hud_guest_count_never_runs_past_the_seats() {
     assert!(over > 0, "a night busy enough to fill every seat");
 }
 
+/// Christmas Eve's ticker read "22:00 First snow" (the story's snow beat): on that night the
+/// event has a Christmas Eve title, and the day-start toast names the night.
+#[test]
+fn christmas_eve_names_itself_in_the_ticker() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    let last = |g: &GameScreen| g.ticker.last().map(|t| t.text.clone()).unwrap_or_default();
+    g.world.night = 26;
+    g.handle_event(&c, SimEvent::EventStarted { id: "first_snow".into() }, Some(&loc));
+    assert_eq!(last(&g), "First snow");
+    g.world.night = 27;
+    g.handle_event(&c, SimEvent::EventStarted { id: "first_snow".into() }, Some(&loc));
+    assert_eq!(last(&g), "Christmas Eve — and the first snow");
+    g.handle_event(
+        &c,
+        SimEvent::Toast {
+            key: "special_night.stedry_vecer.toast".into(),
+        },
+        Some(&loc),
+    );
+    assert_eq!(last(&g), "Tonight · Štědrý večer");
+}
+
 #[test]
 fn a_day_coach_mark_lapses_when_the_night_starts() {
     let c = content();

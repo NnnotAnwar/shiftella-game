@@ -1025,7 +1025,15 @@ impl GameScreen {
                 }
             }
             SimEvent::EventStarted { id } => {
-                let title = tr(&format!("event.{id}.title"), &[]);
+                // on a special night an event may have its own title (the first snow on
+                // Christmas Eve: `special_night.<night>.event.<event>`)
+                let special = self.world.special_night(content).map(|n| {
+                    format!("special_night.{}.event.{id}", n.id)
+                });
+                let title = match special {
+                    Some(k) if loc.is_some_and(|l| l.i18n.has(l.lang, &k)) => tr(&k, &[]),
+                    _ => tr(&format!("event.{id}.title"), &[]),
+                };
                 let body = tr(&format!("event.{id}.text"), &[]);
                 self.push_ticker(Icon::Sparkle, title.clone());
                 let has_choice = content.event(&id).is_some_and(|d| !d.choices.is_empty());
@@ -1054,6 +1062,16 @@ impl GameScreen {
                 self.push_ticker(Icon::Heart, t.clone());
                 let title = tr("story.toast", &[]);
                 self.toast(ToastKind::Info, Icon::Heart, title, Some(t));
+            }
+            SimEvent::Toast { key }
+                if key.starts_with("special_night.") && key.ends_with(".toast") =>
+            {
+                // a special night's day-start toast: its name as the title (and the ticker's
+                // line), the sentence under it
+                let name_key = format!("{}.name", key.trim_end_matches(".toast"));
+                let title = tr("town.plan.tonight", &[("name".into(), tr(&name_key, &[]))]);
+                self.push_ticker(Icon::Star, title.clone());
+                self.toast(ToastKind::Info, Icon::Star, title, Some(tr(&key, &[])));
             }
             SimEvent::Toast { key } => {
                 let t = tr(&key, &[]);
