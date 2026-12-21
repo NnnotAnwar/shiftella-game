@@ -791,6 +791,38 @@ fn night_one_tutorial_starts_in_the_preparation_half_hour() {
 
 /// A day-2 coach mark (the recipe book) left on screen when the night starts doesn't sit
 /// over the order card and the mini-games all night: it lapses (unlearned) with the day.
+/// The HUD read "23 / 22" on a busy Classic night: it counted everybody inside (the queue,
+/// the to-go cups, people walking out) against the seats. It counts taken seats now.
+#[test]
+fn the_hud_guest_count_never_runs_past_the_seats() {
+    let c = content();
+    let mut over = 0;
+    for seed in 1..=3u64 {
+        let mut w = sim::World::new_story_seeded(&c, sim::Difficulty::Classic, seed);
+        w.night = 8;
+        w.begin_day(&c);
+        sim::bot::finish_cutscenes(&mut w, &c);
+        w.start_night(&c);
+        // a busy night: four times the walk-ins
+        w.mods.push(sim::Modifier {
+            kind: sim::ModKind::GuestRate,
+            mul: 4.0,
+            until: None,
+            event: None,
+        });
+        while w.phase() == sim::Phase::Night {
+            w.tick(&c);
+            sim::bot::finish_cutscenes(&mut w, &c);
+            w.drain_events();
+            let cap = super::hud::capacity(&c, &w) as usize;
+            assert!(w.seats_taken() <= cap, "{} / {cap}", w.seats_taken());
+            over += usize::from(w.guests_inside() > cap);
+        }
+    }
+    // (the old count did run over: the test watches a busy enough night)
+    assert!(over > 0, "a night busy enough to fill every seat");
+}
+
 #[test]
 fn a_day_coach_mark_lapses_when_the_night_starts() {
     let c = content();

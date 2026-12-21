@@ -4086,7 +4086,7 @@
     "ui.help.title": "Jak hrát",
     "ui.hud.day_night": "{weekday} · noc {night}",
     "ui.hud.debt": "Dluh {money}",
-    "ui.hud.guests": "Hosté",
+    "ui.hud.guests": "Hosté u stolů / místa k sezení",
     "ui.hud.guests_value": "{count} / {cap}",
     "ui.hud.log": "Deník",
     "ui.hud.menu_tip": "Menu · Esc",

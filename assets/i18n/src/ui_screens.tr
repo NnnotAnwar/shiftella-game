@@ -37,10 +37,10 @@ uk Репутація
 ru Репутация
 
 ui.hud.guests
-cs Hosté
-en Guests
-uk Гості
-ru Гости
+cs Hosté u stolů / místa k sezení
+en Seated guests / seats
+uk Гості за столиками / місця
+ru Гости за столиками / места
 
 ui.hud.guests_value
 cs {count} / {cap}

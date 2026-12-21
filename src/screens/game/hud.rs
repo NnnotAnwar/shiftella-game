@@ -756,7 +756,7 @@ fn resources(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let gv = loc.trf(
         "ui.hud.guests_value",
         &[
-            ("count", &w.guests_inside().to_string()),
+            ("count", &w.seats_taken().to_string()),
             ("cap", &cap.to_string()),
         ],
     );

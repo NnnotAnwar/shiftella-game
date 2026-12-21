@@ -2490,6 +2490,15 @@ impl World {
         self.guests.iter().filter(|g| !g.gone).count()
     }
 
+    /// Seats taken (a guest on their seat or walking to it): the HUD's "n / seats" — never
+    /// more than the seats, unlike [`Self::guests_inside`] with the queue and the to-go cups.
+    pub fn seats_taken(&self) -> usize {
+        self.guests
+            .iter()
+            .filter(|g| !g.gone && g.seat.is_some())
+            .count()
+    }
+
     /// Render view of every present staff member.
     pub fn staff_views(&self) -> Vec<AgentView> {
         self.staff

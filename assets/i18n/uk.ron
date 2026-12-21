@@ -4086,7 +4086,7 @@
     "ui.help.title": "Як грати",
     "ui.hud.day_night": "{weekday} · ніч {night}",
     "ui.hud.debt": "Борг {money}",
-    "ui.hud.guests": "Гості",
+    "ui.hud.guests": "Гості за столиками / місця",
     "ui.hud.guests_value": "{count} / {cap}",
     "ui.hud.log": "Журнал",
     "ui.hud.menu_tip": "Меню · Esc",

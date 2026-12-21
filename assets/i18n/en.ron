@@ -4086,7 +4086,7 @@
     "ui.help.title": "How to play",
     "ui.hud.day_night": "{weekday} · night {night}",
     "ui.hud.debt": "Debt {money}",
-    "ui.hud.guests": "Guests",
+    "ui.hud.guests": "Seated guests / seats",
     "ui.hud.guests_value": "{count} / {cap}",
     "ui.hud.log": "Log",
     "ui.hud.menu_tip": "Menu · Esc",
