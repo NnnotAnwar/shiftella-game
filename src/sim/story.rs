@@ -713,7 +713,8 @@ pub(crate) fn advance_arc(w: &mut World, content: &Content, regular: &str) {
 
 /// Ambient bubble when a regular arrives: a line of their arc stage they haven't said yet,
 /// else any of the stage's lines and their everyday hellos — never the same one twice in a row
-/// (0.2.7: a one-line stage greeted with the very same words every visit).
+/// (0.2.7: a one-line stage greeted with the very same words every visit), nor one they said
+/// last night while another is left.
 pub(crate) fn regular_line(w: &mut World, content: &Content, regular: &str, party: u32) {
     let Some(r) = content.regular(regular) else {
         return;
@@ -768,6 +769,12 @@ pub(crate) fn pick_arrival_line(
     let st = w.story.regulars.get(regular);
     let heard = |k: &String| st.is_some_and(|s| s.lines_heard.contains(k));
     let last = st.and_then(|s| s.last_line.clone());
+    // said tonight or last night (the same words on two nights running read as a loop)
+    let night = w.night;
+    let recent = |k: &String| {
+        st.and_then(|s| s.said_on.get(k))
+            .is_some_and(|n| n + 1 >= night)
+    };
     let fresh: Vec<&String> = lines.iter().filter(|k| !heard(k)).collect();
     let pool: Vec<&String> = if fresh.is_empty() {
         let all: Vec<&String> = lines.iter().chain(greetings).collect();
@@ -776,7 +783,14 @@ pub(crate) fn pick_arrival_line(
             .copied()
             .filter(|k| Some(*k) != last.as_ref())
             .collect();
-        if other.is_empty() { all } else { other }
+        let rested: Vec<&String> = other.iter().copied().filter(|k| !recent(k)).collect();
+        if !rested.is_empty() {
+            rested
+        } else if !other.is_empty() {
+            other
+        } else {
+            all
+        }
     } else {
         fresh
     };
@@ -784,6 +798,7 @@ pub(crate) fn pick_arrival_line(
     let s = w.story.regulars.entry(regular.to_string()).or_default();
     s.lines_heard.insert(key.clone());
     s.last_line = Some(key.clone());
+    s.said_on.insert(key.clone(), night);
     Some(key)
 }
 

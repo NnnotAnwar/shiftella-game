@@ -491,6 +491,9 @@ pub struct RegularState {
     pub lines_heard: BTreeSet<String>,
     #[serde(default)]
     pub last_line: Option<String>,
+    /// The night each walking-in line was last said (not on two nights running).
+    #[serde(default)]
+    pub said_on: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

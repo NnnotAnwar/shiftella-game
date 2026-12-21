@@ -92,6 +92,32 @@ fn a_regular_never_greets_with_the_same_line_twice_in_a_row() {
     }
 }
 
+/// Mirek said "Robots drive better…" on night 1 and again on night 2: a line said last night
+/// waits a night while the regular has others (two visits a night, as Mirek's 04:00 one).
+#[test]
+fn a_regular_doesnt_repeat_a_line_on_two_nights_running() {
+    let c = content();
+    for r in c.regulars.iter().filter(|r| r.greetings.len() >= 3) {
+        let mut w = World::new_story(&c, Difficulty::Cozy);
+        let mut by_night: Vec<Vec<String>> = Vec::new();
+        for n in 1..=12 {
+            w.night = n;
+            by_night.push(arrival_lines(&mut w, &c, &r.id, 2));
+        }
+        for (i, pair) in by_night.windows(2).enumerate() {
+            for l in &pair[1] {
+                assert!(
+                    !pair[0].contains(l),
+                    "{}: {l} on nights {} and {}",
+                    r.id,
+                    i + 1,
+                    i + 2
+                );
+            }
+        }
+    }
+}
+
 /// The lines go on from where they were after a save (the last one is remembered).
 #[test]
 fn the_last_greeting_is_remembered_across_a_save() {
