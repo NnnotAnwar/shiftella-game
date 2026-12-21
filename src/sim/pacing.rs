@@ -7,7 +7,7 @@ use super::guests;
 use super::hands::*;
 use super::types::*;
 use super::world::*;
-use crate::content::handson::Duty;
+use crate::content::handson::{Duty, EarlyLull};
 use crate::content::{Content, Season};
 
 /// Karolina's world id (the owner).
@@ -206,6 +206,19 @@ pub(crate) fn todo(w: &World, content: &Content) -> u32 {
     n
 }
 
+/// Karolina has nothing meaningful to do right now: her hands are empty (no queued or current
+/// act), nothing waits on her (`todo`) and no tip coin lies on a table. The lull director's
+/// "idle" (and the idle-stretch measurements of the balance harness).
+pub(crate) fn karolina_idle(w: &World, content: &Content) -> bool {
+    idle_with(w, todo(w, content))
+}
+
+fn idle_with(w: &World, todo: u32) -> bool {
+    let busy = !w.hands.player.queue.is_empty() || w.hands.player.current.is_some();
+    // tip coins never expire (nobody waits on them), but picking them up is something to do
+    !busy && todo == 0 && w.hands.tips.is_empty()
+}
+
 // ---------------------------------------------------------------------------------------------
 // Per minute: tallies, quiet hour, rush end, rhythm fade, the lull director
 // ---------------------------------------------------------------------------------------------
@@ -252,9 +265,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
     }
     // Karolina idle & the todo histogram
     let todo = todo(w, content);
-    let busy = !w.hands.player.queue.is_empty() || w.hands.player.current.is_some();
-    // tip coins never expire (nobody waits on them), but picking them up is something to do
-    let idle = !busy && todo == 0 && w.hands.tips.is_empty();
+    let idle = idle_with(w, todo);
     let quiet = quiet_hour(w, content);
     let tally = &mut w.hands.tally;
     let k = (todo as usize).min(15);
@@ -279,17 +290,31 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
     lull_director(w, content, quiet);
 }
 
+/// The early lull (`handson.ron` → `early_lull`) when tonight is one of the first story nights.
+pub(crate) fn early_lull<'a>(w: &World, content: &'a Content) -> Option<&'a EarlyLull> {
+    let e = &content.handson.tuning.early_lull;
+    (w.mode == Mode::Story && w.night >= 1 && w.night <= e.until_night).then_some(e)
+}
+
+/// Idle minutes before the lull director steps in (`lull_minutes`, the quiet hour's, or the
+/// first story nights' sooner ones).
+pub(crate) fn lull_threshold(w: &World, content: &Content, quiet: bool) -> u32 {
+    let t = &content.handson.tuning;
+    match (early_lull(w, content), quiet) {
+        (Some(e), true) => e.quiet_hour_minutes,
+        (Some(e), false) => e.minutes,
+        (None, true) => t.quiet_hour_lull_minutes,
+        (None, false) => t.lull_minutes,
+    }
+    .max(1)
+}
+
 /// §1.6: after `lull_minutes` idle (15 in the quiet hour) suggest the first that applies:
 /// a regular's Talk → a night moment (within the night's maximum) → a walk-in → rain mud by
 /// the door → the ×2 chip.
 fn lull_director(w: &mut World, content: &Content, quiet: bool) {
-    let t = &content.handson.tuning;
     let m = w.minute();
-    let threshold = if quiet {
-        t.quiet_hour_lull_minutes
-    } else {
-        t.lull_minutes
-    };
+    let threshold = lull_threshold(w, content, quiet);
     let idle = w.hands.player.idle_minutes;
     if idle < threshold || m >= guests::LAST_CALL {
         return;
@@ -332,9 +357,11 @@ fn lull_director(w: &mut World, content: &Content, quiet: bool) {
 /// full); from story night `lull_walk_in.2` (sandbox: always) the guest rate also rises.
 fn walk_in(w: &mut World, content: &Content) -> bool {
     let m = w.minute();
+    let early = early_lull(w, content);
+    let cutoff = early.map_or(20, |e| e.walk_in_cutoff);
     let seats = guests::seats(w, content);
     let free = seats.iter().filter(|s| s.free).count();
-    if free < 2 || w.guests_inside() * 10 >= seats.len() * 6 || m + 20 >= guests::LAST_CALL {
+    if free < 2 || w.guests_inside() * 10 >= seats.len() * 6 || m + cutoff >= guests::LAST_CALL {
         return false;
     }
     let Some(hour) = crate::content::ClockTime::from_minutes_since_open(m).open_hour_index() else {
@@ -343,7 +370,8 @@ fn walk_in(w: &mut World, content: &Content) -> bool {
     let Some(arch) = guests::pick_archetype(w, content, hour) else {
         return false;
     };
-    let at = m + w.rng.range_u32(1, 3);
+    let (lo, hi) = early.map_or((1, 3), |e| e.walk_in_delay);
+    let at = m + w.rng.range_u32(lo, hi);
     w.spawns.push(guests::PendingSpawn {
         minute: at,
         archetype: arch,
@@ -366,5 +394,23 @@ fn walk_in(w: &mut World, content: &Content) -> bool {
         });
     }
     w.hands.lull.walk_ins += 1;
+    if let Some(e) = early {
+        // borrowed from the night's random walk-ins: one guest fewer comes in later
+        let l = &mut w.hands.lull;
+        l.borrow_acc += e.borrow_share.clamp(0.0, 1.0);
+        if l.borrow_acc >= 0.999 {
+            l.borrow_acc -= 1.0;
+            l.borrowed += 1;
+        }
+    }
     true
+}
+
+/// A random walk-in party of `size` is about to come in: the guests an early lull walk-in
+/// (`early_lull`) borrowed stay away (fewer in the party, or none), so filling the first
+/// nights' gaps adds no guests overall. Returns the party's size now (0 = nobody comes).
+pub(crate) fn repay_borrowed(w: &mut World, size: u32) -> u32 {
+    let paid = w.hands.lull.borrowed.min(size);
+    w.hands.lull.borrowed -= paid;
+    size - paid
 }

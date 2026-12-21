@@ -205,6 +205,9 @@ pub struct HandsonTuning {
     pub quiet_hour_lull_minutes: u32,
     /// The lull director's walk-in boost: guest rate × mul for minutes, from story night.
     pub lull_walk_in: (f32, u32, u32),
+    /// The lull director on the first story nights (the new player's first hour).
+    #[serde(default)]
+    pub early_lull: EarlyLull,
     pub moments_per_night: Vec<MomentBudget>,
     pub moment_gap_minutes: u32,
     pub moments_max_per_night: u32,
@@ -229,6 +232,39 @@ pub struct HandsonTuning {
     /// (`handson.ron` → `cold_night`, `sim::guests::cold_seat_bias`).
     #[serde(default)]
     pub cold_night: ColdNight,
+}
+
+/// The lull director on story nights `1..=until_night` (the new player's first hour, when
+/// few guests come): it reacts after `minutes` idle (`quiet_hour_minutes` in the quiet hour)
+/// and its walk-in arrives `walk_in_delay` minutes later, up to `walk_in_cutoff` minutes before
+/// last call (usually 20: the last quarter hour stays empty there). `borrow_share` of these
+/// walk-ins' guests are borrowed from the night's random walk-ins (the next random party comes
+/// one guest smaller, or stays away), so the gaps are filled without more guests overall.
+/// `until_night: 0` = off (the default).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct EarlyLull {
+    pub until_night: u32,
+    pub minutes: u32,
+    pub quiet_hour_minutes: u32,
+    pub walk_in_delay: (u32, u32),
+    pub walk_in_cutoff: u32,
+    /// Share of these walk-ins' guests borrowed from the random walk-ins (1.0 = every one,
+    /// 0.5 = every second one: the old director's walk-ins came unborrowed).
+    pub borrow_share: f32,
+}
+
+impl Default for EarlyLull {
+    fn default() -> Self {
+        EarlyLull {
+            until_night: 0,
+            minutes: 6,
+            quiet_hour_minutes: 15,
+            walk_in_delay: (1, 3),
+            walk_in_cutoff: 20,
+            borrow_share: 1.0,
+        }
+    }
 }
 
 /// Cold nights (snow, storm): where guests like to sit. Added to a seat's score in the seat

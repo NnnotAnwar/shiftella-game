@@ -1644,7 +1644,10 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
             && let Some(arch) = content.guest(&a)
         {
             let size = w.rng.range_u32(arch.group.0.max(1), arch.group.1.max(1));
-            if full_hands && m < COZY_HOLD_UNTIL {
+            // the first nights' lull walk-ins came in early: as many fewer come now
+            let size = super::pacing::repay_borrowed(w, size);
+            // (0: all of them already came in, one by one, when the café was empty)
+            if size > 0 && full_hands && m < COZY_HOLD_UNTIL {
                 // Cozy: they look at the menu in the window a while (see the crowds below)
                 w.spawns.push(PendingSpawn {
                     minute: m,
@@ -1658,7 +1661,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
                     held: 0,
                     platform: false,
                 });
-            } else {
+            } else if size > 0 {
                 spawn_party(w, content, &a, size, None, 1.0, 1.0, &[], None, false);
             }
         }

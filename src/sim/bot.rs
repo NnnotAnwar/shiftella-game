@@ -1324,6 +1324,70 @@ const NEED_ORDER: [Duty; 6] = [
     Duty::Floor,
 ];
 
+/// QA: Karolina's idle stretches over a night (lull pacing). Call [`IdleStretches::observe`]
+/// after every tick (`run_night_watched`); a stretch is a run of open-hours ticks (doors open,
+/// before last call) in which she has nothing to do (`World::karolina_idle`), in real seconds
+/// at ×1.
+#[derive(Debug, Clone, Default)]
+pub struct IdleStretches {
+    run_ticks: u32,
+    run_from: u32,
+    run_quiet: bool,
+    tick_s: f32,
+    pub stretches: Vec<IdleStretch>,
+}
+
+/// One idle stretch: when it began, how long it lasted (real seconds at ×1), and whether it
+/// touched the quiet hour (03:00–04:00, calm by design).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IdleStretch {
+    pub from_minute: u32,
+    pub seconds: f32,
+    pub quiet: bool,
+}
+
+impl IdleStretches {
+    pub fn observe(&mut self, w: &World, content: &Content) {
+        let open = w.phase() == Phase::Night
+            && !w.is_paused()
+            && !w.in_prep()
+            && !w.in_closing()
+            && w.minute() < super::guests::LAST_CALL;
+        if open && w.karolina_idle(content) {
+            if self.run_ticks == 0 {
+                self.run_from = w.minute();
+                self.run_quiet = false;
+                self.tick_s = w.real_seconds_per_tick(content);
+            }
+            self.run_ticks += 1;
+            self.run_quiet |= w.quiet_hour(content);
+        } else {
+            self.close();
+        }
+    }
+
+    /// Ends the current stretch (also call it once after the night).
+    pub fn close(&mut self) {
+        if self.run_ticks > 0 {
+            self.stretches.push(IdleStretch {
+                from_minute: self.run_from,
+                seconds: self.run_ticks as f32 * self.tick_s,
+                quiet: self.run_quiet,
+            });
+            self.run_ticks = 0;
+        }
+    }
+
+    /// The longest stretch (real seconds at ×1); `quiet`: count the quiet hour's too.
+    pub fn longest(&self, quiet: bool) -> f32 {
+        self.stretches
+            .iter()
+            .filter(|s| quiet || !s.quiet)
+            .map(|s| s.seconds)
+            .fold(0.0, f32::max)
+    }
+}
+
 fn helper_on(w: &World, d: Duty) -> bool {
     w.staff()
         .iter()

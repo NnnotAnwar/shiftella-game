@@ -958,14 +958,16 @@ fn rhythm_builds_with_quick_serves_and_fades_without_a_word() {
 fn the_lull_director_brings_something_to_do_without_flooding() {
     let c = content();
     let mut w = story_night(&c, 1, Difficulty::Cozy);
-    let t = &c.handson.tuning;
-    let (ok, ev) = tick_until(&mut w, &c, (t.lull_minutes + 3) * TICKS_PER_MINUTE, |e| {
+    // (night 1: the early lull reacts sooner than `lull_minutes`)
+    let lull = super::pacing::lull_threshold(&w, &c, false);
+    assert!(lull <= c.handson.tuning.lull_minutes);
+    let (ok, ev) = tick_until(&mut w, &c, (lull + 3) * TICKS_PER_MINUTE, |e| {
         matches!(e, SimEvent::LullSuggestion { .. })
     });
     assert!(ok, "idle {} min", w.player().idle_minutes);
     assert!(
         ev.iter()
-            .any(|e| matches!(e, SimEvent::KarolinaIdle { minutes } if *minutes >= t.lull_minutes))
+            .any(|e| matches!(e, SimEvent::KarolinaIdle { minutes } if *minutes >= lull))
     );
     assert!(ev.iter().any(|e| matches!(
         e,

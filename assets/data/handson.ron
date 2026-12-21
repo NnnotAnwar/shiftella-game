@@ -54,6 +54,12 @@
     quiet_hour_lull_minutes: 15,
     // Lull director walk-in: guest rate × 2.0 for 10 minutes, story nights ≥ 3 (sandbox always).
     lull_walk_in: (2.0, 10, 3),
+    // The first two story nights (the new player's first hour, few guests): the director steps
+    // in after 4 idle minutes (~5 real s at ×1; the quiet hour 6), its walk-in comes in 0–1
+    // minutes, even until 8 minutes before last call, and every second one's guest is borrowed
+    // from the night's random walk-ins (the next random party comes one guest smaller): the gaps
+    // fill up, the guest count stays about even (docs/SIM.md §9.4, `sim_lull`).
+    early_lull: (until_night: 2, minutes: 4, quiet_hour_minutes: 6, walk_in_delay: (0, 1), walk_in_cutoff: 8, borrow_share: 0.5),
     moments_per_night: [
         (act: 1, range: (1, 3)),
         (act: 2, range: (2, 4)),

@@ -624,6 +624,11 @@ impl World {
     pub fn karolina_todo(&self, content: &Content) -> u32 {
         pacing::todo(self, content)
     }
+    /// Karolina has nothing to do right now (empty hands, no todo, no tip coins): the lull
+    /// director's idle.
+    pub fn karolina_idle(&self, content: &Content) -> bool {
+        pacing::karolina_idle(self, content)
+    }
     /// The quiet hour (03:00–04:00).
     pub fn quiet_hour(&self, content: &Content) -> bool {
         pacing::quiet_hour(self, content)

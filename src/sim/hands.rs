@@ -339,6 +339,11 @@ pub enum LullHint {
 pub struct LullState {
     pub last_fire: Option<u32>,
     pub walk_ins: u32,
+    /// Guests the early lull's walk-ins brought in tonight, not yet paid back by fewer random
+    /// walk-ins (`pacing::repay_borrowed`).
+    pub borrowed: u32,
+    /// `early_lull.borrow_share` adds up here; each whole one is a borrowed guest.
+    pub borrow_acc: f32,
 }
 
 /// Hands-on tallies of the current night (feed `NightSummary` and the balance harness).

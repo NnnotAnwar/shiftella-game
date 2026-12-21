@@ -334,7 +334,8 @@ for a mid-night save). Fixtures: `src/sim/testdata/save_v1_*.ron` (made by the p
 `cargo run --release --example sim_headless -- [nights] [story|sandbox] [cozy|classic] [seed] [--player-bot [quality] [react_s]]`
 (`SIM_STRESS=1` adds 60 guests nightly). `sim_balance -- [nights] [mode] [diff] [seeds] [--player-bot q r | --no-bot]`
 averages seeds and prints the handson.md §9 targets (`SIM_PLAN=3,5,9` = hire nights).
-`sim_trace` prints staff/party states for debugging.
+`sim_trace` prints staff/party states for debugging. `sim_lull -- [nights] [seeds] [cozy|classic|both]`
+reports Karolina's idle stretches on the first story nights (real s at ×1, §9.4 early lull).
 `sim_balance … --no-build` plays the never-building player; it prints `seats: turned away N
 guests / P parties a night · to go G guests a night · earned (revenue + tips) E a run`.
 Knobs: `guests::{BASE_PARTIES_PER_HOUR (0.2.2: 1.7 → 1.3), BAR_ORDER_*, FOOD_PATIENCE, COZY_FOOD_PATIENCE, SECOND_ITEM_CHANCE,
@@ -459,8 +460,20 @@ build steps (+4 % tips each, ≤ +20 %), a gap resets silently. Quiet hour 03:00
 (empty queue, `karolina_todo() == 0`, no tip coins) for `lull_minutes` (quiet hour 15) →
 `KarolinaIdle` + `LullSuggestion`: a regular's Talk → (T5: moments, margin notes) → a walk-in
 with a wish in 1–3 min (+ `lull_walk_in` guest rate from story night 3) → rain mud by the door →
-the ×2 chip; then not again for the same time. `karolina_todo` = waiting orders / open wishes /
-unowned rounds / trays / dishes / dirt nobody on the floor holds.
+the ×2 chip; then not again for the same time. **Early lull** (`early_lull`, story nights 1–2,
+the new player's first hour when few guests come): it steps in after 4 idle minutes (quiet hour
+6), the walk-in comes in 0–1 min and is possible until 8 min before last call; every second
+such walk-in (`borrow_share` 0.5) is *borrowed* (`LullState::borrowed`, in guests): the next
+random walk-in party comes that many guests smaller, or not at all (`pacing::repay_borrowed`).
+The old director's walk-ins came unborrowed, so borrowing all of them took guests away (night 2
+−2 guests, −330 Kč); half keeps the count about even (30–60 seeds: night 1 +1.2 guests, night 2
++0.1–0.4, money after night 2 +150 Kč). Measured with `examples/sim_lull` (`bot::IdleStretches`,
+real s at ×1, 30 seeds, Cozy and Classic alike): longest idle stretch outside the quiet hour p50
+~11 s / max 25 s (the last 20 min before last call had no walk-ins) → p50 6.2–6.4 s / max 7.8 s;
+with the quiet hour p50 20 s / max 25 s → max 9.5 s
+(`tests_balance::the_first_two_nights_have_no_long_idle_stretches` pins ≤ 8 s / 10.5 s).
+`karolina_todo` = waiting orders / open wishes / unowned rounds / trays / dishes / dirt nobody on
+the floor holds.
 
 ### 9.5 Tips & the ticket rail
 A tip becomes a `TipCoin` on the leader's table (`tips_on_tables()`, `TipLeft`): Karolina's

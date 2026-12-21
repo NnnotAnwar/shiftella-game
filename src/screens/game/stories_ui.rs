@@ -991,6 +991,13 @@ mod tests {
             .expect("a seated stranger");
         assert!(g.world.debug_story("czech", guest));
         assert!(g.open_story(guest));
+        // her hands free and no autoplayer to call her off (like SHIFTELLA_STORY_ANSWER): the
+        // guest is mid-meal and must not leave before she walks over to answer
+        if g.hands.minigame.is_some() {
+            g.minigame_done(&c, 0.8);
+        }
+        g.hands.autoplay = None;
+        let _ = g.world.apply(&c, Command::PlayerClearQueue);
         assert!(g.answer_story(&c, guest, "twister"));
         g.notices.clear();
         let later = loc.tr_owned("story.czech.later");

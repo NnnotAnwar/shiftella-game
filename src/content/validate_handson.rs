@@ -284,6 +284,18 @@ fn tuning(v: &mut Ctx, h: &HandsOn) {
     if !(0.3..=1.5).contains(&t.prep_tick_scale) {
         v.push(format!("{ctx}: prep_tick_scale out of range (0.3–1.5)"));
     }
+    let e = &t.early_lull;
+    if e.until_night > 0
+        && (e.minutes == 0
+            || e.quiet_hour_minutes == 0
+            || e.walk_in_delay.0 > e.walk_in_delay.1
+            || e.walk_in_cutoff < 5
+            || !(0.0..=1.0).contains(&e.borrow_share))
+    {
+        v.push(format!(
+            "{ctx}: early_lull needs minutes ≥ 1, an ordered walk_in_delay, walk_in_cutoff ≥ 5 and borrow_share 0–1"
+        ));
+    }
     for (what, x) in [
         ("overlay_scale.cozy", t.overlay_scale.cozy),
         ("overlay_scale.classic", t.overlay_scale.classic),

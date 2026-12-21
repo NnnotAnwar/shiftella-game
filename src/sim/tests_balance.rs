@@ -90,9 +90,11 @@ fn story_act_one_on_cozy_is_a_calm_full_evening() {
         // mini-games: 6–14 a night on average, never a dry or a flooded night
         let mg = mean_u(&r.minigames);
         assert!((6.0..=14.0).contains(&mg), "seed {seed}: mini-games {r:?}");
-        // (a night with very few wish guests is rare but real: ~1 in 120 nights has 2)
+        // (a night with very few wish guests is rare but real: ~1 in 120 nights has 2; and a
+        // busy act-one end has up to 18: `sim_lull 10 30 cozy`, v0.4.1 and the early lull
+        // alike, 9 of 300 nights over 16, all on nights 9–10)
         assert!(
-            r.minigames.iter().all(|n| (2..=16).contains(n)),
+            r.minigames.iter().all(|n| (2..=18).contains(n)),
             "seed {seed}: {:?}",
             r.minigames
         );
@@ -201,4 +203,48 @@ fn sandbox_money_grows_without_running_away() {
         "{start} → {}",
         w.money()
     );
+}
+
+/// Longest idle stretch on story nights 1–2 outside the quiet hour / with it (real s at ×1).
+/// v0.4.1 (lull after 6 min everywhere): ~11 s typical, up to 25 s near last call, 20+ s in
+/// the quiet hour; with `early_lull` (4 / 6 min): ≤ 7.8 s and ≤ 9.5 s over 30 seeds.
+const IDLE_BOUND_S: f32 = 8.0;
+const IDLE_BOUND_QUIET_S: f32 = 10.5;
+
+/// The first two story nights (the new player's first hour) are gently busy: Karolina never
+/// stands idle long with nothing to do (outside the quiet hour, which is calm by design but
+/// still reacts sooner on these nights). Real seconds at ×1 (`bot::IdleStretches`); the full
+/// numbers come from `cargo run --release --example sim_lull -- 2 30`.
+#[test]
+fn the_first_two_nights_have_no_long_idle_stretches() {
+    let c = content();
+    for (diff, plan) in [
+        (Difficulty::Cozy, vec![3, 5, 9]),
+        (Difficulty::Classic, vec![3, 8, 15]),
+    ] {
+        for seed in [7932u64, 15851, 23770, 31689] {
+            let mut w = World::new_story_seeded(&c, diff, seed);
+            let mut b = bot::PlayerBot::new(bot::BotConfig {
+                seed,
+                hire_nights: plan.clone(),
+                ..Default::default()
+            });
+            for night in 1..=2 {
+                let mut watch = bot::IdleStretches::default();
+                b.run_night_watched(&mut w, &c, |w| watch.observe(w, &c));
+                watch.close();
+                let open = watch.longest(false);
+                let all = watch.longest(true);
+                assert!(
+                    open <= IDLE_BOUND_S,
+                    "{diff:?} seed {seed} night {night}: idle {open:.1} s ({:?})",
+                    watch.stretches
+                );
+                assert!(
+                    all <= IDLE_BOUND_QUIET_S,
+                    "{diff:?} seed {seed} night {night}: quiet-hour idle {all:.1} s"
+                );
+            }
+        }
+    }
 }
