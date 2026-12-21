@@ -1240,7 +1240,8 @@ did, "for anyone with nowhere else to be"); sandbox: winter night 24, once a yea
 leaves that night free).
 * Quieter: walk-ins ×0.75, the regional Os 2141 and the freight Nex 9002 don't run (holiday timetable,
   also off the HUD timeline); the people who come are the ones working through it or far from home
-  (train crew, nurses, shift workers, insomniacs, taxi drivers more; clubbers and students fewer). Roles only.
+  (nurses, shift workers, insomniacs more; train crews fewer with two trains off, taxi drivers as usual;
+  clubbers and students fewer). Roles only.
   No rowdy random events that night (`events_off`: the student party, the concert crowd, open mic, the
   blogger, the inspection, dine-and-dash).
 * Look: a candle on every table all night, the fairy lights over the windows whatever the theme, distant

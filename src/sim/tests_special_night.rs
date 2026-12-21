@@ -126,7 +126,7 @@ fn the_sandbox_has_it_once_a_year_and_the_challenge_keeps_its_numbers() {
     w.night = 24;
     assert!(special_night::rate_mul(&w, &c) < 1.0);
     assert!(special_night::train_off(&w, &c, "Os 2141"));
-    assert!(special_night::mix_mul(&w, &c, "train_crew") > 1.0);
+    assert!(special_night::mix_mul(&w, &c, "nurses") > 1.0);
     assert!(special_night::event_off(&w, &c, "student_party"));
     // the Challenge: look and flavour only
     let mut ch = World::new_sandbox(&c, setup(&c, 5, Difficulty::Classic, "challenge"));
@@ -136,7 +136,7 @@ fn the_sandbox_has_it_once_a_year_and_the_challenge_keeps_its_numbers() {
     assert!(ch.special_night(&c).is_some());
     assert_eq!(special_night::rate_mul(&ch, &c), 1.0);
     assert!(!special_night::train_off(&ch, &c, "Os 2141"));
-    assert_eq!(special_night::mix_mul(&ch, &c, "train_crew"), 1.0);
+    assert_eq!(special_night::mix_mul(&ch, &c, "nurses"), 1.0);
     assert!(!special_night::event_off(&ch, &c, "student_party"));
     assert!(ch.train_runs(&c, "Os 2141"));
 }
@@ -193,5 +193,18 @@ fn every_text_exists_in_four_languages() {
         for lang in crate::i18n::Lang::ALL {
             assert!(i.has(lang, k), "{lang:?}: {k}");
         }
+    }
+}
+
+/// Christmas Eve's waiting strip was Conductors and Cabbies while the regional train and a
+/// freight were off: a night that cuts trains brings fewer train crews, not more.
+#[test]
+fn a_night_with_trains_off_brings_fewer_train_crews() {
+    let c = content();
+    for n in c.handson.seasons.nights.iter().filter(|n| !n.trains_off.is_empty()) {
+        let crew = n.mix.iter().find(|m| m.0 == "train_crew").map_or(1.0, |m| m.1);
+        assert!(crew < 1.0, "{}: train_crew × {crew} with trains off", n.id);
+        let taxi = n.mix.iter().find(|m| m.0 == "taxi_drivers").map_or(1.0, |m| m.1);
+        assert!(taxi <= 1.0, "{}: taxi_drivers × {taxi}", n.id);
     }
 }
