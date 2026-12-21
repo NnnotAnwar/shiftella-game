@@ -105,6 +105,10 @@ pub struct WorldScene {
     pub shade_free: Vec<Rect>,
     /// `t` when the blackout candles were lit (they light up table by table).
     candles_since: Option<f32>,
+    /// The scene has seen the candles out (by day, before a blackout's are lit): only then do
+    /// they light up table by table; a scene that opens with them burning (a load, a jump
+    /// into the night) shows them lit at once.
+    candles_seen_out: bool,
     /// Real seconds per game minute at ×1 (marker fade).
     pub sec_per_minute: f32,
     /// `t` when the doors opened tonight (the door sign flips).
@@ -175,6 +179,7 @@ impl WorldScene {
             steady_light: Vec::new(),
             shade_free: Vec::new(),
             candles_since: None,
+            candles_seen_out: false,
             sec_per_minute: 1.5,
             doors_opened_at: None,
             hidden_furniture: Vec::new(),
@@ -1393,7 +1398,11 @@ impl WorldScene {
                 .special_night(content)
                 .is_some_and(|n| n.visuals.candles);
         let candles: Vec<(Vec2, f32)> = if world.candles_lit() || special_candles {
-            let since = *self.candles_since.get_or_insert(t);
+            // lit one by one only when the scene watched them being lit (and not in calm
+            // motion); otherwise already burning
+            let since = *self.candles_since.get_or_insert_with(|| {
+                candles_lit_from(self.candles_seen_out, crate::ui::motion::calm(), t)
+            });
             pieces
                 .iter()
                 .filter_map(|(sprite, origin, size, _)| table_candle_anchor(sprite, *origin, *size))
@@ -1402,6 +1411,7 @@ impl WorldScene {
                 .collect()
         } else {
             self.candles_since = None;
+            self.candles_seen_out = true;
             Vec::new()
         };
         for (a, age) in &candles {
@@ -1981,6 +1991,33 @@ fn bar_pendant_columns(x0: f32, x1: f32) -> Vec<f32> {
             x0 + (f * tiles as f32).floor() * TILE
         })
         .collect()
+}
+
+/// When the candles count as lit from, at `t`: now (they light up table by table) when the
+/// scene watched them being lit; long ago (all burning at once) after a load or a jump into
+/// the night, or in calm motion.
+fn candles_lit_from(seen_out: bool, calm: bool, t: f32) -> f32 {
+    if seen_out && !calm { t } else { t - 1000.0 }
+}
+
+#[cfg(test)]
+mod candle_tests {
+    use super::*;
+
+    /// Every candle burning: well past the last table's turn.
+    fn all_lit(since: f32, t: f32, tables: usize) -> bool {
+        (0..tables).all(|i| t - since - i as f32 * 0.45 >= crate::render::CANDLE_LIGHT_SECS)
+    }
+
+    #[test]
+    fn candles_light_one_by_one_only_when_seen_being_lit() {
+        let t = 50.0;
+        // the night starts in front of the player: table by table
+        assert!(!all_lit(candles_lit_from(true, false, t), t, 8));
+        // a load mid-night, or calm motion: all at once
+        assert!(all_lit(candles_lit_from(false, false, t), t, 8));
+        assert!(all_lit(candles_lit_from(true, true, t), t, 8));
+    }
 }
 
 #[cfg(test)]
