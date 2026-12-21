@@ -60,7 +60,15 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     };
     let night = g.world.night();
     let story = g.world.mode() == Mode::Story;
-    let h = (s.h - 88.0 - 60.0).min(510.0);
+    // a special night adds its card under the story's night card: the planner grows by it,
+    // up to the screen's height, so the trains, the crew and who may drop by still fit (never
+    // a scroll; the Sandbox's planner has room, its town leaves that night free)
+    let extra = if story && g.world.special_night(content).is_some() {
+        special_card_h(ui) + 10.0
+    } else {
+        0.0
+    };
+    let h = (s.h - 88.0 - 60.0).min(510.0 + extra);
     let pr = Rect::new(x, 88.0, w, h);
     g.anchors.push(("day.panel", pr));
     ui.glass(pr, &Glass::panel());
@@ -568,43 +576,49 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 /// The planner's town-life card (sandbox): tonight's happening (what it is, what the town
 /// would love), a milestone night, and tomorrow's happening announced a day ahead. Returns
 /// the y below it (`r.y` when there's nothing to show).
-/// Tonight's special night (`seasons.ron` → `nights`): "Tonight · Štědrý večer" and its line,
-/// wrapped (grows with a long Russian line). Returns the y below it.
+/// Tonight's special night (`seasons.ron` → `nights`), compact: "Tonight · Štědrý večer" and
+/// one short line of what's different (`special_night.<id>.plan`); the whole sentence is its
+/// tooltip. Returns the y below it.
 fn special_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -> f32 {
     let Some(n) = g.world.special_night(cx.content) else {
         return r.y;
     };
     let t = ui.theme.clone();
     let loc = cx.loc;
-    let hint = loc.tr_owned(&n.toast_key());
-    let hint_st = t.small().color(t.text);
-    let hh = ui
-        .fonts
-        .wrapped_height(&hint, r.w - 24.0, &hint_st, Some(3));
-    let card = Rect::new(r.x, r.y, r.w, 34.0 + hh);
+    let title_h = t.strong().line_h().max(20.0);
+    let line_h = t.small().line_h().max(16.0);
+    let card = Rect::new(r.x, r.y, r.w, special_card_h(ui));
     g.anchors.push(("day.special_night", card));
     fill_rrect(card, 10.0, with_a(t.amber, 0.12));
     draw_icon(
         Icon::Star,
-        vec2(card.x + 16.0, card.y + 16.0),
+        vec2(card.x + 16.0, card.y + 6.0 + title_h / 2.0),
         14.0,
         t.amber,
     );
     ui.fonts.draw_fit(
         &loc.trf("town.plan.tonight", &[("name", loc.tr(&n.name_key()))]),
-        Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, 20.0),
+        Rect::new(card.x + 30.0, card.y + 6.0, card.w - 36.0, title_h),
         &t.strong(),
         Align::Left,
         0.8,
     );
-    ui.fonts.draw_wrapped(
-        &hint,
-        Rect::new(card.x + 12.0, card.y + 28.0, card.w - 24.0, hh),
-        &hint_st,
+    ui.fonts.draw_fit(
+        loc.tr(&n.plan_key()),
+        Rect::new(card.x + 30.0, card.y + 6.0 + title_h, card.w - 36.0, line_h),
+        &t.small().color(t.text),
         Align::Left,
-        Some(3),
+        0.8,
     );
+    let resp = ui.interact(ui.id("special_night_card"), card);
+    ui.tooltip(&resp, loc.tr(&n.toast_key()));
     card.bottom() + 10.0
+}
+
+/// The special night card's height: its title and one short line.
+fn special_card_h(ui: &Ui) -> f32 {
+    let t = &ui.theme;
+    t.strong().line_h().max(20.0) + t.small().line_h().max(16.0) + 14.0
 }
 
 fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32) -> f32 {

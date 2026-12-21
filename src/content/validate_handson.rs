@@ -1336,7 +1336,7 @@ pub(super) fn required_keys(c: &Content) -> Vec<String> {
         k.extend([p.name_key(), p.toast_key()]);
     }
     for n in &h.seasons.nights {
-        k.extend([n.name_key(), n.toast_key()]);
+        k.extend([n.name_key(), n.toast_key(), n.plan_key()]);
     }
     if let Some(cal) = &c.story.calendar {
         k.extend(

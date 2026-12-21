@@ -140,6 +140,10 @@ impl SpecialNightDef {
     pub fn toast_key(&self) -> String {
         format!("special_night.{}.toast", self.id)
     }
+    /// The planner's short line: what's different tonight, in a few words.
+    pub fn plan_key(&self) -> String {
+        format!("special_night.{}.plan", self.id)
+    }
 }
 
 /// `assets/data/seasons.ron`.

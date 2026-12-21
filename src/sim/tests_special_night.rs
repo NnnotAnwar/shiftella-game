@@ -179,6 +179,7 @@ fn every_text_exists_in_four_languages() {
     let mut keys = vec![
         n.name_key(),
         n.toast_key(),
+        n.plan_key(),
         format!("special_night.{ID}.event.first_snow"),
     ];
     for (_, m) in &n.moments {
