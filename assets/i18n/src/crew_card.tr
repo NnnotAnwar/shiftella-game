@@ -104,7 +104,7 @@ crew.mood
 cs Nálada
 en Mood
 uk Настрій
-ru Настрой
+ru Настроение
 
 crew.energy
 cs Energie
@@ -709,7 +709,7 @@ ru Ритм сейчас / лучший сегодня — каждый шаг +
 crew.stat.rhythm_best
 cs Nejlepší rytmus
 en Best rhythm
-uk Кращий ритм
+uk Найкращий ритм
 ru Лучший ритм
 
 # --- quick actions -----------------------------------------------------------------------

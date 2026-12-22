@@ -214,7 +214,7 @@ event.staff_walkout.text
 cs Zástěra na háčku, bouchnutí dveří. Někdo má dost.
 en An apron on the hook, a slammed door. Someone has had enough.
 uk Фартух на гачку, грюкіт дверей. Комусь досить.
-ru Фартук на крючке, хлопок двери. Кому-то хватит.
+ru Фартук на крючке, хлопок двери. С кого-то хватит.
 
 event.broken_dishes.title
 cs Rozbité nádobí
@@ -409,7 +409,7 @@ uk Гуде гучніше за радіо. А потім замовкає. Ча
 ru Гудит громче радио. А потом замолкает. Часть запасов пропала.
 
 event.supplier_late.title
-cs Dodávka mešká
+cs Dodávka má zpoždění
 en Delivery's late
 uk Постачання запізнюється
 ru Поставка опаздывает
@@ -640,7 +640,7 @@ event.forgotten_item.result.lost_and_found
 cs Druhou noc si pro něj přišla dáma. Byla dojatá.
 en The next night a lady came back for it. She was touched.
 uk Наступної ночі по неї прийшла пані. Вона була зворушена.
-ru Следующей ночью за ним пришла пани. Она была тронута.
+ru Следующей ночью за ним пришла дама. Она была тронута.
 
 event.forgotten_item.choice.keep
 cs Nechat si ho

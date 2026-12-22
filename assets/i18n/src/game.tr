@@ -439,7 +439,7 @@ uk МИНУЛОЇ НОЧІ
 ru ПРОШЛОЙ НОЧЬЮ
 
 ui.plan.yesterday_line
-cs Obslouženo {served} hostů · {money}
+cs Obsloužení hosté: {served} · {money}
 en {served} guests served · {money}
 uk Обслуговано гостей: {served} · {money}
 ru Обслужено гостей: {served} · {money}

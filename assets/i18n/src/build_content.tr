@@ -439,7 +439,7 @@ ru Деревянная скамья на двоих, отполированна
 attic.attic_station_bench.story
 cs Z čekárny u druhé koleje. Na téhle lavici seděl Jindra, když odjížděl.
 en From the waiting room by platform two. Jindra sat on this bench the night he left.
-uk Із зали очікування біля другої колії. На цій лавці сидів Їндра, коли поїхав.
+uk Із зали очікування біля другої колії. На цій лавці сидів Їндра, коли від'їжджав.
 ru Из зала ожидания у второго пути. На этой скамье сидел Йиндра в ночь, когда уехал.
 
 furniture.attic_bookcase.name
@@ -580,7 +580,7 @@ build.before_after.cozier
 cs útulnější kavárna
 en a cosier café
 uk затишніша кав'ярня
-ru уютнее кафе
+ru более уютное кафе
 
 journal.caption.before_after
 cs Předtím a potom: {what}.
@@ -609,9 +609,9 @@ uk Нові речі щосуботи · наступні на ніч {night}
 ru Новые вещи каждую субботу · следующие в ночь {night}
 
 ui.attic.locked
-cs Klíč od půdy se najde na noc {night}.
+cs Klíč od půdy se najde v noci {night}.
 en The attic key turns up on night {night}.
-uk Ключ від горища знайдеться на ніч {night}.
+uk Ключ від горища знайдеться в ніч {night}.
 ru Ключ от чердака найдётся в ночь {night}.
 
 ui.attic.empty

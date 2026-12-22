@@ -64,7 +64,7 @@ ui.hud.weather_tip.cold
 cs Studená noc: hosté chtějí něco teplého — čaj, polévku — a sedají si dál od dveří.
 en Cold night: guests want something warm — tea, soup — and sit away from the door.
 uk Холодна ніч: гості хочуть чогось теплого — чаю, супу — і сідають подалі від дверей.
-ru Холодная ночь: гостям хочется тёплого — чая, супа — и садятся подальше от двери.
+ru Холодная ночь: гости хотят тёплого — чая, супа — и садятся подальше от двери.
 
 ui.hud.weather_tip.wet
 cs Prší: promoklí hosté si řeknou o něco teplého a od dveří vedou mokré šlápoty.
@@ -205,7 +205,7 @@ uk Пріоритети роботи
 ru Приоритеты работы
 
 ui.priorities.legend
-cs LMB — výš · PMB — níž · kolečko · tah — štětcem
+cs LTM — výš · PTM — níž · kolečko · tah — štětcem
 en LMB — higher · RMB — lower · wheel · drag — paint
 uk ЛКМ — вище · ПКМ — нижче · коліщатко · тягни — пензлем
 ru ЛКМ — выше · ПКМ — ниже · колёсико · тяни — кистью
@@ -367,7 +367,7 @@ uk Зміни — лише вдень
 ru Менять — только днём
 
 ui.app.draw_hint
-cs Tah — směna · Shift + tah — pauza · PMB — smazat
+cs Tah — směna · Shift + tah — pauza · PTM — smazat
 en Drag — shift · Shift + drag — break · RMB — erase
 uk Тягни — зміна · Shift + тягни — перерва · ПКМ — стерти
 ru Тяни — смена · Shift + тяни — перерыв · ПКМ — стереть
@@ -375,13 +375,13 @@ ru Тяни — смена · Shift + тяни — перерыв · ПКМ — 
 ui.app.warn_overtime
 cs {name} má víc než 8 h v kuse.
 en {name} has more than 8 h in a row.
-uk У {name} понад 8 год поспіль.
+uk {name}: понад 8 год поспіль.
 ru {name}: больше 8 ч подряд.
 
 ui.app.warn_energy
 cs {name} má energii pod 25 %.
 en {name}'s energy is below 25%.
-uk Енергія {name} нижче 25%.
+uk {name}: енергія нижче 25%.
 ru {name}: энергия ниже 25%.
 
 ui.app.warn_understaffed
@@ -535,7 +535,7 @@ uk Знести
 ru Снести
 
 ui.build.hint
-cs R — otočit · PMB / Esc — zrušit · Tab — karty
+cs R — otočit · PTM / Esc — zrušit · Tab — karty
 en R — rotate · RMB / Esc — cancel · Tab — tabs
 uk R — повернути · ПКМ / Esc — скасувати · Tab — вкладки
 ru R — повернуть · ПКМ / Esc — отмена · Tab — вкладки

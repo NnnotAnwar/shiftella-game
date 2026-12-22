@@ -47,7 +47,7 @@ ru Добро пожаловать в Café Nocturne
 tutorial.welcome.body
 cs Babiččina kavárna je teď tvoje. V noci, od 22:00 do 06:00, stojíš za pultem sama: objednávky, káva, útulno. Dnes je to jednoduché — rozsvítit okno, uvařit Mirkovi kávu a za svítání zavřít. Zbytek přijde postupně.
 en Grandma Lida's café is yours now. At night, 22:00–06:00, you work the counter yourself: take the orders, brew, keep it cosy. Tonight is simple — light the window, make Mirek his coffee, close up at dawn. The rest comes as you need it.
-uk Бабусина кав'ярня тепер твоя. Уночі, з 22:00 до 06:00, ти сама за стійкою: замовлення, кава, затишок. Сьогодні все просто — засвітити вікно, зварити Мирекові каву й зачинити на світанку. Решта прийде згодом.
+uk Бабусина кав'ярня тепер твоя. Уночі, з 22:00 до 06:00, ти сама за стійкою: замовлення, кава, затишок. Сьогодні все просто — засвітити вікно, зварити Мірекові каву й зачинити на світанку. Решта прийде згодом.
 ru Бабушкино кафе теперь твоё. Ночью, с 22:00 до 06:00, ты сама за стойкой: заказы, кофе, уют. Сегодня всё просто — зажечь окно, сварить Миреку кофе и закрыться на рассвете. Остальное придёт со временем.
 
 tutorial.welcome_sandbox.title
@@ -81,7 +81,7 @@ uk Розклад у Shiftella
 ru Расписание в Shiftella
 
 tutorial.app.body
-cs Otevři Shiftellu ({key.app}). V rozpisu klikni na buňku a změň směnu, pak Zveřejnit — noc se řídí zveřejněným rozpisem. Najdeš tam i žádosti, zprávy a nástěnka.
+cs Otevři Shiftellu ({key.app}). V rozpisu klikni na buňku a změň směnu, pak Zveřejnit — noc se řídí zveřejněným rozpisem. Najdeš tam i žádosti, zprávy a nástěnku.
 en Open Shiftella ({key.app}). In the schedule, click a cell to change a shift, then Publish — the night follows the published schedule. Requests, messages and the board live there too.
 uk Відкрий Shiftella ({key.app}). У розкладі клацни клітинку, щоб змінити зміну, потім «Опублікувати» — ніч іде за опублікованим розкладом. Там же запити, повідомлення й дошка.
 ru Открой Shiftella ({key.app}). В расписании нажми на клетку, чтобы изменить смену, потом «Опубликовать» — ночь идёт по опубликованному расписанию. Там же запросы, сообщения и доска.
@@ -145,7 +145,7 @@ ru Гости
 tutorial.guests.body
 cs Najeď myší na hosta: uvidíš, co si přeje a jak dlouho vydrží čekat. Klikni na něj a Karolina k němu dojde sama — nebo ji tam doveď přes {key.move} a stiskni {key.chore}. Štamgasti mají svůj příběh: když mají co říct, objeví se Promluvit si.
 en Hover a guest to see what they want and how long they'll wait. Click them and Karolina goes over by herself — or walk her there with {key.move} and press {key.chore}. Regulars have their own stories: when they have something to say, Talk appears.
-uk Наведи на гостя — побачиш, чого хочуть і скільки чекатимуть. Клацни — і Кароліна підійде сама, або доведи її через {key.move} і натисни {key.chore}. У постійних гостей свої історії: коли їм є що сказати, з'явиться «Поговорити».
+uk Наведи на гостя — побачиш, чого він хоче й скільки чекатиме. Клацни — і Кароліна підійде сама, або доведи її через {key.move} і натисни {key.chore}. У постійних гостей свої історії: коли їм є що сказати, з'явиться «Поговорити».
 ru Наведи на гостя — увидишь, чего он хочет и сколько будет ждать. Нажми — и Каролина подойдёт сама, или доведи её через {key.move} и нажми {key.chore}. У постоянных гостей свои истории: когда им есть что сказать, появится «Поговорить».
 
 tutorial.staff.title

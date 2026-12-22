@@ -30,7 +30,7 @@ ru Спокойная игра: кафе работает, сколько зах
 ui.sandbox.mode.challenge_desc
 cs Každá sezóna je těžší: ceny, konkurence, divoké noci. Dva nesplněné cíle sezóny a kavárna zavře.
 en Harder every season: prices, rivals, rough nights. Miss two season goals in a row and the café closes.
-uk Щосезону важче: ціни, конкуренти, неспокійні ночі. Два невиконані цілі сезону поспіль — і кав'ярня зачиняється.
+uk Щосезону важче: ціни, конкуренти, неспокійні ночі. Дві невиконані цілі сезону поспіль — і кав'ярня зачиняється.
 ru Каждый сезон труднее: цены, конкуренты, беспокойные ночи. Две проваленные цели сезона подряд — и кафе закрывается.
 
 app.bot.challenge_start

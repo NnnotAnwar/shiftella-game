@@ -199,7 +199,7 @@ ru Чёрный чай с тёплым молоком и пряностями.
 recipe.r_chai.lore
 cs Skořice a hřebíček, od každého špetka, a mléko až když čaj ztmavne.
 en Cinnamon and clove, a pinch of each, and milk only when the tea is dark.
-uk Кориця й гвоздика, по дрібці кожного, а молоко — тільки коли чай потемніє.
+uk Кориця й гвоздика, по дрібці кожної, а молоко — тільки коли чай потемніє.
 ru Корица и гвоздика, по щепотке каждой, а молоко — только когда чай потемнеет.
 
 recipe.r_hot_chocolate.name
@@ -306,7 +306,7 @@ uk Вершковий суп із грибами, кропом і картопл
 ru Сливочный суп с грибами, укропом и картошкой — Лидин рецепт.
 
 recipe.r_kulajda.lore
-cs Kopr až úplně na konec. A Věře neříkej, kolik smetany.
+cs Kopr až úplně na konec. A Veře neříkej, kolik smetany.
 en Dill at the very end. And don't tell Vera how much cream.
 uk Кріп — у самому кінці. І не кажи Вірі, скільки вершків.
 ru Укроп — в самом конце. И не говори Вере, сколько сливок.
@@ -336,7 +336,7 @@ uk Помішай тричі — і руки геть. Хай гуща сяде,
 ru Помешай трижды — и руки прочь. Пусть гуща сядет, как уставший водитель.
 
 recipe.r_vera_kolac.name
-cs Věřin ohřátý makový koláč
+cs Veřin ohřátý makový koláč
 en Vera's poppy-seed pastry, warmed
 uk Вірин маковий колач, підігрітий
 ru Верин маковый колач, подогретый
@@ -348,7 +348,7 @@ uk Мак і сир, прогрітий наскрізь, як наполяга�
 ru Мак и творог, прогретый насквозь, как настаивает Вера.
 
 recipe.r_vera_kolac.lore
-cs Věřin je lepší. Nikdy jí neříkej, že jsem to napsala.
+cs Veřin je lepší. Nikdy jí neříkej, že jsem to napsala.
 en Vera's is better. Never tell her I wrote that.
 uk Вірин кращий. Ніколи їй не кажи, що я це написала.
 ru У Веры лучше. Никогда ей не говори, что я это написала.
