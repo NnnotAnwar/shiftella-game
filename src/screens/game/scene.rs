@@ -26,6 +26,9 @@ use sim::{AgentRef, AgentView, World};
 const TRAIN_SECONDS: f32 = 7.5;
 /// Game minutes a hot drink on a table steams before it has cooled (a guest stays 20–30).
 const COOL_MINUTES: f32 = 16.0;
+/// The café's distance from the screen's left edge and from a card it keeps clear of
+/// ([`WorldScene::overview_camera_beside`]), px.
+const BESIDE_GAP: f32 = 8.0;
 
 fn akey(a: AgentRef) -> (u8, u32) {
     match a {
@@ -251,6 +254,14 @@ impl WorldScene {
     /// road's near lane below the top HUD rows (passengers cross it to the door), the front
     /// wall a thin edge above the bottom bar.
     pub fn overview_camera(&self, screen: Rect) -> WorldCamera {
+        self.overview_camera_beside(screen, 0.0)
+    }
+
+    /// [`Self::overview_camera`] with `reserve` px at the screen's right edge kept clear —
+    /// the day's planner card (at 16:10 / 1280 wide it lay over the café's right end): the
+    /// café moves left just far enough ([`Self::beside_x`]), and zooms out only when even
+    /// then it would not fit beside the card. `reserve` 0 is the overview as it always was.
+    pub fn overview_camera_beside(&self, screen: Rect, reserve: f32) -> WorldCamera {
         let (top, bottom, area_top, area_bottom) = if self.street_below() {
             (
                 -TILE,
@@ -282,11 +293,54 @@ impl WorldScene {
         );
         let mut cam = WorldCamera::fit(view.size(), area);
         cam.center += view.point();
+        if reserve > 0.0 {
+            let free = Rect::new(
+                area.x,
+                area.y,
+                (area.w - reserve - BESIDE_GAP).max(area.w * 0.4),
+                area.h,
+            );
+            let z = WorldCamera::fit(view.size(), free).zoom.min(cam.zoom);
+            // (the same vertical framing at that zoom)
+            let sc = crate::camera::screen_px().size() / 2.0;
+            cam.zoom = z;
+            cam.center.y = view.y + view.h / 2.0 - (area.center().y - sc.y) / z;
+            cam.center.x = self.beside_x(cam.center.x, z, screen.w, reserve);
+        }
         cam
+    }
+
+    /// The camera's x on the stage with `reserve` px at the right edge kept clear: the whole
+    /// stage on screen → centred, moved left only as far as the café's right end needs to
+    /// clear the reserve (its left end stays on screen); a closer view → anywhere on the
+    /// stage, its right end allowed to pass under the reserve.
+    fn beside_x(&self, x: f32, zoom: f32, sw: f32, reserve: f32) -> f32 {
+        let b = self.bounds();
+        let half = sw / zoom / 2.0;
+        if b.w <= 2.0 * half {
+            let mid = b.x + b.w / 2.0;
+            if reserve <= 0.0 {
+                return mid;
+            }
+            let w = self.size.0 as f32 * TILE;
+            let right = sw / 2.0 + (w - mid) * zoom;
+            let left = sw / 2.0 - mid * zoom;
+            let need = (right - (sw - reserve)).max(0.0);
+            let room = (left - BESIDE_GAP).max(0.0);
+            mid + need.min(room) / zoom
+        } else {
+            x.clamp(b.x + half, b.x + b.w - half + reserve.max(0.0) / zoom)
+        }
     }
 
     /// Keeps the camera on the stage (no black void beside the café).
     pub fn clamp_camera(&self, cam: &mut WorldCamera) {
+        self.clamp_camera_beside(cam, 0.0);
+    }
+
+    /// [`Self::clamp_camera`] with `reserve` px at the right edge kept clear (the day's
+    /// planner card, see [`Self::overview_camera_beside`]).
+    pub fn clamp_camera_beside(&self, cam: &mut WorldCamera, reserve: f32) {
         let fit = WorldCamera::fit(
             self.bounds().size(),
             Rect::new(0.0, 0.0, screen_width(), screen_height()),
@@ -302,7 +356,7 @@ impl WorldScene {
             }
         };
         cam.center = vec2(
-            clamp(cam.center.x, b.x, b.x + b.w, half.x),
+            self.beside_x(cam.center.x, cam.zoom, screen_width(), reserve),
             clamp(cam.center.y, b.y, b.y + b.h, half.y),
         );
     }
@@ -2197,4 +2251,39 @@ fn seated_order(
         seat: (sx, sy),
         at: (table + vec2(side, 0.42)) * TILE - vec2(0.0, 30.0),
     })
+}
+
+#[cfg(test)]
+mod beside_tests {
+    use super::*;
+
+    /// The café's ends on screen (px) for a camera (the test screen is 1280×720).
+    fn ends(s: &WorldScene, cam: &WorldCamera) -> (f32, f32) {
+        let sx = |x: f32| 640.0 + (x - cam.center.x) * cam.zoom;
+        (sx(0.0), sx(s.size.0 as f32 * TILE))
+    }
+
+    #[test]
+    fn the_day_overview_keeps_the_cafe_clear_of_the_planner_and_nothing_else_moves() {
+        let s = WorldScene::new();
+        let screen = Rect::new(0.0, 0.0, 1280.0, 720.0);
+        let base = s.overview_camera(screen);
+        let none = s.overview_camera_beside(screen, 0.0);
+        assert_eq!((base.center, base.zoom), (none.center, none.zoom));
+        // a planner card from 1280 − 342 px: left just enough, zoomed out only if needed
+        for reserve in [200.0, 342.0, 420.0, 520.0] {
+            let cam = s.overview_camera_beside(screen, reserve);
+            let (l, r) = ends(&s, &cam);
+            assert!(r <= 1280.0 - reserve + 0.5, "{reserve}: right end at {r}");
+            assert!(l >= BESIDE_GAP - 0.5, "{reserve}: left end at {l}");
+            assert!(cam.zoom <= base.zoom + 1e-4);
+            // the clamp's x is the overview's: the frame holds still
+            let x = s.beside_x(cam.center.x + 50.0, cam.zoom, 1280.0, reserve);
+            assert!((x - cam.center.x).abs() < 0.01);
+        }
+        // a card that already clears the café: the overview as it was
+        let (_, r) = ends(&s, &base);
+        let clear = s.overview_camera_beside(screen, 1280.0 - r - 1.0);
+        assert!((clear.center - base.center).length() < 0.01 && clear.zoom == base.zoom);
+    }
 }

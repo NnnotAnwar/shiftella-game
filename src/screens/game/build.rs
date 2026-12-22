@@ -591,7 +591,7 @@ pub fn camera(g: &mut GameScreen, dt: f32) {
         // under the photo viewfinder its own clamp rules (the frame may reach the café's ends,
         // which the overview clamp would pull back to the middle)
         if !g.photo.is_open() {
-            g.scene.clamp_camera(&mut g.cam);
+            g.scene.clamp_camera_beside(&mut g.cam, g.reserve);
         }
         return;
     }

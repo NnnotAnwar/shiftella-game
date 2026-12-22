@@ -336,6 +336,12 @@ pub struct GameScreen {
     pub coach: coach::CoachState,
     /// A camera hint from the sim (a moment, a bot button): ease towards this world point.
     pub cam_target: Option<Vec2>,
+    /// The day planner's width at the screen's right edge (px, its gap included): the café
+    /// keeps clear of it by day (`day::camera`).
+    pub day_reserve: f32,
+    /// The right-edge reserve the camera frames with now, eased towards `day_reserve` by
+    /// day and towards 0 at night.
+    pub reserve: f32,
     /// The camera follows this person (the crew card's Follow; `hands_hud`).
     pub follow: Option<AgentRef>,
     /// Polaroid photos (rendered from the journal's scene snapshots) and the journal's page.
@@ -441,6 +447,8 @@ impl GameScreen {
             latte_for: HashMap::new(),
             coach: coach::CoachState::default(),
             cam_target: None,
+            day_reserve: 0.0,
+            reserve: 0.0,
             follow: None,
             photos: journal_ui::Photos::default(),
             recent_toasts: Default::default(),
@@ -1662,7 +1670,9 @@ impl GameScreen {
         // camera fits the café on the first frame
         if !self.cam_ready {
             self.scene.sync_layout(&self.world);
-            self.cam = self.scene.overview_camera(crate::camera::screen_px());
+            self.cam = self
+                .scene
+                .overview_camera_beside(crate::camera::screen_px(), self.reserve);
             self.cam_ready = true;
         }
 
@@ -1848,6 +1858,8 @@ impl GameScreen {
                 let want = at.unwrap_or(vec2(k.pos.0, k.pos.1 - 40.0));
                 self.cam.center = self.cam.center.lerp(want, (dt * 3.0).min(1.0));
             }
+            // by day the café keeps clear of the planner card at the right
+            day::camera(self, dt);
             // build mode keeps the hall above its panel (else the scene's own clamp)
             build::camera(self, dt);
             photo_mode::clamp_camera(self, Rect::new(0.0, 0.0, screen_width(), screen_height()));

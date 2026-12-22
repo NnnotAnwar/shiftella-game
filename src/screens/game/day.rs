@@ -41,6 +41,38 @@ pub(super) fn start_button_width(g: &GameScreen, ui: &Ui, cx: &Ctx) -> Option<f3
         .then(|| ui.button_width(&start_button(&cx.loc)) + 12.0 + 4.0)
 }
 
+/// By day the overview frames the café beside the planner card at the right
+/// ([`super::scene::WorldScene::overview_camera_beside`]; at 1280 wide the card lay over the
+/// café's right end), back to the whole screen at night — gliding there when the card comes
+/// or goes. A view the player zoomed or moved stays theirs (the clamp still keeps it on the
+/// stage, its x clear of the card).
+pub fn camera(g: &mut GameScreen, dt: f32) {
+    let want = if g.world.phase() == sim::Phase::Day && g.summary.is_none() {
+        g.day_reserve
+    } else {
+        0.0
+    };
+    if (want - g.reserve).abs() < 0.5 {
+        g.reserve = want;
+        return;
+    }
+    let s = crate::camera::screen_px();
+    let before = g.scene.overview_camera_beside(s, g.reserve);
+    let k = if g.automation || crate::ui::motion::calm() {
+        1.0
+    } else {
+        (dt * 5.0).min(1.0)
+    };
+    g.reserve += (want - g.reserve) * k;
+    let at_overview = (g.cam.zoom / before.zoom - 1.0).abs() < 0.01
+        && (g.cam.center.y - before.center.y).abs() * before.zoom < 2.0;
+    if at_overview {
+        let after = g.scene.overview_camera_beside(s, g.reserve);
+        g.cam.zoom = after.zoom;
+        g.cam.center.y = after.center.y;
+    }
+}
+
 pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     if start_only(g) {
         // keep the screen clear for the big panels; the Start button lives in the dock row
@@ -53,6 +85,8 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let s = ui.screen();
     // a larger text size gets a little more width (the rows below grow in height with it)
     let w = 320.0 + 40.0 * ((t.text_scale - 1.0) / 0.3).clamp(0.0, 1.0);
+    // the café keeps clear of the card (`camera`; the log beside it comes and goes)
+    g.day_reserve = (12.0 + w + 10.0) * ui.scale();
     let x = if g.panel == Some(super::Panel::Log) {
         s.w - 12.0 - 360.0 - 12.0 - w
     } else {
