@@ -1459,6 +1459,7 @@ pub fn book_view(
         pantry,
         result,
         pick_mode,
+        footer: 0.0,
         try_cost: Some(f([
             "free tonight",
             "dnes zdarma",

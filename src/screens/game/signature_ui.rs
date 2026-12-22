@@ -240,13 +240,7 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
     let loc = cx.loc;
     let s = ui.screen();
-    let bs = crate::ui::handson::BOOK_SIZE;
-    let book = Rect::new(
-        (s.w - bs.x.min(s.w - 20.0)) / 2.0,
-        (s.h - bs.y.min(s.h - 20.0)) / 2.0,
-        bs.x.min(s.w - 20.0),
-        bs.y.min(s.h - 20.0),
-    );
+    let book = book_rect(s);
     let label = match g.world.signature() {
         Some(d) => format!(
             "{} · «{}»",
@@ -260,9 +254,22 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .primary()
         .icon(Icon::Sparkle)
         .tooltip(&tip);
-    let bw = ui.button_width(&b).min(book.w - 40.0);
-    let y = (book.bottom() + 6.0).min(s.h - 70.0);
-    let r = Rect::new(book.center().x - bw / 2.0, y, bw, 26.0);
+    let r = if book_button_in_page(s) {
+        // no room under the book (a short window, a large UI scale): at the foot of the left
+        // page, inside it — centred on the spine it ran over the napkins' page
+        let mid = book.center().x;
+        let page = Rect::new(book.x + 16.0, book.y, mid - book.x - 30.0, book.h);
+        let bw = ui.button_width(&b).min(page.w);
+        Rect::new(
+            page.center().x - bw / 2.0,
+            book.bottom() - 14.0 - 26.0,
+            bw,
+            26.0,
+        )
+    } else {
+        let bw = ui.button_width(&b).min(book.w - 40.0);
+        Rect::new(book.center().x - bw / 2.0, book.bottom() + 6.0, bw, 26.0)
+    };
     ui.region(r);
     if ui.button("sig_book_btn", r, &b).clicked {
         g.open_signature(cx.content);
@@ -274,6 +281,26 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         let pulse = 0.6 + 0.4 * (g.time * 3.0).sin();
         crate::ui::draw::fill_circle(p, 4.0, with_a(ui.theme.amber, pulse));
     }
+}
+
+/// The open recipe book on screen `s` (as `ui::handson::recipe_book` places it).
+fn book_rect(s: Rect) -> Rect {
+    let bs = crate::ui::handson::BOOK_SIZE;
+    Rect::new(
+        (s.w - bs.x.min(s.w - 20.0)) / 2.0,
+        (s.h - bs.y.min(s.h - 20.0)) / 2.0,
+        bs.x.min(s.w - 20.0),
+        bs.y.min(s.h - 20.0),
+    )
+}
+
+/// The points the house drink's button takes at the foot of the book's left page.
+pub(super) const BOOK_BUTTON_FOOTER: f32 = 34.0;
+
+/// True when the house drink's button has no room under the book (it must keep clear of
+/// the bottom bar, 44 pt): it goes inside the left page instead.
+pub(super) fn book_button_in_page(s: Rect) -> bool {
+    book_rect(s).bottom() + 6.0 + 26.0 > s.h - 44.0
 }
 
 fn row_label(ui: &mut Ui, r: Rect, text: &str) {

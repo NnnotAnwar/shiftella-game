@@ -1305,6 +1305,16 @@ fn book(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         pick_mode: open.pick_for.is_some(),
         try_cost,
         margin_note,
+        // the house drink's button sits in the left page when the screen is too short for
+        // it under the book: the recipes scroll above it
+        footer: if open.pick_for.is_none()
+            && g.world.signature_unlocked()
+            && super::signature_ui::book_button_in_page(ui.screen())
+        {
+            super::signature_ui::BOOK_BUTTON_FOOTER
+        } else {
+            0.0
+        },
     };
     let labels = BookLabels {
         title: loc.tr_owned("book.title"),

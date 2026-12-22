@@ -105,6 +105,9 @@ pub struct BookView {
     pub try_cost: Option<String>,
     /// Lida's margin note (after failed tries).
     pub margin_note: Option<String>,
+    /// Points kept free at the bottom of the left page for a caller's button (the house
+    /// drink's, when the screen has no room for it under the book).
+    pub footer: f32,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -277,7 +280,7 @@ pub fn recipe_book(
         left.x,
         tabs_r.bottom() + 10.0,
         left.w,
-        left.bottom() - tabs_r.bottom() - 10.0,
+        left.bottom() - tabs_r.bottom() - 10.0 - v.footer,
     );
 
     if st.tab < 3 {
