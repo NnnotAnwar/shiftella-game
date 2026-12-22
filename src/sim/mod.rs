@@ -106,6 +106,8 @@ mod tests_equipment;
 #[cfg(test)]
 mod tests_floor;
 #[cfg(test)]
+mod tests_flow_bugs;
+#[cfg(test)]
 mod tests_fridge;
 #[cfg(test)]
 mod tests_guest_timers;

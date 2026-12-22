@@ -877,6 +877,11 @@ pub struct World {
     /// [`NIGHT_FLOW`] of the rules this world runs (older saves: 0, migrated on load).
     #[serde(default)]
     pub(crate) flow: u32,
+    /// The clock minute (`minutes_since_open`) whose minute systems have all run: a cutscene
+    /// started late in a minute holds the clock, and when it finishes that minute must not
+    /// run again (a story beat's own pause re-runs it: the story part is idempotent).
+    #[serde(default)]
+    pub(crate) minute_ran: Option<i32>,
     /// Nobody at the doors: the waiting clock opens them at 21:59 and closes up at 06:29 by
     /// itself. Off in the game (the clock waits for the player); on in unit tests, whose
     /// tick loops play nights unattended (tests of the waiting clock switch it off).
@@ -989,6 +994,7 @@ impl World {
             close_tick: 0,
             till_beat: 0,
             flow: NIGHT_FLOW,
+            minute_ran: None,
             auto_doors: auto_doors_default(),
             cafe_name: STORY_CAFE.into(),
             town: Town {
@@ -1568,6 +1574,7 @@ impl World {
         self.prep_left = PREP_TICKS;
         self.close_tick = 0;
         self.till_beat = 0;
+        self.minute_ran = None;
         self.undo.clear();
         self.tonight = NightSummary {
             night: self.night,
@@ -1681,7 +1688,7 @@ impl World {
             }
             return;
         }
-        if self.tick.is_multiple_of(TICKS_PER_MINUTE) {
+        if self.tick.is_multiple_of(TICKS_PER_MINUTE) && !self.minute_has_run() {
             self.on_minute(content);
             if self.is_paused() {
                 return;
@@ -1744,7 +1751,7 @@ impl World {
     /// (`Command::OpenDoors`) or by themselves once the opening list is done.
     fn prep_tick(&mut self, content: &Content) {
         let gone = PREP_TICKS - self.prep_left;
-        if gone.is_multiple_of(QUIET_TICKS_PER_MINUTE) {
+        if gone.is_multiple_of(QUIET_TICKS_PER_MINUTE) && !self.minute_has_run() {
             self.on_prep_minute(content);
             if self.is_paused() {
                 return;
@@ -1785,6 +1792,13 @@ impl World {
         super::tool::tutorial_at(self, content, m);
         super::prep_trains(self, content, m);
         super::equipment::on_minute(self, content);
+        self.minute_ran = Some(m);
+    }
+
+    /// This clock minute's minute systems have already run (a cutscene held the clock right
+    /// after them).
+    fn minute_has_run(&self) -> bool {
+        self.minute_ran == Some(self.minutes_since_open())
     }
 
     /// 22:00: the door sign flips to "Open" and guests may come (`SimEvent::DoorsOpened`).
@@ -1822,11 +1836,15 @@ impl World {
     /// counted the till, the closing's last step (`tool::TILL_ITEM`; automation may still
     /// `Command::CloseUp`).
     fn closing_tick(&mut self, content: &Content) {
-        if self.close_tick.is_multiple_of(QUIET_TICKS_PER_MINUTE) && !self.waiting_to_close() {
+        if self.close_tick.is_multiple_of(QUIET_TICKS_PER_MINUTE)
+            && !self.waiting_to_close()
+            && !self.minute_has_run()
+        {
             let m = self.minutes_since_open();
             super::tool::tutorial_at(self, content, m);
             super::equipment::on_minute(self, content);
             super::tool::on_closing_minute(self, content);
+            self.minute_ran = Some(m);
             if self.is_paused() {
                 return;
             }
@@ -1959,6 +1977,7 @@ impl World {
         super::equipment::on_minute(self, content);
         let q = self.queue_len() as u32;
         self.tonight.max_queue = self.tonight.max_queue.max(q);
+        self.minute_ran = Some(m as i32);
     }
 
     fn end_night(&mut self, content: &Content) {
