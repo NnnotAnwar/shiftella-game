@@ -858,6 +858,24 @@ fn order(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
 }
 
+/// How much higher the mini-game card sits than its place at the bottom centre: clear of
+/// the bottom bar (`"dock"`) when they meet — a large UI scale on a 16:10 handheld leaves
+/// the screen too narrow for both side by side, and the card hid the help and settings
+/// buttons. Never up into the top HUD's rows (≈ 165 pt down, see `overview_camera`).
+pub(crate) fn minigame_lift(anchors: &[(&'static str, Rect)], area: Rect) -> f32 {
+    let card = MiniGame::card_rect(area);
+    let Some(dock) = anchors
+        .iter()
+        .find(|a| a.0 == "dock")
+        .map(|a| a.1)
+        .filter(|d| d.x < card.right() && d.right() > card.x)
+    else {
+        return 0.0;
+    };
+    let need = card.bottom() - (dock.y - 8.0);
+    need.min(card.y - 165.0).max(0.0)
+}
+
 fn minigame(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) {
     let content = cx.content;
     let loc = cx.loc;
@@ -919,13 +937,14 @@ fn minigame(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) {
         mg.game.update(ui, dt)
     };
     let area = ui.screen();
-    mg.game.draw(ui, area);
+    let lift = minigame_lift(&g.anchors, area);
+    mg.game.draw_lifted(ui, area, lift);
     let seen = mg.game.take_seen_guides();
     if !seen.is_empty() {
         cx.settings.minigame_guides.extend(seen);
         let _ = cx.settings.save();
     }
-    let card = MiniGame::card_rect(area);
+    let card = MiniGame::card_rect_lifted(area, lift);
     for s in mg.game.drain_sounds() {
         let c = s.cue();
         if let Some(sfx) = crate::audio::Sfx::from_id(c.id) {
@@ -1462,6 +1481,30 @@ mod face_slot_tests {
 #[cfg(test)]
 mod float_tests {
     use super::*;
+
+    /// A large UI scale on a 16:10 handheld: the mini-game card hid the bar's help and
+    /// settings buttons.
+    #[test]
+    fn the_minigame_card_clears_the_bottom_bar_only_when_they_meet() {
+        // 1280×800 at UI scale 1.2: 1067×667 pt, the bar reaches under the card
+        let area = Rect::new(0.0, 0.0, 1066.7, 666.7);
+        let card = MiniGame::card_rect(area);
+        let dock = Rect::new(12.0, area.h - 48.0, card.x + 80.0, 36.0);
+        let lift = minigame_lift(&[("dock", dock)], area);
+        let lifted = MiniGame::card_rect_lifted(area, lift);
+        assert!(lift > 0.0 && lifted.bottom() <= dock.y - 8.0 + 0.01);
+        assert!(lifted.y >= 165.0);
+        // a wide screen: the bar ends left of the card, nothing moves
+        let wide = Rect::new(0.0, 0.0, 1280.0, 720.0);
+        let short_bar = Rect::new(12.0, wide.h - 48.0, 300.0, 36.0);
+        assert_eq!(minigame_lift(&[("dock", short_bar)], wide), 0.0);
+        assert_eq!(minigame_lift(&[], wide), 0.0);
+        // a short screen: never up under the top HUD
+        let short = Rect::new(0.0, 0.0, 985.0, 554.0);
+        let bar = Rect::new(12.0, short.h - 48.0, 600.0, 36.0);
+        let l = minigame_lift(&[("dock", bar)], short);
+        assert!(MiniGame::card_rect_lifted(short, l).y >= 165.0 - 0.01);
+    }
 
     /// QA 2026-12-17: a guest's line covered «Just right · Good» over the served guest.
     #[test]

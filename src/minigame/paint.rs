@@ -157,6 +157,10 @@ pub(crate) fn card(
     } else {
         mg.title.as_str()
     };
+    // the two header lines' baselines: a larger text size spreads them inside the header
+    // (at 130 % the wish's descenders met the title's capitals)
+    let grow = ui.text_scale() - 1.0;
+    let (top_y, title_y) = (card.y + 21.0 - grow * 4.0, card.y + 38.0 + grow * 5.0);
     // top line: guest portrait chip + wish, or the mini-game's name
     match (&mg.guest, &guest_line) {
         (Some((name, _)), Some(line)) => {
@@ -171,18 +175,18 @@ pub(crate) fn card(
                 let resp = ui.interact(wid, r);
                 ui.tooltip(&resp, line);
             }
-            ui.fonts.draw(&s, x + 18.0, card.y + 21.0, &st);
+            ui.fonts.draw(&s, x + 18.0, top_y, &st);
         }
         _ => {
             let micro = t.micro();
             let up = kind_name.to_uppercase();
             let s = ui.fonts.ellipsize(&up, avail, &micro).into_owned();
-            ui.fonts.draw(&s, x, card.y + 20.0, &micro);
+            ui.fonts.draw(&s, x, top_y - 1.0, &micro);
         }
     }
     let st = ui.fonts.fit_width(title, avail, &t.h2());
     let s = ui.fonts.ellipsize_words(title, avail, &st).into_owned();
-    let w = ui.fonts.draw(&s, x, card.y + 38.0, &st);
+    let w = ui.fonts.draw(&s, x, title_y, &st);
     // the detail only when it says something the title does not ("Mulled wine · mulled wine")
     let detail_key = detail_key.filter(|k| text.get(k).to_lowercase() != title.to_lowercase());
     if let Some(k) = detail_key {
@@ -192,7 +196,7 @@ pub(crate) fn card(
             let d = format!("· {}", text.get(k));
             let ds = ui.fonts.fit_width(&d, rest, &ds);
             let d = ui.fonts.ellipsize(&d, rest, &ds).into_owned();
-            ui.fonts.draw(&d, x + w + 6.0, card.y + 38.0, &ds);
+            ui.fonts.draw(&d, x + w + 6.0, title_y, &ds);
         }
     }
 

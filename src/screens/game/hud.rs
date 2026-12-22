@@ -989,6 +989,8 @@ fn dock(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         + 36.0
         + 32.0;
     let tb = anchored(ui.screen(), Anchor::BottomLeft, vec2(total, 36.0), 12.0);
+    // (the whole bar, help and settings included: the mini-game card keeps clear of it)
+    g.anchors.push(("dock", tb));
     ui.glass(tb, &Glass::hud());
     let mut fr = Flow::row(tb.inset(4.0), 4.0);
     for (i, ((ic, l, k, p), w)) in items.iter().zip(widths).enumerate() {

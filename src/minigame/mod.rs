@@ -2142,7 +2142,14 @@ impl MiniGame {
 
     /// The glass card rect for a given screen area (bottom centre).
     pub fn card_rect(area: Rect) -> Rect {
-        let y = (area.y + area.h - CARD_SIZE.y - BOTTOM_MARGIN).max(area.y);
+        Self::card_rect_lifted(area, 0.0)
+    }
+
+    /// [`MiniGame::card_rect`] raised `lift` higher (never above `area`): clear of the
+    /// game's bottom bar when a large UI scale makes the screen too narrow for both side by
+    /// side.
+    pub fn card_rect_lifted(area: Rect, lift: f32) -> Rect {
+        let y = (area.y + area.h - CARD_SIZE.y - BOTTOM_MARGIN - lift.max(0.0)).max(area.y);
         Rect::new(
             (area.x + (area.w - CARD_SIZE.x) / 2.0).round(),
             y.round(),
@@ -2153,6 +2160,11 @@ impl MiniGame {
 
     /// Dims `rect` by 35 % and draws the card at its bottom centre (UI camera).
     pub fn draw(&self, ui: &mut Ui, rect: Rect) {
+        self.draw_lifted(ui, rect, 0.0);
+    }
+
+    /// [`MiniGame::draw`] with the card `lift` higher ([`MiniGame::card_rect_lifted`]).
+    pub fn draw_lifted(&self, ui: &mut Ui, rect: Rect, lift: f32) {
         let appear = ease_out(self.t / 0.35);
         draw_rectangle(
             rect.x,
@@ -2161,7 +2173,7 @@ impl MiniGame {
             rect.h,
             Color::new(0.03, 0.02, 0.07, 0.35 * appear),
         );
-        let card = Self::card_rect(rect).translate(vec2(0.0, (1.0 - appear) * 14.0));
+        let card = Self::card_rect_lifted(rect, lift).translate(vec2(0.0, (1.0 - appear) * 14.0));
         let stage = Rect::new(card.x + PAD, card.y + HEADER_H, STAGE_SIZE.x, STAGE_SIZE.y);
         self.stage_origin.set(Some(stage.point()));
 
