@@ -923,7 +923,20 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         c.y + 19.0,
         &t.title(),
     );
-    let mut y = c.y + 40.0;
+    // the numbers between the title and the button; when they don't fit (a short window, a
+    // large UI scale, a long night's list) they scroll instead of running under the button.
+    // Their height is the one measured last frame.
+    let body = Rect::new(
+        pr.x + 2.0,
+        c.y + 40.0,
+        440.0 - 4.0,
+        c.bottom() - 34.0 - 8.0 - (c.y + 40.0),
+    );
+    let body_h_id = ui.id("summary_body_h");
+    let body_h = ui.anim(body_h_id).n;
+    let sa = (body_h > body.h + 0.5).then(|| ui.begin_scroll("summary_body", body, body_h));
+    let y0 = sa.as_ref().map_or(body.y, |sa| sa.top());
+    let mut y = y0;
     if !hands.is_empty() {
         hands_strip(ui, &loc, Rect::new(c.x, y, c.w, HANDS_H), sm.night, &hands);
         y += hands_h;
@@ -1185,13 +1198,21 @@ pub fn summary(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
     // a warm closing line (about her own night when it stood out)
     let mood = closing_line(&sm);
+    let mood_st = t.small().color(t.indigo_300);
+    let mood_h = ui
+        .fonts
+        .wrapped_height(loc.tr(mood), c.w, &mood_st, Some(2));
     ui.fonts.draw_wrapped(
         loc.tr(mood),
         Rect::new(c.x, y + 4.0, c.w, 40.0),
-        &t.small().color(t.indigo_300),
+        &mood_st,
         Align::Left,
         Some(2),
     );
+    ui.anim(body_h_id).n = y + 4.0 + mood_h - y0;
+    if let Some(sa) = sa {
+        ui.end_scroll(sa);
+    }
     let b = Button::new(loc.tr("ui.summary.continue"))
         .primary()
         .icon(Icon::Sun)
