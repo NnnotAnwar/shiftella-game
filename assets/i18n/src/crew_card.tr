@@ -28,6 +28,24 @@ en +{n} more
 uk ще +{n}
 ru ещё +{n}
 
+crew.more.one
+cs +{n} další
+en +{n} more
+uk ще +{n}
+ru ещё +{n}
+
+crew.more.few
+cs +{n} další
+en +{n} more
+uk ще +{n}
+ru ещё +{n}
+
+crew.more.many
+cs +{n} dalších
+en +{n} more
+uk ще +{n}
+ru ещё +{n}
+
 crew.queue_empty
 cs Nic dalšího ve frontě
 en Nothing else queued

@@ -312,6 +312,24 @@ en Shelves counted: about {n} portions in stock. I'll warn you early if anything
 uk Полиці пораховано: запасів приблизно на {n} порцій. Якщо щось закінчуватиметься, попереджу заздалегідь.
 ru Полки пересчитаны: запасов примерно на {n} порций. Если что-то будет заканчиваться, предупрежу заранее.
 
+app.bot.stock_check.one
+cs Zásoby spočítané: vystačí asi na {n} porci. Kdyby něco docházelo, dám vědět včas.
+en Shelves counted: about {n} portion in stock. I'll warn you early if anything runs low.
+uk Полиці пораховано: запасів приблизно на {n} порцію. Якщо щось закінчуватиметься, попереджу заздалегідь.
+ru Полки пересчитаны: запасов примерно на {n} порцию. Если что-то будет заканчиваться, предупрежу заранее.
+
+app.bot.stock_check.few
+cs Zásoby spočítané: vystačí asi na {n} porce. Kdyby něco docházelo, dám vědět včas.
+en Shelves counted: about {n} portions in stock. I'll warn you early if anything runs low.
+uk Полиці пораховано: запасів приблизно на {n} порції. Якщо щось закінчуватиметься, попереджу заздалегідь.
+ru Полки пересчитаны: запасов примерно на {n} порции. Если что-то будет заканчиваться, предупрежу заранее.
+
+app.bot.stock_check.many
+cs Zásoby spočítané: vystačí asi na {n} porcí. Kdyby něco docházelo, dám vědět včas.
+en Shelves counted: about {n} portions in stock. I'll warn you early if anything runs low.
+uk Полиці пораховано: запасів приблизно на {n} порцій. Якщо щось закінчуватиметься, попереджу заздалегідь.
+ru Полки пересчитаны: запасов примерно на {n} порций. Если что-то будет заканчиваться, предупрежу заранее.
+
 # Grandma's habits (sim::rituals): Lida's note in her own hand once an item was done by hand
 # on rituals.habit_nights nights (same voice as note.*: short, plain, a little wise), and the
 # perk for good (lowercase; it follows "From now on: " / "Grandma's habit: ").
