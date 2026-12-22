@@ -160,51 +160,124 @@ fn arc_segments(r: f32, sweep_deg: f32) -> usize {
     ((full * sweep_deg / 360.0).ceil() as usize).max(2)
 }
 
+/// `(cos, sin)` of one corner point, for each of the four corners.
+type CornerTrig = [(f32, f32); 4];
+
+thread_local! {
+    /// `(cos, sin)` of a rounded rect's corner points by the segments per corner `n`
+    /// (`[corner][i]`, the very values [`rounded_rect_path`] used to compute each time).
+    static RRECT_TRIG: RefCell<Vec<Vec<CornerTrig>>> = const { RefCell::new(Vec::new()) };
+    /// `(cos, sin)` of `i / n × τ` by `n` ([`circle_path`]).
+    static CIRCLE_TRIG: RefCell<Vec<Vec<(f32, f32)>>> = const { RefCell::new(Vec::new()) };
+    /// A path buffer lent to the shapes below (taken and given back: no allocation a shape).
+    static PATH: RefCell<Vec<Vec2>> = const { RefCell::new(Vec::new()) };
+    /// The miter normals' buffer ([`vertex_normals`]), lent the same way.
+    static NORMALS: RefCell<Vec<Vec2>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Lends a buffer from `cell` to `f` (empty; a nested call gets a fresh one).
+fn with_buf<R>(
+    cell: &'static std::thread::LocalKey<RefCell<Vec<Vec2>>>,
+    f: impl FnOnce(&mut Vec<Vec2>) -> R,
+) -> R {
+    let mut v = cell.with(|c| std::mem::take(&mut *c.borrow_mut()));
+    v.clear();
+    let out = f(&mut v);
+    cell.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.capacity() < v.capacity() {
+            *c = v;
+        }
+    });
+    out
+}
+
 /// Closed clockwise (on screen) outline of a rounded rectangle.
 pub fn rounded_rect_path(r: Rect, radius: f32) -> Vec<Vec2> {
+    let mut pts = Vec::new();
+    push_rounded_rect_path(&mut pts, r, radius);
+    pts
+}
+
+/// [`rounded_rect_path`] into `pts` (cleared first).
+fn push_rounded_rect_path(pts: &mut Vec<Vec2>, r: Rect, radius: f32) {
+    pts.clear();
     let rad = radius.min(r.w / 2.0).min(r.h / 2.0).max(0.0);
     if rad <= 0.01 {
-        return vec![
+        pts.extend_from_slice(&[
             vec2(r.x, r.y),
             vec2(r.x + r.w, r.y),
             vec2(r.x + r.w, r.y + r.h),
             vec2(r.x, r.y + r.h),
-        ];
+        ]);
+        return;
     }
     let n = arc_segments(rad, 90.0).min(14);
     let corners = [
-        (vec2(r.x + rad, r.y + rad), 180.0_f32),
-        (vec2(r.x + r.w - rad, r.y + rad), 270.0),
-        (vec2(r.x + r.w - rad, r.y + r.h - rad), 0.0),
-        (vec2(r.x + rad, r.y + r.h - rad), 90.0),
+        vec2(r.x + rad, r.y + rad),
+        vec2(r.x + r.w - rad, r.y + rad),
+        vec2(r.x + r.w - rad, r.y + r.h - rad),
+        vec2(r.x + rad, r.y + r.h - rad),
     ];
-    let mut pts: Vec<Vec2> = Vec::with_capacity(4 * (n + 1));
-    for (c, start) in corners {
-        for i in 0..=n {
-            let a = (start + 90.0 * i as f32 / n as f32).to_radians();
-            let p = c + vec2(a.cos(), a.sin()) * rad;
-            // a capsule (radius = half the side) makes corners meet: skip the duplicate,
-            // a zero-length edge would spike the shadow / fringe normals
-            if pts.last().is_none_or(|q| q.distance_squared(p) > 1e-6) {
-                pts.push(p);
+    pts.reserve(4 * (n + 1));
+    RRECT_TRIG.with(|t| {
+        let mut t = t.borrow_mut();
+        if t.len() <= n {
+            t.resize_with(n + 1, Vec::new);
+        }
+        if t[n].is_empty() {
+            t[n] = (0..=n)
+                .map(|i| {
+                    [180.0_f32, 270.0, 0.0, 90.0].map(|start| {
+                        let a = (start + 90.0 * i as f32 / n as f32).to_radians();
+                        (a.cos(), a.sin())
+                    })
+                })
+                .collect();
+        }
+        for (k, c) in corners.into_iter().enumerate() {
+            for cs in &t[n] {
+                let (cos, sin) = cs[k];
+                let p = c + vec2(cos, sin) * rad;
+                // a capsule (radius = half the side) makes corners meet: skip the duplicate,
+                // a zero-length edge would spike the shadow / fringe normals
+                if pts.last().is_none_or(|q| q.distance_squared(p) > 1e-6) {
+                    pts.push(p);
+                }
             }
         }
-    }
+    });
     if pts.len() > 1 && pts[0].distance_squared(pts[pts.len() - 1]) <= 1e-6 {
         pts.pop();
     }
-    pts
 }
 
 /// Closed circle outline.
 pub fn circle_path(c: Vec2, r: f32) -> Vec<Vec2> {
+    let mut pts = Vec::new();
+    push_circle_path(&mut pts, c, r);
+    pts
+}
+
+/// [`circle_path`] into `pts` (cleared first).
+fn push_circle_path(pts: &mut Vec<Vec2>, c: Vec2, r: f32) {
+    pts.clear();
     let n = arc_segments(r, 360.0);
-    (0..n)
-        .map(|i| {
-            let a = i as f32 / n as f32 * std::f32::consts::TAU;
-            c + vec2(a.cos(), a.sin()) * r
-        })
-        .collect()
+    CIRCLE_TRIG.with(|t| {
+        let mut t = t.borrow_mut();
+        if t.len() <= n {
+            t.resize_with(n + 1, Vec::new);
+        }
+        if t[n].len() != n {
+            t[n] = (0..n)
+                .map(|i| {
+                    let a = i as f32 / n as f32 * std::f32::consts::TAU;
+                    (a.cos(), a.sin())
+                })
+                .collect();
+        }
+        pts.extend(t[n].iter().map(|&(cos, sin)| c + vec2(cos, sin) * r));
+    });
 }
 
 /// Open arc from `a0` to `a1` (radians, y-down: 0 = right, π/2 = down).
@@ -230,7 +303,16 @@ fn signed_area(pts: &[Vec2]) -> f32 {
 }
 
 /// Outward miter vectors for each vertex (length ≥ 1, clamped).
+#[cfg(test)]
 fn vertex_normals(pts: &[Vec2], closed: bool) -> Vec<Vec2> {
+    let mut out = Vec::new();
+    push_vertex_normals(&mut out, pts, closed);
+    out
+}
+
+/// [`vertex_normals`] into `out` (cleared first).
+fn push_vertex_normals(out: &mut Vec<Vec2>, pts: &[Vec2], closed: bool) {
+    out.clear();
     let n = pts.len();
     let flip = if closed && signed_area(pts) < 0.0 {
         -1.0
@@ -241,8 +323,7 @@ fn vertex_normals(pts: &[Vec2], closed: bool) -> Vec<Vec2> {
         let d = (b - a).normalize_or_zero();
         vec2(d.y, -d.x) * flip
     };
-    (0..n)
-        .map(|i| {
+    out.extend((0..n).map(|i| {
             let has_prev = closed || i > 0;
             let has_next = closed || i + 1 < n;
             let prev = pts[(i + n - 1) % n];
@@ -269,8 +350,7 @@ fn vertex_normals(pts: &[Vec2], closed: bool) -> Vec<Vec2> {
             }
             let cos = m.dot(n0).max(0.34);
             m / cos
-        })
-        .collect()
+        }));
 }
 
 /// Clip a convex polygon by the half-plane `dot(p - origin, normal) <= 0`.
@@ -374,8 +454,21 @@ fn fill_convex_tex(pts: &[Vec2], paint: Paint, tex: Option<Texture2D>, uv_scale:
     if n < 3 {
         return;
     }
+    with_buf(&NORMALS, |normals| {
+        push_vertex_normals(normals, pts, true);
+        fill_convex_with(pts, normals, paint, tex, uv_scale);
+    });
+}
+
+fn fill_convex_with(
+    pts: &[Vec2],
+    normals: &[Vec2],
+    paint: Paint,
+    tex: Option<Texture2D>,
+    uv_scale: f32,
+) {
+    let n = pts.len();
     let f = px();
-    let normals = vertex_normals(pts, true);
     let center = pts.iter().copied().sum::<Vec2>() / n as f32;
     let mut b = Buf::new(2 * n + 1, uv_scale);
     let c = b.push(center, paint.at(center));
@@ -410,7 +503,32 @@ pub fn stroke_path(pts: &[Vec2], closed: bool, width: f32, paint: Paint) {
     let core = (hw - f * 0.5).max(0.0);
     let fringe = hw + f * 0.5;
     let k = (width / f).min(1.0);
-    let normals = vertex_normals(pts, closed);
+    with_buf(&NORMALS, |normals| {
+        push_vertex_normals(normals, pts, closed);
+        stroke_body(pts, normals, closed, core, fringe, k, paint);
+    });
+    if !closed {
+        cap(pts[0], pts[0] - pts[1], hw, paint.at(pts[0]));
+        cap(
+            pts[n - 1],
+            pts[n - 1] - pts[n - 2],
+            hw,
+            paint.at(pts[n - 1]),
+        );
+    }
+}
+
+/// The stroke's quads (rows: outer fringe, core, core, inner fringe) — see [`stroke_path`].
+fn stroke_body(
+    pts: &[Vec2],
+    normals: &[Vec2],
+    closed: bool,
+    core: f32,
+    fringe: f32,
+    k: f32,
+    paint: Paint,
+) {
+    let n = pts.len();
     let mut b = Buf::new(n * 4, 0.0);
     for i in 0..n {
         let p = pts[i];
@@ -432,15 +550,6 @@ pub fn stroke_path(pts: &[Vec2], closed: bool, width: f32, paint: Paint) {
         }
     }
     b.flush(None);
-    if !closed {
-        cap(pts[0], pts[0] - pts[1], hw, paint.at(pts[0]));
-        cap(
-            pts[n - 1],
-            pts[n - 1] - pts[n - 2],
-            hw,
-            paint.at(pts[n - 1]),
-        );
-    }
 }
 
 /// Half-disc round cap at `p`, bulging towards `dir`.
@@ -471,7 +580,10 @@ pub fn stroke_round(pts: &[Vec2], closed: bool, width: f32, color: Color) {
         let d0 = (p - a).normalize_or_zero();
         let d1 = (c - p).normalize_or_zero();
         if d0.dot(d1) < 0.9 {
-            fill_convex(&circle_path(p, width * 0.5), Paint::Solid(color));
+            with_buf(&PATH, |path| {
+                push_circle_path(path, p, width * 0.5);
+                fill_convex(path, Paint::Solid(color));
+            });
         }
     }
 }
@@ -481,27 +593,38 @@ pub fn stroke_round(pts: &[Vec2], closed: bool, width: f32, color: Color) {
 // ---------------------------------------------------------------------------
 
 pub fn fill_rrect(r: Rect, radius: f32, paint: impl Into<Paint>) {
-    fill_convex(&rounded_rect_path(r, radius), paint.into());
+    let paint = paint.into();
+    with_buf(&PATH, |path| {
+        push_rounded_rect_path(path, r, radius);
+        fill_convex(path, paint);
+    });
 }
 
 /// Stroke drawn **inside** the rect edge.
 pub fn stroke_rrect(r: Rect, radius: f32, width: f32, paint: impl Into<Paint>) {
     let h = width * 0.5;
     let inner = Rect::new(r.x + h, r.y + h, r.w - width, r.h - width);
-    stroke_path(
-        &rounded_rect_path(inner, (radius - h).max(0.0)),
-        true,
-        width,
-        paint.into(),
-    );
+    let paint = paint.into();
+    with_buf(&PATH, |path| {
+        push_rounded_rect_path(path, inner, (radius - h).max(0.0));
+        stroke_path(path, true, width, paint);
+    });
 }
 
 pub fn fill_circle(c: Vec2, r: f32, paint: impl Into<Paint>) {
-    fill_convex(&circle_path(c, r), paint.into());
+    let paint = paint.into();
+    with_buf(&PATH, |path| {
+        push_circle_path(path, c, r);
+        fill_convex(path, paint);
+    });
 }
 
 pub fn stroke_circle(c: Vec2, r: f32, width: f32, paint: impl Into<Paint>) {
-    stroke_path(&circle_path(c, r), true, width, paint.into());
+    let paint = paint.into();
+    with_buf(&PATH, |path| {
+        push_circle_path(path, c, r);
+        stroke_path(path, true, width, paint);
+    });
 }
 
 /// Round-capped line.
@@ -567,8 +690,17 @@ pub fn shadow_rrect(r: Rect, radius: f32, s: Shadow) {
     let blur = s.blur.max(px());
     let inset = (blur * 0.5).min(r.w.min(r.h) * 0.5 - 0.5).max(0.0);
     let base_r = (radius + s.spread).max(inset + 1.0);
-    let path = rounded_rect_path(r, base_r);
-    let normals = vertex_normals(&path, true);
+    with_buf(&PATH, |path| {
+        push_rounded_rect_path(path, r, base_r);
+        with_buf(&NORMALS, |normals| {
+            push_vertex_normals(normals, path, true);
+            shadow_body(r, path, normals, inset, blur, s);
+        });
+    });
+}
+
+/// The shadow's rings — see [`shadow_rrect`].
+fn shadow_body(r: Rect, path: &[Vec2], normals: &[Vec2], inset: f32, blur: f32, s: Shadow) {
     let n = path.len();
     const RINGS: [(f32, f32); 6] = [
         (0.0, 1.0),
@@ -690,7 +822,10 @@ fn noise_texture() -> Texture2D {
 pub fn fill_rrect_grain(r: Rect, radius: f32, paint: Paint) {
     let tex = noise_texture();
     let uv = 1.0 / (px() * NOISE_SIZE as f32);
-    fill_convex_tex(&rounded_rect_path(r, radius), paint, Some(tex), uv);
+    with_buf(&PATH, |path| {
+        push_rounded_rect_path(path, r, radius);
+        fill_convex_tex(path, paint, Some(tex), uv);
+    });
 }
 
 // ---------------------------------------------------------------------------

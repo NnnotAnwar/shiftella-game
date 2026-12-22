@@ -176,6 +176,24 @@ fn vtx(p: Vec2, c: Color) -> Vertex {
     Vertex::new(p.x, p.y, 0.0, 0.0, 0.0, c)
 }
 
+/// A vertex with its colour already in bytes (what [`vtx`] makes of a `Color`).
+fn vtx_bytes(p: Vec2, c: [u8; 4]) -> Vertex {
+    Vertex {
+        position: vec3(p.x, p.y, 0.0),
+        uv: Vec2::ZERO,
+        color: c,
+        normal: Vec4::ZERO,
+    }
+}
+
+/// The fan's triangles: (centre, rim i, rim i + 1), the last one closing on rim 0.
+fn fan_indices(indices: &mut Vec<u16>, n: u16) {
+    for i in 1..n {
+        indices.extend_from_slice(&[0, i, i + 1]);
+    }
+    indices.extend_from_slice(&[0, n, 1]);
+}
+
 /// Triangle fan: centre `center` + outline `rim`, each point coloured by `color_at`.
 fn fan(center: Vec2, rim: &[Vec2], color_at: impl Fn(Vec2, bool) -> Color) {
     if rim.len() < 3 {
@@ -189,19 +207,42 @@ fn fan(center: Vec2, rim: &[Vec2], color_at: impl Fn(Vec2, bool) -> Color) {
         for &p in rim {
             m.vertices.push(vtx(p, color_at(p, false)));
         }
-        let n = rim.len() as u16;
-        for i in 0..n {
-            m.indices.push(0);
-            m.indices.push(1 + i);
-            m.indices.push(1 + (i + 1) % n);
-        }
+        fan_indices(&mut m.indices, rim.len() as u16);
         submit(&m);
     });
 }
 
+/// [`fan`] in one colour: the colour converted once, not per vertex (most shapes — every
+/// snowflake, eye and button — are one colour; the same vertices).
+fn fan_solid(center: Vec2, rim: &[Vec2], c: Color) {
+    if rim.len() < 3 {
+        return;
+    }
+    let c: [u8; 4] = c.into();
+    SCRATCH.with(|m| {
+        let mut m = m.borrow_mut();
+        m.vertices.clear();
+        m.indices.clear();
+        m.vertices.push(vtx_bytes(center, c));
+        m.vertices.extend(rim.iter().map(|&p| vtx_bytes(p, c)));
+        fan_indices(&mut m.indices, rim.len() as u16);
+        submit(&m);
+    });
+}
+
+/// [`fan`] with a vertical gradient (`top` at `y0`, `bottom` at `y1`); one colour when
+/// both ends are the same.
+fn fan_v(center: Vec2, rim: &[Vec2], y0: f32, y1: f32, top: Color, bottom: Color) {
+    if top == bottom {
+        fan_solid(center, rim, top);
+    } else {
+        fan(center, rim, vgrad(y0, y1, top, bottom));
+    }
+}
+
 /// Fan with a vertical gradient for star-shaped (not necessarily convex) shapes.
 pub fn fan_pub(center: Vec2, rim: &[Vec2], y0: f32, y1: f32, top: Color, bottom: Color) {
-    fan(center, rim, vgrad(y0, y1, top, bottom));
+    fan_v(center, rim, y0, y1, top, bottom);
 }
 
 thread_local! {
@@ -353,11 +394,7 @@ pub fn rrect_v(x: f32, y: f32, w: f32, h: f32, r: f32, top: Color, bottom: Color
     }
     with_points(|pts| {
         push_rrect(pts, x, y, w, h, r);
-        fan(
-            vec2(x + w / 2.0, y + h / 2.0),
-            pts,
-            vgrad(y, y + h, top, bottom),
-        );
+        fan_v(vec2(x + w / 2.0, y + h / 2.0), pts, y, y + h, top, bottom);
     });
 }
 
@@ -379,11 +416,7 @@ pub fn rrect_top(x: f32, y: f32, w: f32, h: f32, r: f32, top: Color, bottom: Col
         }
         pts.push(vec2(x + w, y + h));
         pts.push(vec2(x, y + h));
-        fan(
-            vec2(x + w / 2.0, y + h * 0.5),
-            pts,
-            vgrad(y, y + h, top, bottom),
-        );
+        fan_v(vec2(x + w / 2.0, y + h * 0.5), pts, y, y + h, top, bottom);
     });
 }
 
@@ -414,7 +447,7 @@ pub fn ellipse_v(cx: f32, cy: f32, rx: f32, ry: f32, top: Color, bottom: Color) 
     with_points(|pts| {
         let segs = lod_segments(rx.max(ry), TAU, segs_for(rx.max(ry)), 6, LOD_TOL);
         push_ellipse(pts, vec2(cx, cy), rx, ry, segs);
-        fan(vec2(cx, cy), pts, vgrad(cy - ry, cy + ry, top, bottom));
+        fan_v(vec2(cx, cy), pts, cy - ry, cy + ry, top, bottom);
     });
 }
 
@@ -442,22 +475,20 @@ pub fn radial(cx: f32, cy: f32, rx: f32, ry: f32, inner: Color, outer: Color) {
                 // smoothstep(1→0): a soft falloff to the edge
                 let s = 1.0 - k;
                 let w = s * s * (3.0 - 2.0 * s);
-                let col = mix(outer, inner, w);
-                for &(cos, sin) in unit {
-                    m.vertices
-                        .push(vtx(vec2(cx + cos * rx * k, cy + sin * ry * k), col));
-                }
+                // (one colour a ring: converted once)
+                let col: [u8; 4] = mix(outer, inner, w).into();
+                m.vertices.extend(unit.iter().map(|&(cos, sin)| {
+                    vtx_bytes(vec2(cx + cos * rx * k, cy + sin * ry * k), col)
+                }));
             }
         });
         let s = segs as u16;
-        for i in 0..s {
-            m.indices.extend_from_slice(&[0, 1 + i, 1 + (i + 1) % s]);
-        }
+        fan_indices(&mut m.indices, s);
         for ring in 0..2u16 {
             let a0 = 1 + ring * s;
             let b0 = a0 + s;
             for i in 0..s {
-                let j = (i + 1) % s;
+                let j = if i + 1 == s { 0 } else { i + 1 };
                 m.indices
                     .extend_from_slice(&[a0 + i, b0 + i, b0 + j, a0 + i, b0 + j, a0 + j]);
             }
@@ -544,7 +575,7 @@ pub fn capsule(a: Vec2, b: Vec2, r: f32, c: Color) {
             let t = ang + std::f32::consts::PI + std::f32::consts::PI * i as f32 / half as f32;
             pts.push(b + vec2(t.cos(), t.sin()) * r);
         }
-        fan((a + b) / 2.0, pts, |_, _| c);
+        fan_solid((a + b) / 2.0, pts, c);
     });
 }
 
@@ -554,7 +585,7 @@ pub fn poly(points: &[Vec2], c: Color) {
         return;
     }
     let center = points.iter().copied().sum::<Vec2>() / points.len() as f32;
-    fan(center, points, |_, _| c);
+    fan_solid(center, points, c);
 }
 
 /// Convex polygon with a vertical gradient.
@@ -568,7 +599,7 @@ pub fn poly_v(points: &[Vec2], top: Color, bottom: Color) {
         y1 = y1.max(p.y);
     }
     let center = points.iter().copied().sum::<Vec2>() / points.len() as f32;
-    fan(center, points, vgrad(y0, y1, top, bottom));
+    fan_v(center, points, y0, y1, top, bottom);
 }
 
 /// An arc stroke (smiles, eyebrows, selection rings).
