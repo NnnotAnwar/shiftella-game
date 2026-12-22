@@ -159,7 +159,7 @@ ru Рядом с чашкой у Ксении загорается телефо�
 
 scene.kseniia_talk_15.02
 cs Koukej. „Ahoj. Jak je?“
-en Look. "Hi. How are you?"
+en Look. "Hi. How's things?"
 uk Глянь. «Привіт. Як ти?»
 ru Смотри. «Привет. Как ты?»
 
@@ -214,8 +214,8 @@ ru Не отвечай.
 scene.kseniia_talk_15.11
 cs Dobře. „Ahoj. Fajn. A ty?“ Koukej — čtyři slova. Vedu.
 en Fine. "Hi. I'm fine. You?" Look — four words. I'm winning.
-uk Гаразд. «Привіт. Я добре. А ти?» Глянь — чотири слова. Я веду.
-ru Ладно. «Привет. Я хорошо. А ты?» Смотри — четыре слова. Я веду.
+uk Гаразд. «Привіт. Добре. А ти?» Глянь — чотири слова. Я веду.
+ru Ладно. «Привет. Хорошо. А ты?» Смотри — четыре слова. Я веду.
 
 scene.kseniia_talk_15.12
 cs Máš pravdu. Některé otázky je lepší nechat na „přečteno“.
