@@ -68,7 +68,22 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     } else {
         0.0
     };
-    let h = (s.h - 88.0 - 60.0).min(510.0 + extra);
+    let h = if story {
+        (s.h - 88.0 - 60.0).min(510.0 + extra)
+    } else {
+        // the Sandbox's planner fits its rows (its town card comes and goes with the
+        // happenings, so a fixed height left an empty band above the buttons on most days):
+        // set at once when it shows, eased when a row comes or goes during the day (stock
+        // bought, the attic opening)
+        let want = sandbox_planner_h(g, ui, cx, w);
+        let id = ui.id("plan_sandbox_h");
+        let a = ui.anim(id);
+        if a.n == 0.0 {
+            a.n = 1.0;
+            a.v = want;
+        }
+        (s.h - 88.0 - 60.0).min(ui.ease_value(id, want, 0.08))
+    };
     let pr = Rect::new(x, 88.0, w, h);
     g.anchors.push(("day.panel", pr));
     ui.glass(pr, &Glass::panel());
@@ -619,6 +634,73 @@ fn special_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) -> f32 {
 fn special_card_h(ui: &Ui) -> f32 {
     let t = &ui.theme;
     t.strong().line_h().max(20.0) + t.small().line_h().max(16.0) + 14.0
+}
+
+/// The Sandbox planner's height for its rows, as [`planning`] lays them out (keep the two in
+/// step): the title, the special night and town cards, the money / rent / challenge / fridge /
+/// trains / crew rows, last night, then the attic row and the buttons.
+fn sandbox_planner_h(g: &GameScreen, ui: &Ui, cx: &Ctx, w: f32) -> f32 {
+    let t = &ui.theme;
+    let content = cx.content;
+    let night = g.world.night();
+    let cw = w - 32.0;
+    let step = t.strong().line_h().max(t.small().line_h()).max(18.0) + 2.0;
+    let small_h = t.small().line_h().max(16.0);
+    let micro_h = t.micro().line_h().max(14.0) + 4.0;
+    // title and "the night of …"
+    let mut h = t.h1().line_h().max(20.0) + 2.0 + small_h + 6.0;
+    if g.world.special_night(content).is_some() {
+        h += special_card_h(ui) + 10.0;
+    }
+    h += town_card_h(g, ui, cx, cw, night);
+    // money, rent, the debt, the challenge's two rows, the fridge, the trains, the crew
+    let mut rows = 2 + 2;
+    if g.world.debt() > 0 {
+        rows += 1;
+    }
+    if g.world.challenge(content).is_some() {
+        rows += 2;
+    }
+    if g.world.fridge(content).pieces > 0 {
+        rows += 1;
+    }
+    h += rows as f32 * step + 12.0;
+    if g.world.last_summary().is_some() {
+        h += micro_h + step + 4.0;
+    }
+    // the gap above the attic / restore row and the buttons (`limit`), and a little air
+    let shop_row = g.world.attic(content).open
+        || g.world.back_room(content).available
+        || g.world
+            .restorations(content)
+            .cards
+            .iter()
+            .any(|c| !matches!(c.status, sim::RestoreStatus::Locked { .. }));
+    h += 4.0 + 6.0 + if shop_row { 32.0 } else { 0.0 } + 72.0;
+    (h + 32.0).ceil()
+}
+
+/// [`town_card`]'s height (it draws nothing).
+fn town_card_h(g: &GameScreen, ui: &Ui, cx: &Ctx, w: f32, night: u32) -> f32 {
+    let t = &ui.theme;
+    let loc = cx.loc;
+    let hint_st = t.small().color(t.text);
+    let hint_h = |hint: &str| ui.fonts.wrapped_height(hint, w - 24.0, &hint_st, Some(3));
+    let mut h = 0.0;
+    if let Some(hap) = g.world.happening_on(night) {
+        h += 54.0 + hint_h(loc.tr(&hap.hint_key())) + 8.0;
+    }
+    if g.world.is_milestone_night(night) {
+        let hint = loc.trf(
+            "town.plan.milestone_hint",
+            &[("n", &night.to_string()), ("cafe", g.world.cafe_name())],
+        );
+        h += 34.0 + hint_h(&hint) + 8.0;
+    }
+    if g.world.happening_on(night + 1).is_some() {
+        h += 22.0;
+    }
+    h
 }
 
 fn town_card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect, night: u32) -> f32 {
