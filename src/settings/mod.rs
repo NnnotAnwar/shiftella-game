@@ -360,7 +360,15 @@ impl Settings {
         {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
-        std::fs::write(path, self.to_ron()).map_err(|e| format!("{}: {e}", path.display()))
+        // through a temporary file and a rename: a quit or crash mid-write never leaves a
+        // half-written file, which would load as broken and bring back the first launch
+        // (language picker, default volumes, lost Challenge records)
+        let tmp = path.with_extension("ron.tmp");
+        std::fs::write(&tmp, self.to_ron()).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, path).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("{}: {e}", path.display())
+        })
     }
 
     /// Applies the display options that live outside the settings screen: UI scale, text
@@ -463,7 +471,19 @@ mod tests {
             ..Default::default()
         };
         s.save_to(&path).unwrap();
-        assert_eq!(Settings::load_from(&path), Some(s));
+        assert_eq!(Settings::load_from(&path), Some(s.clone()));
+        // a second save replaces the file and leaves no temporary file behind
+        let louder = Settings {
+            music_volume: 1.0,
+            ..s
+        };
+        louder.save_to(&path).unwrap();
+        assert_eq!(Settings::load_from(&path), Some(louder));
+        let names: Vec<_> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("settings.ron")]);
         let _ = std::fs::remove_dir_all(dir);
     }
 
