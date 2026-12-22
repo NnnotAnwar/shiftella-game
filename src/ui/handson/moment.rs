@@ -8,7 +8,7 @@ use crate::ui::draw::{
     self, Paint, fill_circle, fill_rrect, mix, shadow_rrect, stroke_rrect, with_a,
 };
 use crate::ui::layout::RectExt;
-use crate::ui::{Align, Glass, Icon, IconButton, Ui, UiSound, draw_icon, ease_out};
+use crate::ui::{Align, Glass, Icon, IconButton, TextStyle, Ui, UiSound, draw_icon, ease_out};
 
 /// One option button.
 #[derive(Clone, Debug)]
@@ -93,8 +93,40 @@ const OPT_H: f32 = 30.0;
 /// A locked option's row: the label, its reason on a small line under it.
 const LOCKED_H: f32 = 40.0;
 
-fn opt_h(o: &MomentOption) -> f32 {
-    if o.reason.is_some() { LOCKED_H } else { OPT_H }
+/// Every answer's label at one size: a long one (a Russian answer) wraps onto a second line
+/// and the row grows, it never shrinks to fit (0.4.2: a shrunk first answer looked smaller
+/// than the other two).
+fn label_style(ui: &Ui) -> TextStyle {
+    ui.theme.strong().size(12.5)
+}
+
+/// Room for an option's label: the row less the number key, its icon and its cost chip.
+fn label_w(ui: &Ui, o: &MomentOption) -> f32 {
+    let icon = if o.icon.is_some() { 20.0 } else { 0.0 };
+    let cost = o
+        .cost
+        .as_ref()
+        .map_or(0.0, |c| mini_chip_width(ui, c, false) + 8.0);
+    W - 24.0 - 30.0 - icon - cost - 6.0
+}
+
+/// The label's lines: one, or two for a long one.
+fn label_lines(ui: &Ui, o: &MomentOption) -> usize {
+    ui.fonts
+        .wrap(&o.label, label_w(ui, o), &label_style(ui))
+        .len()
+        .clamp(1, 2)
+}
+
+/// An option row's height: a one-line label keeps the compact row, a second line adds a line.
+fn opt_h(ui: &Ui, o: &MomentOption) -> f32 {
+    let base = if o.reason.is_some() { LOCKED_H } else { OPT_H };
+    base + extra_lines_h(label_lines(ui, o), label_style(ui).line_h())
+}
+
+/// What a label's lines past the first add to its row.
+fn extra_lines_h(lines: usize, line_h: f32) -> f32 {
+    lines.saturating_sub(1) as f32 * line_h
 }
 
 /// Width left for the title (icon on the left; expiry ring and × on the right).
@@ -121,7 +153,13 @@ pub fn moment_card_size(ui: &Ui, v: &MomentView) -> Vec2 {
                 .wrapped_height(tx, W - 24.0, &ui.theme.small(), Some(3));
     }
     let n = v.options.len().clamp(1, 3) as f32;
-    let rows: f32 = v.options.iter().take(3).map(opt_h).sum::<f32>().max(OPT_H);
+    let rows: f32 = v
+        .options
+        .iter()
+        .take(3)
+        .map(|o| opt_h(ui, o))
+        .sum::<f32>()
+        .max(OPT_H);
     h += 10.0 + rows + (n - 1.0) * 4.0 + 12.0;
     vec2(W, h.ceil())
 }
@@ -218,8 +256,9 @@ pub fn moment_card(
 
     // options
     for (i, o) in v.options.iter().take(3).enumerate() {
-        let br = Rect::new(inner.x, y, inner.w, opt_h(o));
-        y += opt_h(o) + 4.0;
+        let oh = opt_h(ui, o);
+        let br = Rect::new(inner.x, y, inner.w, oh);
+        y += oh + 4.0;
         let resp = ui.interact(id.with(("opt", i)), br);
         let (h, p) = if o.disabled {
             (0.0, 0.0)
@@ -281,19 +320,31 @@ pub fn moment_card(
             .as_ref()
             .map_or(0.0, |c| mini_chip_width(ui, c, false) + 8.0);
         let why_st = t.small().size(11.0).color(t.text_dim);
+        let label_st = label_style(ui);
+        let lines = label_lines(ui, o);
+        let more = extra_lines_h(lines, label_st.line_h());
         // a locked row: the label on top, the reason on a line under it
         let (label_y, label_h) = if o.reason.is_some() {
-            (br2.y + 3.0, 20.0)
+            (br2.y + 3.0, 20.0 + more)
         } else {
             (br2.y, br2.h)
         };
-        let why_r = Rect::new(x, br2.y + 21.0, br2.right() - x - 8.0, 15.0);
-        ui.fonts.draw_in(
-            &o.label,
-            Rect::new(x, label_y, br2.right() - x - cost_w - 6.0, label_h),
-            &t.strong().size(12.5),
-            Align::Left,
-        );
+        let why_r = Rect::new(x, br2.y + 21.0 + more, br2.right() - x - 8.0, 15.0);
+        let label_r = Rect::new(x, label_y, br2.right() - x - cost_w - 6.0, label_h);
+        if lines > 1 {
+            // two lines at the same size, centred in the label's room
+            let lh = label_st.line_h();
+            let top = label_r.y + (label_r.h - 2.0 * lh) / 2.0;
+            ui.fonts.draw_wrapped(
+                &o.label,
+                Rect::new(label_r.x, top, label_r.w, 2.0 * lh),
+                &label_st,
+                Align::Left,
+                Some(2),
+            );
+        } else {
+            ui.fonts.draw_in(&o.label, label_r, &label_st, Align::Left);
+        }
 
         if let Some(c) = &o.cost {
             let cw = mini_chip_width(ui, c, false);
@@ -334,4 +385,17 @@ pub fn moment_card(
         action = Some(MomentAction::Dismiss);
     }
     action
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_answer_grows_its_row_by_a_line() {
+        // one line: the compact row; a second line adds exactly one line, never a shrink
+        assert_eq!(extra_lines_h(1, 16.0), 0.0);
+        assert_eq!(extra_lines_h(2, 16.0), 16.0);
+        assert_eq!(extra_lines_h(0, 16.0), 0.0);
+    }
 }
