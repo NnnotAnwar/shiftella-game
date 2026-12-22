@@ -1018,6 +1018,22 @@ fn checklists(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
         ui.scroll_to_end("checklists", content_h, view.h);
     }
     let sa = ui.begin_scroll("checklists", view, content_h);
+    // opened once the closing list can be started (from 5:00): straight to it — it sat under
+    // the finished opening list, out of sight on a small tablet (once per opening)
+    let jump = ui.id("checklists_closing_jump");
+    let first = ui.anim(jump).n == 0.0;
+    ui.anim(jump).n = 1.0;
+    if first
+        && night
+        && !g.rituals.show_habits
+        && content.app.checklists.iter().any(|c| {
+            c.list == crate::content::ChecklistKind::Closing
+                && g.world.checklist_lock(content, &c.id).is_none()
+        })
+    {
+        let opening_h = 30.0 + count(crate::content::ChecklistKind::Opening) as f32 * 30.0 + 8.0;
+        ui.scroll_to(&sa, opening_h, view.h);
+    }
     let mut y = sa.top();
     for kind in kinds {
         let items: Vec<_> = content
