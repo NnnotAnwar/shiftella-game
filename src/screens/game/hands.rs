@@ -660,6 +660,17 @@ impl GameScreen {
         }
     }
 
+    /// The Shiftella tablet (the app or its payroll screen) is open: it wins over the order
+    /// card, which waits behind it (not drawn, its keys idle) and comes back as it closes.
+    pub fn tablet_open(&self) -> bool {
+        matches!(self.panel, Some(Panel::App | Panel::Payroll))
+    }
+
+    /// The order card is open and showing (not waiting behind the tablet).
+    pub fn order_shown(&self) -> bool {
+        self.hands.order.is_some() && !self.tablet_open()
+    }
+
     /// An overlay that slows the night is open (order card, mini-game, book, the phone).
     pub fn overlay_open(&self) -> bool {
         self.hands.overlay() || self.panel == Some(Panel::App) || self.sig.open

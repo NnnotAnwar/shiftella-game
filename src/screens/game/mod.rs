@@ -2475,7 +2475,7 @@ impl GameScreen {
                 self.stories.card = None;
             } else if self.hands.records_open {
                 self.hands.records_open = false;
-            } else if self.hands.order.is_some() {
+            } else if self.order_shown() {
                 self.hands.order = None;
             } else if self.esc_stops_follow() {
                 // Esc stops following first (the card it came from stays open)
@@ -2495,7 +2495,8 @@ impl GameScreen {
             }
             return;
         }
-        let card = self.hands.order.is_some() || self.hands.book.is_some();
+        // (an order card waiting behind the tablet leaves the keys free: T closes the tablet)
+        let card = self.order_shown() || self.hands.book.is_some();
         let toggle = |p: &mut Option<Panel>, which: Panel| {
             *p = if *p == Some(which) { None } else { Some(which) };
         };

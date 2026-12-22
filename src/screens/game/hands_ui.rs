@@ -609,7 +609,7 @@ pub fn overlays(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, dt: f32) {
     if g.summary.is_some() {
         return;
     }
-    if g.world.phase() == Phase::Night {
+    if g.world.phase() == Phase::Night && !g.tablet_open() {
         order(g, ui, cx);
     }
     if g.world.phase() == Phase::Night {
