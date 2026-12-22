@@ -439,8 +439,8 @@ ru Не волнуйся, я играю не для поездов. Они ча�
 scene.lori_platform.03
 cs Nemáš… horkou čokoládu? Zaplatit nemůžu. Ale můžu zahrát.
 en Do you have… hot chocolate? I can't pay. I can play, though.
-uk У вас є… гарячий шоколад? Заплатити не можу. Зате можу зіграти.
-ru У вас есть… горячий шоколад? Заплатить не могу. Зато могу сыграть.
+uk У тебе є… гарячий шоколад? Заплатити не можу. Зате можу зіграти.
+ru У тебя есть… горячий шоколад? Заплатить не могу. Зато могу сыграть.
 
 scene.lori_platform.04
 cs Pojď dál, je tu teplo
@@ -1666,25 +1666,25 @@ scene.last_333.13
 cs Řekla jste mi, že čeká. Chodil jsem každou noc, abych viděl, jestli je to pravda.
 en You told me she was waiting. I came back every night to see if it was true.
 uk Ви сказали мені, що вона чекає. Я приходив щоночі, щоб побачити, чи це правда.
-ru Ты сказала мне, что она ждёт. Я приходил каждую ночь, чтобы проверить, правда ли это.
+ru Вы сказали мне, что она ждёт. Я приходил каждую ночь, чтобы проверить, правда ли это.
 
 scene.last_333.14
 cs Nevěděla jste. Já taky ne. To bylo upřímné.
 en You didn't know. Neither did I. That was honest.
 uk Ви не знали. Я теж. Це було чесно.
-ru Ты не знала. Я тоже. Это было честно.
+ru Вы не знали. Я тоже. Это было честно.
 
 scene.last_333.15
 cs Když jsem se ptal, řekla jste mi pravdu. Proto jsem se vrátil.
 en You told me the truth when I asked. That's why I came back.
 uk Коли я спитав, ви сказали мені правду. Тому я й повернувся.
-ru Когда я спросил, ты сказала мне правду. Поэтому я и вернулся.
+ru Когда я спросил, вы сказали мне правду. Поэтому я и вернулся.
 
 scene.last_333.16
 cs Moje mince jste nechala na stole. Ona si je taky nikdy nevzala.
 en You left my coins on the table. She never took them either.
 uk Ви залишили мої монети на столі. Вона їх теж ніколи не брала.
-ru Ты оставила мои монеты на столе. Она их тоже никогда не брала.
+ru Вы оставили мои монеты на столе. Она их тоже никогда не брала.
 
 scene.last_333_sold.01
 cs 03:33. Na reklamní obrazovce v okně se střídají barvy: NONSTOP 24 — OTEVŘENO VŽDY.
