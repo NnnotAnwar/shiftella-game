@@ -35,3 +35,28 @@ fn a_minute_runs_once_when_a_cutscene_starts_in_it() {
     assert_eq!(owner.minutes_worked, w.minute(), "one timesheet minute per minute");
 }
 
+/// The weekly payroll (night 7, 14, …) was booked before the night's hours were added:
+/// week 1's sheet missed night 7 (it went to week 2) and the overtime → náhradní volno
+/// check ran on a week shifted by a night.
+#[test]
+fn the_weekly_payroll_books_the_whole_week() {
+    let c = content();
+    let mut w = World::new_sandbox(
+        &c,
+        SandboxSetup {
+            seed: 21,
+            difficulty: Difficulty::Cozy,
+            ..Default::default()
+        },
+    );
+    assert!(w.staff.iter().any(|s| !s.owner), "a helper to pay");
+    while w.night() <= 7 {
+        w.run_night_headless(&c);
+    }
+    let week = w.app().payroll.last().expect("week 1 payroll");
+    assert_eq!(week.week, 1);
+    assert!(week.total_hours > 0.0);
+    for s in w.staff.iter().filter(|s| !s.owner) {
+        assert_eq!(s.hours_week, 0.0, "{}'s night 7 is on week 1's sheet", s.name);
+    }
+}

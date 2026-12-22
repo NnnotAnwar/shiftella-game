@@ -2006,8 +2006,9 @@ impl World {
             }
         }
         super::story::on_night_end_early(self, content);
-        super::app::on_night_end(self, content);
+        // tonight's hours first: the weekly payroll (night 7, 14, …) books the whole week
         super::economy::on_night_end(self, content);
+        super::app::on_night_end(self, content);
         super::challenge::on_night_end(self, content);
         self.narrator.later.clear();
         self.narrator.pending.clear();
