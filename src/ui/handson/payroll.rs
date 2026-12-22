@@ -379,9 +379,17 @@ pub fn payroll_screen(
         for (i, ins) in v.insights.iter().enumerate() {
             let ls = TextStyle::new(11.0, Weight::SemiBold, t.indigo_300);
             let lw = ui.fonts.measure(&ins.link, &ls) + 18.0;
-            let th =
-                ui.fonts
-                    .wrapped_height(&ins.text, side.w - 26.0 - lw - 6.0, &t.small(), Some(2));
+            let tw = side.w - 26.0 - lw - 6.0;
+            // the whole insight when there is room for it (its forecast was cut after two
+            // lines over an empty half page), two lines with "…" when there isn't
+            let mut max_lines = None;
+            let mut th = ui.fonts.wrapped_height(&ins.text, tw, &t.small(), None);
+            if y + th.max(18.0) + 8.0 > send_y - 8.0 {
+                max_lines = Some(2);
+                th = ui
+                    .fonts
+                    .wrapped_height(&ins.text, tw, &t.small(), max_lines);
+            }
             let h = th.max(18.0) + 8.0;
             if y + h > send_y - 8.0 {
                 break;
@@ -389,10 +397,10 @@ pub fn payroll_screen(
             draw_icon(ins.icon, vec2(side.x + 8.0, y + 11.0), 13.0, t.text_dim);
             ui.fonts.draw_wrapped(
                 &ins.text,
-                Rect::new(side.x + 22.0, y + 2.0, side.w - 26.0 - lw - 6.0, th),
+                Rect::new(side.x + 22.0, y + 2.0, tw, th),
                 &t.small().color(t.text),
                 Align::Left,
-                Some(2),
+                max_lines,
             );
             let lr = Rect::new(side.right() - lw, y + 2.0, lw, 18.0);
             let resp = ui.interact(id.with(("ins", i)), lr);
