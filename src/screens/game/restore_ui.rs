@@ -191,6 +191,11 @@ fn town_section(
                 Icon::Lock,
                 t.text_disabled,
             ),
+            RestoreStatus::TooLate => (
+                loc.tr_owned("ui.restore.too_late"),
+                Icon::Lock,
+                t.text_disabled,
+            ),
             _ => (String::new(), Icon::Lock, t.text_dim),
         };
         let st = t.micro().color(col);
@@ -240,7 +245,10 @@ fn project_card(
     let done = matches!(p.status, RestoreStatus::Done { .. });
     let locked = matches!(
         p.status,
-        RestoreStatus::Locked { .. } | RestoreStatus::Needs { .. } | RestoreStatus::After { .. }
+        RestoreStatus::Locked { .. }
+            | RestoreStatus::Needs { .. }
+            | RestoreStatus::After { .. }
+            | RestoreStatus::TooLate
     );
     ui.glass(r, &Glass::card());
     let resp = ui.interact(ui.id(("restore_card", p.id.as_str())), r);
@@ -310,6 +318,12 @@ fn project_card(
         RestoreStatus::Locked { night } => state_text(
             ui,
             &loc.trf("ui.restore.locked", &[("night", &night.to_string())]),
+            Icon::Lock,
+            t.text_disabled,
+        ),
+        RestoreStatus::TooLate => state_text(
+            ui,
+            &loc.tr_owned("ui.restore.too_late"),
             Icon::Lock,
             t.text_disabled,
         ),

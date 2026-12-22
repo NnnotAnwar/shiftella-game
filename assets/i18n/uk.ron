@@ -4306,6 +4306,7 @@
     "ui.restore.takes_1": "одна ніч",
     "ui.restore.takes_2": "дві ночі",
     "ui.restore.title": "Відновлення Лідиної кав'ярні",
+    "ui.restore.too_late": "До кінця історії вже не встигнуть",
     "ui.restore.town.after": "Після: {name}",
     "ui.restore.town.built": "Для міста: {name}",
     "ui.restore.town.finished": "Готово — тепер це для всіх",

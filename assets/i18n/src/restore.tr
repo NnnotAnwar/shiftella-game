@@ -35,6 +35,12 @@ en Needs in the café: {item}
 uk У кав'ярні бракує: {item}
 ru В кафе не хватает: {item}
 
+ui.restore.too_late
+cs Do konce příběhu už se nestihne
+en No nights left to finish it
+uk До кінця історії вже не встигнуть
+ru До конца истории уже не успеют
+
 ui.restore.start
 cs Obnovit
 en Restore

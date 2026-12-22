@@ -4306,6 +4306,7 @@
     "ui.restore.takes_1": "jedna noc",
     "ui.restore.takes_2": "dvě noci",
     "ui.restore.title": "Obnova Lidiny kavárny",
+    "ui.restore.too_late": "Do konce příběhu už se nestihne",
     "ui.restore.town.after": "Až po: {name}",
     "ui.restore.town.built": "Pro město: {name}",
     "ui.restore.town.finished": "Hotovo — teď patří všem",

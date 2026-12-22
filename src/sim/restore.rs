@@ -64,6 +64,8 @@ pub enum RestoreStatus {
     Needs { def: String },
     /// A stage waiting for the stage before it (`restore.<id>.name`) to be finished.
     After { id: String },
+    /// The story ends before it could be finished (bought now, ready after its last morning).
+    TooLate,
     /// Can start today (with the money).
     Available,
     /// The craftsman is at work; done at the morning of `ready`. `undo` = bought today.
@@ -153,6 +155,10 @@ fn status(w: &World, content: &Content, def: &RestoreDef) -> RestoreStatus {
     {
         return RestoreStatus::Needs { def: n.clone() };
     }
+    // the story's last morning is night `nights_total`'s: a project ready later never finishes
+    if w.mode == Mode::Story && w.night + def.days.max(1) > content.story.nights_total {
+        return RestoreStatus::TooLate;
+    }
     RestoreStatus::Available
 }
 
@@ -168,7 +174,7 @@ pub(crate) fn start(w: &mut World, content: &Content, id: &str) -> Result<(), Co
     match status(w, content, def) {
         RestoreStatus::Available => {}
         RestoreStatus::Locked { .. } => return Err(CommandError::NotUnlocked),
-        RestoreStatus::Needs { .. } | RestoreStatus::After { .. } => {
+        RestoreStatus::Needs { .. } | RestoreStatus::After { .. } | RestoreStatus::TooLate => {
             return Err(CommandError::Locked);
         }
         RestoreStatus::InProgress { .. } | RestoreStatus::Done { .. } => {

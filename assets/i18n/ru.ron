@@ -4306,6 +4306,7 @@
     "ui.restore.takes_1": "одна ночь",
     "ui.restore.takes_2": "две ночи",
     "ui.restore.title": "Реставрация кафе Лиды",
+    "ui.restore.too_late": "До конца истории уже не успеют",
     "ui.restore.town.after": "После: {name}",
     "ui.restore.town.built": "Для города: {name}",
     "ui.restore.town.finished": "Готово — теперь это для всех",

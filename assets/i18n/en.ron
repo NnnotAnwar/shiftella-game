@@ -4306,6 +4306,7 @@
     "ui.restore.takes_1": "one night",
     "ui.restore.takes_2": "two nights",
     "ui.restore.title": "Lida's café, restored",
+    "ui.restore.too_late": "No nights left to finish it",
     "ui.restore.town.after": "After: {name}",
     "ui.restore.town.built": "For the town: {name}",
     "ui.restore.town.finished": "Finished — it's everyone's now",

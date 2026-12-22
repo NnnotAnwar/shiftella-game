@@ -674,3 +674,51 @@ fn the_bot_builds_the_town_gift_only_with_the_payments_safe() {
     }
     assert_eq!(w.restorations(&c).town_done, 3);
 }
+
+#[test]
+fn the_story_offers_no_project_it_cannot_finish() {
+    let c = content();
+    assert_eq!(c.story.nights_total, 30);
+    // day 29: a one-night project is ready on the last morning, a two-night one never would be
+    let mut w = day(&c, 29);
+    assert_eq!(status(&w, &c, "photos"), RestoreStatus::Available);
+    assert_eq!(status(&w, &c, "parquet"), RestoreStatus::TooLate);
+    let money = w.econ.money;
+    assert!(
+        w.apply(
+            &c,
+            Command::Restore {
+                id: "parquet".into()
+            }
+        )
+        .is_err()
+    );
+    assert_eq!(w.econ.money, money, "nothing is paid for a refused project");
+    w.apply(
+        &c,
+        Command::Restore {
+            id: "photos".into(),
+        },
+    )
+    .unwrap();
+    play_night(&mut w, &c);
+    assert_eq!(status(&w, &c, "photos"), RestoreStatus::Done { night: 30 });
+    // day 30: nothing new can start
+    let w = day(&c, 30);
+    assert_eq!(status(&w, &c, "photos"), RestoreStatus::TooLate);
+    assert_eq!(w.restorations(&c).available, 0);
+    // a sandbox night 30 has more nights after it
+    let mut s = World::new_sandbox(
+        &c,
+        SandboxSetup {
+            seed: 7,
+            difficulty: Difficulty::Cozy,
+            ..Default::default()
+        },
+    );
+    s.sys.tutorial_off = true;
+    s.night = 30;
+    s.begin_day(&c);
+    bot::finish_cutscenes(&mut s, &c);
+    assert_eq!(status(&s, &c, "parquet"), RestoreStatus::Available);
+}
