@@ -1314,9 +1314,16 @@ impl World {
         self.push_staff(s);
     }
 
+    /// A new hire's osobní číslo: 100 + the crew size, past every number still in use (after
+    /// someone was let go the count alone would hand out a colleague's number again).
+    pub(crate) fn next_personal_number(&self) -> u32 {
+        let used = self.staff.iter().map(|s| s.personal_number + 1).max();
+        (100 + self.staff.len() as u32).max(used.unwrap_or(0))
+    }
+
     pub(crate) fn push_staff(&mut self, mut s: Staff) {
         if s.personal_number == 0 {
-            s.personal_number = 100 + self.staff.len() as u32;
+            s.personal_number = self.next_personal_number();
         }
         let id = s.id;
         self.app.draft.insert(id, [Shift::Full; 7]);

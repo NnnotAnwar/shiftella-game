@@ -60,3 +60,31 @@ fn the_weekly_payroll_books_the_whole_week() {
         assert_eq!(s.hours_week, 0.0, "{}'s night 7 is on week 1's sheet", s.name);
     }
 }
+
+/// A hire after someone was let go got `100 + crew size`, a colleague's osobní číslo still in
+/// use (the payroll export lists both under one number).
+#[test]
+fn personal_numbers_stay_unique_after_a_firing() {
+    let c = content();
+    let mut w = World::new_sandbox(
+        &c,
+        SandboxSetup {
+            seed: 5,
+            difficulty: Difficulty::Cozy,
+            ..Default::default()
+        },
+    );
+    for _ in 0..2 {
+        let cand = w.candidates()[0].id;
+        w.apply(&c, Command::Hire { candidate: cand }).unwrap();
+    }
+    let first = w.staff.iter().find(|s| !s.owner).unwrap().id;
+    w.apply(&c, Command::Fire { staff: first }).unwrap();
+    let cand = w.candidates()[0].id;
+    w.apply(&c, Command::Hire { candidate: cand }).unwrap();
+    let mut nums: Vec<u32> = w.staff.iter().map(|s| s.personal_number).collect();
+    let n = nums.len();
+    nums.sort_unstable();
+    nums.dedup();
+    assert_eq!(nums.len(), n, "unique osobní čísla: {nums:?}");
+}

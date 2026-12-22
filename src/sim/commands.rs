@@ -520,7 +520,7 @@ impl World {
                     .ok_or_else(|| CommandError::UnknownId(candidate.to_string()))?;
                 let mut s = self.candidates.remove(i).staff;
                 s.hired_night = self.night;
-                s.personal_number = 100 + self.staff.len() as u32;
+                s.personal_number = self.next_personal_number();
                 s.pos = grid::tile_center(self.grid.entrance());
                 let id = s.id;
                 self.push_staff(s);
