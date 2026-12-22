@@ -13,7 +13,9 @@
 //!   steal — miniquad activates the app on its first update);
 //! * `-[NSWindow makeKeyAndOrderFront:]` / `orderFront:` → the window is made fully
 //!   transparent, click-through, shadowless, kept out of Mission Control and ordered *behind*
-//!   the other windows; it is never made key.
+//!   the other windows; it is never made key;
+//! * `-[NSWindow constrainFrameRect:toScreen:]` → the frame unchanged, so a window larger
+//!   than the screen (`SHIFTELLA_WINDOW=1920x1200` on a laptop) keeps its size.
 //!
 //! The game still renders every frame into the window's GL drawable (miniquad drives drawing
 //! from its own loop, not from `drawRect:`), so `get_screen_data()` returns the real image.
@@ -147,6 +149,23 @@ mod macos {
 
     extern "C" fn activate_ignoring(_this: Id, _cmd: Sel, _flag: i8) {}
 
+    /// `NSRect` (an `CGRect` of four `CGFloat`s; passed and returned in float registers).
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct NsRect {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    }
+
+    /// `-[NSWindow constrainFrameRect:toScreen:]` → the frame as asked: an invisible run's
+    /// window may be larger than this Mac's screen (`SHIFTELLA_WINDOW=1920x1200` shots on a
+    /// laptop), which AppKit would otherwise shrink to fit.
+    extern "C" fn keep_frame(_this: Id, _cmd: Sel, frame: NsRect, _screen: Id) -> NsRect {
+        frame
+    }
+
     extern "C" fn order_front(this: Id, _cmd: Sel, _sender: Id) {
         // SAFETY: typed objc_msgSend calls on the NSWindow miniquad just created.
         unsafe {
@@ -241,6 +260,11 @@ mod macos {
                 order_front as *const c_void,
             );
             swap(c"NSWindow", c"orderFront:", order_front as *const c_void);
+            swap(
+                c"NSWindow",
+                c"constrainFrameRect:toScreen:",
+                keep_frame as *const c_void,
+            );
             hold_off_app_nap();
         });
     }
