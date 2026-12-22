@@ -1522,3 +1522,25 @@ fn a_locked_moment_option_is_on_the_card_but_cannot_be_resolved() {
     );
     assert!(r.is_err(), "a locked option can't be resolved");
 }
+
+#[test]
+fn an_event_moment_still_waiting_at_six_gets_its_default() {
+    let c = content();
+    let mut w = night(&c, 12);
+    no_director(&mut w);
+    let fed = w.story.counters.get("cat_fed_nights").copied().unwrap_or(0);
+    let money = w.econ.money;
+    // the station cat came while the café had no room for another card, and the night ended
+    w.sys
+        .moments
+        .waiting
+        .push(("m_station_cat".into(), XTarget::default(), u32::MAX));
+    super::moments::on_night_end(&mut w, &c);
+    assert!(w.sys.moments.waiting.is_empty());
+    assert_eq!(
+        w.story.counters.get("cat_fed_nights").copied().unwrap_or(0),
+        fed + 1,
+        "the cat still got her milk"
+    );
+    assert_eq!(w.econ.money, money - 10);
+}

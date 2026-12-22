@@ -75,13 +75,24 @@ pub(crate) fn on_night_start(w: &mut World, content: &Content) {
 }
 
 /// 06:00: moments still open fade (their `on_expire` applies, e.g. the crew hangs the
-/// garlands in the morning).
+/// garlands in the morning). Event moments still waiting for room get their old default
+/// choice, as when their wait runs out during the night.
 pub(crate) fn on_night_end(w: &mut World, content: &Content) {
     let open: Vec<String> = w.sys.moments.active.iter().map(|a| a.id.clone()).collect();
     for id in open {
         expire(w, content, &id);
     }
-    w.sys.moments.waiting.clear();
+    for (id, hint, _) in std::mem::take(&mut w.sys.moments.waiting) {
+        lapse_waiting(w, content, &id, &hint);
+    }
+}
+
+/// An event moment that never found room: never failable, the event's old default applies.
+fn lapse_waiting(w: &mut World, content: &Content, id: &str, hint: &XTarget) {
+    if let Some(def) = content.handson.moment(id) {
+        let on_expire = def.on_expire.clone();
+        xlogic::run(w, content, &on_expire, hint);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -575,11 +586,7 @@ pub(crate) fn on_minute(w: &mut World, content: &Content) {
             continue;
         }
         if m >= until {
-            // never failable: the old default choice applies
-            if let Some(def) = content.handson.moment(&id) {
-                let on_expire = def.on_expire.clone();
-                xlogic::run(w, content, &on_expire, &hint);
-            }
+            lapse_waiting(w, content, &id, &hint);
         } else {
             w.sys.moments.waiting.push((id, hint, until));
         }
