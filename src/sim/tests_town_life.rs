@@ -262,6 +262,11 @@ fn a_long_endless_run_stays_lively_and_bounded() {
     let mut milestones = Vec::new();
     let mut town_lines = 0;
     while w.night() <= 105 {
+        // the morning's polaroid: the best one (the bot takes the second one in four nights,
+        // which made night 100's milestone photo hang on the bot's dice)
+        if w.pending_polaroids().is_some() {
+            w.apply(&c, Command::PickPolaroid { index: 0 }).unwrap();
+        }
         let ev = b.run_night(&mut w, &c);
         for e in &ev {
             match e {
