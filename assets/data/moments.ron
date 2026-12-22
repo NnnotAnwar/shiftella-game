@@ -234,6 +234,29 @@
                    Highlight(MomentWarm)]),
      ]),
 
+    // Silvestr (seasons.ron → nights; sim::special_night offers them at their times): the
+    // toast at midnight with whoever is in, sekt or kids' bubbly; lentils after midnight, for
+    // money in the new year. Flavour only in the «Challenge» (no satisfaction, no mood).
+    (id: "m_new_year_toast", kind: Season, tier: Should, anchor: Counter, follow_up: true, expires_minutes: 30,
+     options: [
+        (id: "sekt", interaction: Hold(1.0),
+         effects: [If(conditions: [Not(Challenge)], then: [GuestSatisfaction(4.0), StaffMood(4.0)]),
+                   Highlight(MomentWarm)]),
+        (id: "kids_bubbly", interaction: Hold(1.0),
+         effects: [If(conditions: [Not(Challenge)], then: [GuestSatisfaction(4.0), StaffMood(4.0)]),
+                   Highlight(MomentWarm)]),
+     ]),
+    (id: "m_cocka", kind: Season, tier: Should, anchor: Counter, follow_up: true, quiet: true,
+     expires_minutes: 60,
+     options: [
+        (id: "everyone", interaction: Hold(1.2),
+         effects: [If(conditions: [Not(Challenge)], then: [GuestSatisfaction(3.0), Coziness(add: 1.0, minutes: None)]),
+                   Highlight(MomentWarm)]),
+        (id: "crew", interaction: Hold(1.0),
+         effects: [If(conditions: [Not(Challenge)], then: [StaffMood(6.0)]),
+                   Highlight(MomentWarm)]),
+     ]),
+
     // the cat's naming moment at friendship level 10 (extras.ron → cat)
     (id: "m_cat_name", kind: Cat, tier: Should, anchor: Tag("window_spot"), quiet: true, expires_minutes: 120,
      conditions: [CounterAtLeast("cat_affection", 10), VarIs("cat_name", "none")],

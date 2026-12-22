@@ -915,6 +915,17 @@ impl WorldScene {
             (w as u32, h as u32)
         }));
         draw_outside_at(self.street, t, &world.town().name);
+        // a special night's fireworks over the town (Silvestr's midnight; drawn after the light)
+        let fireworks = fx::fireworks_show(world, content);
+        // (the burst area follows what the camera shows of the outside, clear of the top HUD
+        // and the waiting strip)
+        let fw_sky = crate::render::fireworks::sky_rect(
+            self.street,
+            cam.screen_to_world(vec2(0.0, screen_height() * 0.21)).y,
+        );
+        // (the bursts are drawn after the light, like the fairy lights' glow; their colour
+        // lights the windows)
+        let (fw_col, fw_k) = crate::render::fireworks::window_tint(fw_sky, fireworks, t);
         crate::profile::mark("world.outside");
         draw_outside_season(self.street, &look, t);
         draw_train(self.street, train_p, t);
@@ -1044,6 +1055,7 @@ impl WorldScene {
             inw::draw_window_fog(*g, fog);
             inw::draw_window_mist(*g, mist, t);
             inw::draw_window_flash(*g, flash);
+            crate::render::fireworks::draw_window_fireworks(*g, fw_col, fw_k);
         }
         // «Lida's café, restored»: the back wall's photos and clock, the window frames
         let art = vis.restore;
@@ -1086,9 +1098,15 @@ impl WorldScene {
         crate::profile::mark("world.windows_decor");
         // dirt blots on the hall floor (mop them with a swipe), and the shine where she mopped
         if cs.is_none() {
+            // (after Silvestr's midnight they're paper streamers and confetti, till swept)
+            let confetti = world.confetti_on_floor(content);
             for (x, y) in world.dirt_spots() {
                 let c = vec2(x as f32 + 0.5, y as f32 + 0.55) * TILE;
-                draw_dirt_blot(c, x * 31 + y * 17);
+                if confetti {
+                    draw_confetti_blot(c, x * 31 + y * 17);
+                } else {
+                    draw_dirt_blot(c, x * 31 + y * 17);
+                }
                 // colour-blind friendly: a dashed "mop here" ring (shape, not only a tint)
                 if crate::render::marker_shapes() {
                     dashed_ellipse(c, 24.0, 10.5, Color::new(0.88, 0.88, 1.0, 0.55));
@@ -1538,6 +1556,7 @@ impl WorldScene {
         lighting.set_time(t);
         lighting.window_rain = weather.intensity;
         lighting.add_window_light(if blackout { 0.55 } else { 0.35 + 0.65 * level } + 2.2 * flash);
+        lighting.add_window_tint(fw_col, fw_k);
         for r in &self.steady_light {
             lighting.add_steady(*r, 0.85);
         }
@@ -1731,6 +1750,9 @@ impl WorldScene {
         drop(p_light);
         crate::profile::mark("world.light_apply");
         lighting.draw_dust_motes(t);
+        // a special night's fireworks over the platform side, and their light on it
+        crate::render::fireworks::draw_street_fireworks(self.street, fw_col, fw_k);
+        crate::render::fireworks::draw_fireworks(fw_sky, fireworks, t);
         if look.festive > 0.01
             && let Some((win, cg)) = &self.garlands
         {
@@ -2052,6 +2074,51 @@ fn draw_dirt_blot(c: Vec2, seed: i32) {
     // two footprints of whoever walked through
     for (dx, dy) in [(4.0, -6.0), (12.0, -2.0)] {
         draw_ellipse(c.x + dx + j(3) * 4.0, c.y + dy, 2.6, 1.6, 0.0, col);
+    }
+}
+
+/// A patch of confetti and a curl of paper streamer on the floor (Silvestr, after midnight):
+/// the dirt blot's place and size, so the mop takes it the same way.
+fn draw_confetti_blot(c: Vec2, seed: i32) {
+    const PAPER: [Color; 5] = [
+        Color::new(1.0, 0.8, 0.36, 0.9),
+        Color::new(0.5, 0.88, 0.62, 0.9),
+        Color::new(1.0, 0.52, 0.7, 0.9),
+        Color::new(0.55, 0.78, 1.0, 0.9),
+        Color::new(0.86, 0.8, 1.0, 0.9),
+    ];
+    let h = |k: i32| crate::render::draw::hash01((seed * 131 + k * 17) as u32);
+    // a faint scuff under it, so it sits on the boards
+    draw_ellipse(c.x, c.y, 18.0, 7.0, 0.0, Color::new(0.2, 0.15, 0.2, 0.12));
+    // the streamer: a ribbon curling across the patch
+    let col = PAPER[(h(1) * 5.0) as usize % 5];
+    let x0 = c.x - 16.0 + 4.0 * h(2);
+    let mut prev = vec2(x0, c.y + 1.0);
+    for i in 1..=10 {
+        let k = i as f32 / 10.0;
+        let p = vec2(
+            x0 + 30.0 * k,
+            c.y + 1.0 + (k * 9.0 + h(3) * 3.0).sin() * 3.6 - 2.0 * k,
+        );
+        draw_line(prev.x, prev.y, p.x, p.y, 2.2, col);
+        prev = p;
+    }
+    // the confetti: little squares, each turned its own way
+    for i in 0..9 {
+        let p = c + vec2((h(10 + i) - 0.5) * 34.0, (h(30 + i) - 0.5) * 13.0);
+        let a = h(50 + i) * std::f32::consts::PI;
+        let (s, co) = a.sin_cos();
+        let d = 2.2;
+        let corner = |dx: f32, dy: f32| p + vec2(dx * co - dy * s, dx * s + dy * co);
+        let q = [
+            corner(-d, -d * 0.7),
+            corner(d, -d * 0.7),
+            corner(d, d * 0.7),
+            corner(-d, d * 0.7),
+        ];
+        let col = PAPER[(h(70 + i) * 5.0) as usize % 5];
+        draw_triangle(q[0], q[1], q[2], col);
+        draw_triangle(q[0], q[2], q[3], col);
     }
 }
 

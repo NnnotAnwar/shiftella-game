@@ -1,0 +1,142 @@
+# Silvestr — New Year's Eve at the café (seasons.ron → nights, sim::special_night).
+# Sandbox only: the last night of winter (the story calendar ends on 6 Dec).
+# Lively but cozy: a surge before midnight, fireworks over the town, a toast, lentils for luck.
+# Guests by role only. In ru/uk Czech place names are written in Cyrillic.
+
+# --- the night -------------------------------------------------------------------------------------
+special_night.silvestr.name
+cs Silvestr
+en Silvestr
+uk Новорічна ніч
+ru Новогодняя ночь
+
+special_night.silvestr.toast
+cs Silvestr. Dnes je venku celé město — kavárna zůstává otevřená pro každého, kdo jde kolem, i pro ty, kdo musí pracovat.
+en New Year's Eve. The whole town is out tonight — the café stays open for anyone passing by, and for those who have to work.
+uk Новорічна ніч. Сьогодні все місто на вулицях — кав'ярня відчинена для всіх, хто проходить повз, і для тих, кому випало працювати.
+ru Новогодняя ночь. Сегодня весь город на улицах — кафе открыто для всех, кто проходит мимо, и для тех, кому выпало работать.
+
+special_night.silvestr.plan
+cs Rušno do půlnoci · ohňostroj · vlak v 00:40
+en Busy till midnight · fireworks · a train at 00:40
+uk Людно до півночі · феєрверк · потяг о 00:40
+ru Людно до полуночи · салют · поезд в 00:40
+
+special_night.silvestr.midnight
+cs Šťastný nový rok! Nad městem ohňostroj.
+en Happy New Year! Fireworks over the town.
+uk З Новим роком! Над містом феєрверк.
+ru С Новым годом! Над городом салют.
+
+# --- the ticker: tonight's events under the night's name --------------------------------------------
+special_night.silvestr.event.first_snow
+cs Silvestr — a k tomu sníh
+en New Year's Eve — and snow
+uk Новорічна ніч — і сніг
+ru Новогодняя ночь — и снег
+
+special_night.silvestr.event.student_party
+cs Silvestr — studenti mezi dvěma párty
+en New Year's Eve — students between parties
+uk Новорічна ніч — студенти між вечірками
+ru Новогодняя ночь — студенты между вечеринками
+
+special_night.silvestr.event.concert_crowd
+cs Silvestr — lidé z koncertu
+en New Year's Eve — the concert crowd
+uk Новорічна ніч — натовп після концерту
+ru Новогодняя ночь — толпа после концерта
+
+# --- the New Year's night service (trains.ron → only_on) ---------------------------------------------
+train.os_3112.name
+cs Os 3112 — silvestrovský noční vlak z Berouna
+en Os 3112 — New Year's night service from Beroun
+uk Os 3112 — новорічний нічний з Бероуна
+ru Os 3112 — новогодний ночной из Бероуна
+
+# --- m_new_year_toast: the toast at midnight ----------------------------------------------------------
+moment.m_new_year_toast.title
+cs Přípitek o půlnoci
+en The midnight toast
+uk Тост опівночі
+ru Тост в полночь
+
+moment.m_new_year_toast.text
+cs Za chvíli půlnoc. Hosté, kteří zůstali, i štamgasti se otáčejí k pultu s hrnky v ruce. Čím si připijeme?
+en Almost midnight. The guests who stayed and the regulars turn to the counter, cups in hand. What shall we clink?
+uk Ось-ось північ. Гості, що лишилися, і постійні відвідувачі повертаються до стійки з чашками в руках. Чим цокнемося?
+ru Вот-вот полночь. Оставшиеся гости и завсегдатаи поворачиваются к стойке с чашками в руках. Чем чокнемся?
+
+moment.m_new_year_toast.opt.sekt
+cs Nalít sekt
+en Pour the sekt
+uk Налити ігристе
+ru Налить игристое
+
+moment.m_new_year_toast.opt.kids_bubbly
+cs Dětský šampus pro všechny
+en Kids' bubbly for everyone
+uk Дитяче шампанське для всіх
+ru Детское шампанское всем
+
+moment.m_new_year_toast.result.sekt
+cs Tři, dva, jedna — nad pultem cinknou sklenky a okna se rozzáří zeleně a zlatě. Šťastný nový rok.
+en Three, two, one — glasses clink over the counter and the windows light up green and gold. Happy New Year.
+uk Три, два, один — над стійкою дзенькають келихи, а вікна спалахують зеленим і золотим. З Новим роком.
+ru Три, два, один — над стойкой звенят бокалы, а окна вспыхивают зелёным и золотым. С Новым годом.
+
+moment.m_new_year_toast.result.kids_bubbly
+cs Bezinková limonáda s bublinkami pro všechny — i pro ty, kdo jsou ještě ve službě. Tři, dva, jedna: na nový rok!
+en Fizzy elderflower for everyone — for the ones still on shift too. Three, two, one: to the new year!
+uk Ігристий бузиновий лимонад для всіх — і для тих, хто ще на зміні. Три, два, один: за новий рік!
+ru Игристый лимонад из бузины всем — и тем, кто ещё на смене. Три, два, один: за новый год!
+
+# --- m_cocka: lentils after midnight, for money in the new year -----------------------------------------
+moment.m_cocka.title
+cs Čočka pro štěstí
+en Lentils for luck
+uk Сочевиця на щастя
+ru Чечевица на удачу
+
+moment.m_cocka.text
+cs Na zadní plotýnce hrnec čočkové polévky. Na Silvestra a na Nový rok se jí čočka — co zrnko, to mince v novém roce.
+en A pot of lentil soup on the back burner. At New Year the Czechs eat lentils — every lentil a coin in the year ahead.
+uk На задній конфорці — каструля сочевичного супу. На Новий рік чехи їдять сочевицю: скільки зернят, стільки монет у новому році.
+ru На дальней конфорке — кастрюля чечевичного супа. На Новый год чехи едят чечевицу: сколько зёрнышек, столько монет в новом году.
+
+moment.m_cocka.opt.everyone
+cs Misku pro každého
+en A small bowl for everyone
+uk Мисочку кожному
+ru Каждому по мисочке
+
+moment.m_cocka.opt.crew
+cs Jen pro naši směnu
+en Just for the crew
+uk Тільки для нашої зміни
+ru Только для нашей смены
+
+moment.m_cocka.result.everyone
+cs Misky kolují po stolech. Někdo nabere plnou lžíci: to bude bohatý rok.
+en Little bowls go round the tables. Someone scoops up a full spoon: a rich year, then.
+uk Мисочки йдуть по столах. Хтось набирає повну ложку: отже, рік буде багатим.
+ru Мисочки расходятся по столам. Кто-то зачерпывает полную ложку: значит, год будет богатым.
+
+moment.m_cocka.result.crew
+cs Směna jí vestoje za pultem, mezi dvěma objednávkami. Pro štěstí na celý rok, pro zahřátí na tuhle noc.
+en The crew eat standing behind the counter, between two orders. Luck for the year, warmth for the night.
+uk Зміна їсть стоячи за стійкою, між двома замовленнями. Щастя — на весь рік, тепло — на цю ніч.
+ru Смена ест стоя за стойкой, между двумя заказами. Удача — на весь год, тепло — на эту ночь.
+
+# --- the polaroid captions (journal.ron → moments) ---------------------------------------------------
+journal.caption.moment.m_new_year_toast
+cs Půlnoc u pultu: hrnky nahoru, v oknech ohňostroj.
+en Midnight at the counter: cups up, fireworks in the windows.
+uk Північ біля стійки: чашки вгору, у вікнах феєрверк.
+ru Полночь у стойки: чашки вверх, в окнах салют.
+
+journal.caption.moment.m_cocka
+cs Čočka po půlnoci, ať je v novém roce všeho dost.
+en Lentils after midnight, for a year with enough of everything.
+uk Сочевиця після півночі — щоб у новому році всього вистачало.
+ru Чечевица после полуночи — чтобы в новом году всего хватало.

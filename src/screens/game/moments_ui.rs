@@ -284,7 +284,11 @@ fn train_view(
         .trains
         .iter()
         // (a train before 22:00 passes during the preparation, not tonight's service)
-        .filter(|t| t.announce_if.is_empty() && t.arrives.minutes_since_open() >= 0)
+        .filter(|t| {
+            t.announce_if.is_empty()
+                && t.arrives.minutes_since_open() >= 0
+                && g.world.train_scheduled(content, t)
+        })
         .map(|t| {
             let m = t.arrives.minutes_since_open();
             ((m - now as i32).rem_euclid(480), t)

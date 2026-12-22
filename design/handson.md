@@ -1270,6 +1270,37 @@ leaves that night free).
 * The «Challenge» keeps its numbers: no arrival/mix/timetable change, no extra guest, no coziness —
   the look, the moments and their polaroids only.
 
+**Silvestr — New Year's Eve** (`seasons.ron` → `nights`, `sim::special_night`). The opposite of
+Christmas Eve's quiet: a lively night that stays cozy. **Sandbox only**, once a year on the last
+night of winter (winter night 30; the story calendar ends on 6 Dec, so the story is untouched). The
+phase stays `first_snow`; the town's planner leaves that night free.
+* Busier, within capacity: walk-ins ×1.12, and by the hour ×1.45 for 23:00–00:00 (the surge before
+  midnight) and ×0.5 for 00:00–01:00 (everybody out under the fireworks), ×0.9 the hour after. Who
+  comes: the young and the partygoers (clubbers ×2, students ×1.6) and the ones who work through it
+  (nurses ×1.4, shift workers and the patrol ×1.3), insomniacs ×1.2; travellers, truckers and drone
+  operators a little fewer. In Endless each town regular is +20 % likelier to come (the lonely ones).
+  No inspector, no dine-and-dash (`events_off`). Over 24 sandbox nights against the same night
+  without it: about +10 % guests, the 23:00 hour about +40 %, barely more turned away
+  (`tests_special_night`).
+* Holiday timetable: no night freight (Nex 9002 off), but the **New Year's night service**
+  Os 3112 from Beroun at 00:40 brings people home from town (`trains.ron` → `only_on: "silvestr"`:
+  in no other night's timetable — HUD line, planner, the bot, `TrainNear`, the logbook — and
+  never in the «Challenge»).
+* 00:00: fireworks over the town and the platform (`render::fireworks`: a few early rockets from
+  23:40, the show for ten minutes, tailing off by 00:25), seen over the tracks and as coloured
+  light through the windows; calm motion shows a still glow with a few sparkles instead. A soft
+  clink of glasses inside (the CC0 bottle clink; nothing we have fits a bang, so the fireworks
+  are silent). The toast «Happy New Year! Fireworks over the town.» Confetti and paper streamers
+  fall on the floor (hall dirt +0.25, drawn as confetti until the next night opens): mop them as
+  usual (not in the «Challenge»).
+* `m_new_year_toast` (23:55, the counter): the guests who stayed and the regulars turn to the
+  counter → **Pour the sekt** or **Kids' bubbly for everyone** (dětský šampus) → satisfaction +4,
+  crew mood +4, polaroid (MomentWarm).
+* `m_cocka` (00:25, the counter): lentil soup for money in the new year → **A small bowl for
+  everyone** (satisfaction +3, coziness +1) or **Just for the crew** (crew mood +6) → polaroid.
+* The planner's card: «Tonight · Silvestr» and «Busy till midnight · fireworks · a train at 00:40»;
+  the ticker names the night's events (`special_night.silvestr.event.<event>`).
+
 Data: `assets/data/seasons.ron`:
 ```ron
 #![enable(implicit_some)]

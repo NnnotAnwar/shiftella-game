@@ -1081,6 +1081,14 @@ impl GameScreen {
                 self.push_ticker(Icon::Star, title.clone());
                 self.toast(ToastKind::Info, Icon::Star, title, Some(tr(&key, &[])));
             }
+            SimEvent::Toast { key }
+                if key.starts_with("special_night.") && key.ends_with(".midnight") =>
+            {
+                // a special night's clock moment (Silvestr: «Happy New Year!» at 00:00)
+                let t = tr(&key, &[]);
+                self.push_ticker(Icon::Sparkle, t.clone());
+                self.toast(ToastKind::Info, Icon::Sparkle, t, None);
+            }
             SimEvent::Toast { key } => {
                 let t = tr(&key, &[]);
                 self.push_ticker(Icon::Info, t.clone());

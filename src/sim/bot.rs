@@ -1128,7 +1128,9 @@ impl PlayerBot {
         let m = w.minute();
         let soon_train = content.trains.trains.iter().any(|t| {
             let at = t.arrives.minutes_since_open();
-            (0..480).contains(&at) && (m as i32..m as i32 + 10).contains(&at)
+            (0..480).contains(&at)
+                && (m as i32..m as i32 + 10).contains(&at)
+                && !super::special_night::not_in_timetable(w, content, t)
         });
         let offers: Vec<(u32, A)> = w
             .furniture()

@@ -244,6 +244,12 @@ impl World {
         missed
     }
 
+    /// Screenshots: the Sandbox town's season for its first 30 nights (0 spring … 3 winter),
+    /// set right after the town is made (`SHIFTELLA_SEASON`).
+    pub fn debug_set_season(&mut self, season: u8) {
+        self.town.season = season % 4;
+    }
+
     /// Screenshots: tonight's weather (after the night started — it rolls its own then).
     pub fn debug_weather(&mut self, content: &Content, weather: crate::content::Weather) {
         self.weather = weather;

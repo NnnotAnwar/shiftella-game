@@ -70,7 +70,9 @@ follow chip, gestures, all-by-hand, grandma's habit card); every mini-game; the 
 summary (+ fridge, purchases), the walk home (route picker and each route, rain, snow), the
 back step; both endings and the credits; the sandbox and the Challenge morning / final page
 (`sandbox`, `sandbox_day`, `sandbox_summary`, `sandbox_journal`: `SHIFTELLA_SEED`, default 2039 —
-with it night 10 is the late express and the first milestone).
+with it night 10 is the late express and the first milestone; `SHIFTELLA_SEASON=0..3` sets the
+town's first season, e.g. `3` (winter) for Štědrý večer on night 24 and Silvestr on night 30;
+`SHIFTELLA_FIREWORKS=0..1` holds Silvestr's fireworks at that strength).
 The search field filters by name or group. Late-night screens take a moment to set up
 (the bot plays the nights before).
 

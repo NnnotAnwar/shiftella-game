@@ -101,7 +101,7 @@ impl MomentMarkerKind {
             "m_hang_garlands" => Garland,
             "m_first_snow" => Snow,
             "m_parcel_lviv" | "m_forgotten_item" => Parcel,
-            "m_coffee_for_helper" | "m_extra_plate" => Coffee,
+            "m_coffee_for_helper" | "m_extra_plate" | "m_cocka" => Coffee,
             "m_dead_phone" | "m_delay_board" => Phone,
             "m_bulb_flicker" => Bulb,
             "m_umbrellas" => Umbrella,

@@ -100,6 +100,32 @@ pub fn season_of(world: &World, content: &Content) -> (SeasonLook, Season) {
     (look, season)
 }
 
+/// How strong a special night's fireworks are right now (Silvestr: around midnight), 0..1
+/// (`render::fireworks::show` of the game clock, the minute's ticks included). Automation:
+/// `SHIFTELLA_FIREWORKS=0..1` holds a strength on a night that has fireworks.
+pub fn fireworks_show(world: &World, content: &Content) -> f32 {
+    if world.phase() != sim::Phase::Night {
+        return 0.0;
+    }
+    let Some(at) = world
+        .special_night(content)
+        .and_then(|n| n.visuals.fireworks)
+    else {
+        return 0.0;
+    };
+    static HOLD: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+    if let Some(k) = HOLD.get_or_init(|| {
+        std::env::var("SHIFTELLA_FIREWORKS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+    }) {
+        return *k;
+    }
+    let sweep = (world.tick_count() % sim::TICKS_PER_MINUTE) as f32 / sim::TICKS_PER_MINUTE as f32;
+    let rel = world.minutes_since_open() as f32 + sweep - at.minutes_since_open() as f32;
+    crate::render::fireworks::show(rel)
+}
+
 pub fn visuals(world: &World, content: &Content) -> Visuals {
     let (look, season) = season_of(world, content);
     let theme = DecorTheme::from_id(world.theme(content)).unwrap_or_default();

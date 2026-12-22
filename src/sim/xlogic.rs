@@ -308,7 +308,10 @@ fn apply_x(w: &mut World, content: &Content, x: &XEffect, t: &XTarget, depth: u3
                 .iter()
                 .find(|tr| {
                     let at = tr.arrives.minutes_since_open() as i64;
-                    at >= 0 && (at - m).abs() <= 5 && !tr.id.contains("333")
+                    at >= 0
+                        && (at - m).abs() <= 5
+                        && !tr.id.contains("333")
+                        && !super::special_night::not_in_timetable(w, content, tr)
                 })
                 .map(|tr| tr.id.clone());
             if let Some(train) = train {

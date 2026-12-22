@@ -194,6 +194,10 @@ pub struct TrainDef {
     /// Board announcement is made only if these hold (empty = always).
     #[serde(default)]
     pub announce_if: Vec<Condition>,
+    /// Runs only on this special night (`seasons.ron` → `nights`; Silvestr's New Year's night
+    /// service), and never in the «Challenge»: on every other night it isn't in the timetable.
+    #[serde(default)]
+    pub only_on: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -875,6 +875,42 @@ fn seasons(v: &mut Ctx, c: &Content) {
                 _ => {}
             }
         }
+        if n.hour_mul.len() > 8 || n.hour_mul.iter().any(|x| !(0.0..=2.0).contains(x)) {
+            v.push(format!("{ctx}: hour_mul: at most 8 hours, each in 0..=2"));
+        }
+        if !(0.0..=1.0).contains(&n.confetti) || (n.confetti > 0.0 && n.midnight.is_none()) {
+            v.push(format!(
+                "{ctx}: confetti in 0..=1, and only with a midnight"
+            ));
+        }
+        if !(0.0..=1.0).contains(&n.regulars_more) {
+            v.push(format!("{ctx}: regulars_more out of 0..=1"));
+        }
+        for at in [n.midnight, n.visuals.fireworks, n.visuals.bells]
+            .into_iter()
+            .flatten()
+        {
+            if !(0..480).contains(&at.minutes_since_open()) {
+                v.push(format!("{ctx}: {at} is outside the opening hours"));
+            }
+        }
+    }
+    // a train that runs only on a special night: a night that exists, and only in the Sandbox
+    // (the story's timetable stays as it is)
+    for t in &c.trains.trains {
+        if let Some(id) = &t.only_on {
+            match s.nights.iter().find(|n| &n.id == id) {
+                None => v.push(format!(
+                    "trains.ron: `{}` only_on unknown night `{id}`",
+                    t.id
+                )),
+                Some(n) if n.story_night.is_some() => v.push(format!(
+                    "trains.ron: `{}` only_on `{id}`, a story night: keep the story's timetable",
+                    t.id
+                )),
+                _ => {}
+            }
+        }
     }
 }
 
@@ -1337,6 +1373,9 @@ pub(super) fn required_keys(c: &Content) -> Vec<String> {
     }
     for n in &h.seasons.nights {
         k.extend([n.name_key(), n.toast_key(), n.plan_key()]);
+        if n.midnight.is_some() {
+            k.push(n.midnight_key());
+        }
     }
     if let Some(cal) = &c.story.calendar {
         k.extend(

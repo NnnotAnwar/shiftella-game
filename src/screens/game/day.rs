@@ -354,13 +354,16 @@ pub fn planning(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         y += step;
     }
     // tonight: the trains and who's on shift (rows like the money: label left, value right)
-    let times: Vec<String> = content
+    // (in the night's order from the 21:00 preparation: a special night's extra train is
+    // listed last in trains.ron)
+    let mut runs: Vec<_> = content
         .trains
         .trains
         .iter()
         .filter(|tr| tr.announce_if.is_empty() && g.world.train_runs(content, &tr.id))
-        .map(|tr| tr.arrives.to_string())
         .collect();
+    runs.sort_by_key(|tr| (tr.arrives.minute_of_day + 1440 - 21 * 60) % 1440);
+    let times: Vec<String> = runs.iter().map(|tr| tr.arrives.to_string()).collect();
     if fits(y, step) {
         // up to five times: the label keeps its word, the times take the rest (small type,
         // shrinking a little before they'd be cut)

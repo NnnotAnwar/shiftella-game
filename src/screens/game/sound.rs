@@ -197,6 +197,15 @@ pub(super) fn cafe_life(g: &mut GameScreen, content: &Content, audio: &mut Audio
                 audio.play_sfx_vol(Sfx::TramBell, v * outside);
             }
         }
+        // a special night's fireworks (Silvestr: midnight): no bang (no sound of ours fits),
+        // but the glasses clink inside, soft, as the first rockets go up
+        if g.world
+            .special_night(content)
+            .and_then(|n| n.visuals.fireworks)
+            .is_some_and(|at| m == at.minutes_since_open())
+        {
+            audio.play_sfx_vol(Sfx::BottleClink, 0.45);
+        }
     }
     // the espresso machine working for a helper: its steam, low, from where it stands
     let mut machine = 0.0f32;

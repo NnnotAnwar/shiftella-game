@@ -319,6 +319,35 @@ impl Lighting {
         }
     }
 
+    /// Coloured light from the windows (the fireworks outside, `render::fireworks`): the glass
+    /// and a short beam on the floor in `col`, `strength` 0..1.
+    pub fn add_window_tint(&mut self, col: Color, strength: f32) {
+        if strength <= 0.01 {
+            return;
+        }
+        for i in 0..self.windows.len() {
+            let g = self.windows[i];
+            let floor = g.y + g.h + 0.9 * TILE;
+            self.add_quad(
+                [
+                    vec2(g.x, g.y),
+                    vec2(g.x + g.w, g.y),
+                    vec2(g.x + g.w, g.y + g.h),
+                    vec2(g.x, g.y + g.h),
+                ],
+                [alpha(col, 0.4 * strength); 4],
+            );
+            self.add_soft_beam(
+                g.x + 2.0,
+                g.x + g.w - 2.0,
+                floor,
+                2.0 * TILE,
+                0.45 * TILE,
+                alpha(col, 0.22 * strength),
+            );
+        }
+    }
+
     /// The window's four panes laid on the floor as soft lavender patches (stretched and
     /// drifting right with distance, like the beam), split by the shadows of the glazing
     /// bars. In the rain each pane is cut into strips whose light wavers and dips as the

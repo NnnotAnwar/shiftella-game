@@ -596,7 +596,7 @@ pub(crate) fn suggestions(w: &World, content: &Content) -> Vec<HandoverSuggestio
                 let Some(at) = w.sys.tool.rush_at else {
                     continue;
                 };
-                let train = super::logic::train_minutes(content)
+                let train = super::logic::train_minutes(w, content)
                     .into_iter()
                     .filter(|tm| *tm <= at + 5)
                     .max();

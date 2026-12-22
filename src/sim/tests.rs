@@ -592,7 +592,9 @@ fn trains_pass_on_schedule() {
             _ => None,
         })
         .collect();
-    assert_eq!(trains.len(), c.trains.trains.len() - 1, "{trains:?}");
+    // (a special night's extra train, `only_on`, is not in an ordinary night's timetable)
+    let regular = c.trains.trains.iter().filter(|t| t.only_on.is_none()).count();
+    assert_eq!(trains.len(), regular - 1, "{trains:?}");
     assert!(
         !trains.iter().any(|t| *t == "Rn 333"),
         "Rn 333 only on night 30"

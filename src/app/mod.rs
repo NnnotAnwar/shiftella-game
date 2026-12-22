@@ -1355,7 +1355,8 @@ impl SceneBuilder<'_> {
                     self.game(g)
                 }
             }
-            // the endless sandbox (`SHIFTELLA_SEED`, default 2039), the player-bot played the
+            // the endless sandbox (`SHIFTELLA_SEED`, default 2039; `SHIFTELLA_SEASON` its first
+            // season), the player-bot played the
             // nights before: `sandbox` that night at `SHIFTELLA_TIME` (default 00:00),
             // `sandbox_day` the planner before it (the town's happening announced),
             // `sandbox_summary` its morning, `sandbox_journal` the journal (`SHIFTELLA_PAGE`,
@@ -1371,6 +1372,11 @@ impl SceneBuilder<'_> {
                     },
                 );
                 g.extra.opening_seen = Some(Vec::new());
+                // `SHIFTELLA_SEASON=0..3` (spring … winter): the town's first season, e.g.
+                // winter for Štědrý večer (night 24) and Silvestr (night 30)
+                if let Some(s) = env("SHIFTELLA_SEASON").and_then(|s| s.parse().ok()) {
+                    g.world.debug_set_season(s);
+                }
                 let loc = Locale::new(&self.i18n, lang);
                 let n = night.unwrap_or(1);
                 match name {
@@ -1389,7 +1395,25 @@ impl SceneBuilder<'_> {
                             g.photos.journal.open = Some(o);
                         }
                     }
-                    _ => g.fast_forward(&content, &loc, n, Some(minute.unwrap_or(120)), false),
+                    _ => {
+                        g.fast_forward(&content, &loc, n, Some(minute.unwrap_or(120)), false);
+                        // `SHIFTELLA_MOMENT=<id>` (`SHIFTELLA_FORCE=1`: spawned now): its
+                        // card open, e.g. Silvestr's `m_new_year_toast` / `m_cocka`
+                        if let Some(id) = env("SHIFTELLA_MOMENT") {
+                            let here = |g: &game::GameScreen| {
+                                g.world.active_moments().iter().any(|m| m.id == id)
+                            };
+                            if !here(&g)
+                                && env("SHIFTELLA_FORCE").is_some()
+                                && !g.world.debug_spawn_moment(&content, &id)
+                            {
+                                eprintln!("sandbox: `{id}` couldn't appear");
+                            }
+                            if here(&g) {
+                                g.open_moment(&id);
+                            }
+                        }
+                    }
                 }
                 self.game(g)
             }

@@ -731,7 +731,7 @@ pub fn draw_world(
     let m = g.world.minutes_since_open();
     let train_soon = content.trains.trains.iter().any(|tr| {
         let at = tr.arrives.minutes_since_open();
-        (0..480).contains(&at) && (m..m + 10).contains(&at)
+        (0..480).contains(&at) && (m..m + 10).contains(&at) && g.world.train_scheduled(content, tr)
     });
     for v in g.world.equipment_views(content) {
         let Some(a) = v.action else {

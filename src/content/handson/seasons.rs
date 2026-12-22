@@ -92,6 +92,11 @@ pub struct SpecialNightVisuals {
     pub fairy: bool,
     /// Distant bells at this clock time (a soft one-shot from the station side).
     pub bells: Option<crate::content::ClockTime>,
+    /// Fireworks over the town and the platform around this clock time (Silvestr: midnight;
+    /// a few early rockets before it, the show right after, tailing off), seen over the
+    /// tracks and through the windows, with a soft clink of glasses inside at the time. In
+    /// calm motion a still glow and sparkles instead of bursts.
+    pub fireworks: Option<crate::content::ClockTime>,
 }
 
 /// A one-off night inside a season phase (`seasons.ron` → `nights`): its own toast, look and
@@ -112,10 +117,15 @@ pub struct SpecialNightDef {
     /// Walk-in arrivals × (trains are separate: `trains_off`).
     #[serde(default = "one")]
     pub guest_rate: f32,
+    /// Walk-in arrivals × per hour from the opening (22, 23, 00, … o'clock; missing = 1.0),
+    /// on top of `guest_rate`: Silvestr's surge before midnight and its quiet right after.
+    #[serde(default)]
+    pub hour_mul: Vec<f32>,
     /// Guest archetype pick weight × mul (who comes tonight).
     #[serde(default)]
     pub mix: Vec<(String, f32)>,
-    /// Train ids that don't run tonight (the holiday timetable).
+    /// Train ids that don't run tonight (the holiday timetable). A train that runs only on a
+    /// special night says so itself (`trains.ron` → `only_on`).
     #[serde(default)]
     pub trains_off: Vec<String>,
     /// Random event ids that don't come tonight (a rowdy party on a quiet holy night).
@@ -127,6 +137,17 @@ pub struct SpecialNightDef {
     /// `follow_up` in `moments.ron` so the director never rolls them on other nights).
     #[serde(default)]
     pub moments: Vec<(crate::content::ClockTime, String)>,
+    /// The clock moment (Silvestr: 00:00): a toast `special_night.<id>.midnight` and, outside
+    /// the «Challenge», `confetti` hall dirt (paper streamers and confetti on the floor to
+    /// sweep; the render draws the floor's blots as confetti from then until the next night).
+    #[serde(default)]
+    pub midnight: Option<crate::content::ClockTime>,
+    /// Hall dirt (0–1) the midnight leaves on the floor.
+    #[serde(default)]
+    pub confetti: f32,
+    /// Endless: added to each town regular's chance to be due tonight (the lonely ones come).
+    #[serde(default)]
+    pub regulars_more: f32,
 }
 
 fn one() -> f32 {
@@ -144,6 +165,14 @@ impl SpecialNightDef {
     pub fn plan_key(&self) -> String {
         format!("special_night.{}.plan", self.id)
     }
+    /// The clock moment's toast (`midnight`).
+    pub fn midnight_key(&self) -> String {
+        format!("special_night.{}.midnight", self.id)
+    }
+    /// Walk-ins × in hour `hour` (0 = 22:00–23:00) on top of `guest_rate`.
+    pub fn hour_mul(&self, hour: usize) -> f32 {
+        self.hour_mul.get(hour).copied().unwrap_or(1.0)
+    }
 }
 
 /// `assets/data/seasons.ron`.
@@ -152,7 +181,7 @@ impl SpecialNightDef {
 pub struct SeasonsFile {
     pub phases: Vec<PhaseDef>,
     pub sandbox: Vec<SandboxPhase>,
-    /// One-off nights inside a phase (Štědrý večer).
+    /// One-off nights inside a phase (Štědrý večer, Silvestr).
     #[serde(default)]
     pub nights: Vec<SpecialNightDef>,
 }

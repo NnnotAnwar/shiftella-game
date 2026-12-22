@@ -848,6 +848,49 @@ fn christmas_eve_names_itself_in_the_ticker() {
     assert_eq!(last(&g), "Tonight · Štědrý večer");
 }
 
+/// Silvestr (sandbox winter night 30): its day-start toast names it, its midnight is a toast
+/// of its own in the ticker, and a student party that night reads as New Year's Eve's.
+#[test]
+fn silvestr_names_itself_and_its_midnight_in_the_ticker() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_sandbox(
+        &c,
+        sim::SandboxSetup {
+            seed: 7,
+            ..Default::default()
+        },
+    );
+    g.world.debug_set_season(3);
+    g.world.night = 30;
+    let last = |g: &GameScreen| g.ticker.last().map(|t| t.text.clone()).unwrap_or_default();
+    g.handle_event(
+        &c,
+        SimEvent::Toast {
+            key: "special_night.silvestr.toast".into(),
+        },
+        Some(&loc),
+    );
+    assert_eq!(last(&g), "Tonight · Silvestr");
+    g.handle_event(
+        &c,
+        SimEvent::Toast {
+            key: "special_night.silvestr.midnight".into(),
+        },
+        Some(&loc),
+    );
+    assert_eq!(last(&g), "Happy New Year! Fireworks over the town.");
+    g.handle_event(
+        &c,
+        SimEvent::EventStarted {
+            id: "student_party".into(),
+        },
+        Some(&loc),
+    );
+    assert_eq!(last(&g), "New Year's Eve — students between parties");
+}
+
 #[test]
 fn a_day_coach_mark_lapses_when_the_night_starts() {
     let c = content();

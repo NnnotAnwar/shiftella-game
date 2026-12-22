@@ -162,7 +162,7 @@ pub(crate) fn snap_sized(
         _ => 0.0,
     };
     let train = w.phase == Phase::Night
-        && super::logic::train_minutes(content)
+        && super::logic::train_minutes(w, content)
             .iter()
             .any(|t| (*t as i64 - w.minute() as i64).abs() <= 1);
     let seed = super::rng::hash_str(&format!("{}:{}:{}", w.seed, w.night, w.tick)) as u32;

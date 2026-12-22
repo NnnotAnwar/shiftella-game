@@ -23,6 +23,10 @@
         (id: "Rn 333", kind: Phantom, from: "adamov", to: "holesovice", arrives: "03:33", guests: (0, 0), guest: "night_wanderer",
          announce_if: [NightAtLeast(30), WindowLightOn, Not(VarIs("offer", "accepted"))]),
         (id: "R 815", kind: Express, from: "frydlant", to: "beroun", arrives: "05:20", guests: (3, 6), guest: "train_crew"),
+        // Silvestr only (seasons.ron → nights; never in the «Challenge»): the New Year's night
+        // service brings people home from the celebrations in town
+        (id: "Os 3112", kind: Regional, from: "beroun", to: "holesovice", arrives: "00:40", guests: (3, 6), guest: "clubbers",
+         only_on: "silvestr"),
     ],
     announce_arrival: "train.announce.arrival",
     announce_delay: "train.announce.delay",

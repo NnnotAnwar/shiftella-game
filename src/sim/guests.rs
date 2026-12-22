@@ -1551,8 +1551,9 @@ fn arrival_rate(w: &World, content: &Content, hour: usize) -> f32 {
     let rivals = super::challenge::demand_mul(w);
     // Endless: a happening night on the town's calendar (exactly 1.0 otherwise)
     let town = super::town_life::rate_mul(w);
-    // a special night (Štědrý večer): fewer walk-ins (exactly 1.0 otherwise and in the Challenge)
-    let special = super::special_night::rate_mul(w, content);
+    // a special night: fewer walk-ins on Štědrý večer, Silvestr's surge before midnight
+    // (exactly 1.0 otherwise and in the Challenge)
+    let special = super::special_night::rate_mul(w, content, hour);
     BASE_PARTIES_PER_HOUR / 60.0
         * shape
         * rep
@@ -1590,7 +1591,7 @@ pub(crate) fn pick_archetype(w: &mut World, content: &Content, hour: usize) -> O
                         .unwrap_or(1.0)
                     // Endless: tonight's happening brings its people (1.0 otherwise)
                     * super::town_life::mix_mul(w, &g.id)
-                    // a special night: the people with nowhere else to be (1.0 otherwise)
+                    // a special night: who comes tonight (1.0 otherwise)
                     * super::special_night::mix_mul(w, content, &g.id)
                     // a hall that feels like home draws rarer night guests (purchases)
                     + super::purchases::rare_weight(w, &g.id),

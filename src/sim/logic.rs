@@ -96,11 +96,13 @@ fn finished_visits<'a>(w: &'a World, regular: &str) -> Vec<&'a VisitRecord> {
     v
 }
 
-pub(crate) fn train_minutes(content: &Content) -> Vec<u32> {
+/// Tonight's train minutes (a train that runs only on a special night counts on that night).
+pub(crate) fn train_minutes(w: &World, content: &Content) -> Vec<u32> {
     content
         .trains
         .trains
         .iter()
+        .filter(|t| !super::special_night::not_in_timetable(w, content, t))
         .filter_map(|t| {
             let m = t.arrives.minutes_since_open();
             (0..480).contains(&m).then_some(m as u32)
@@ -217,7 +219,7 @@ pub(crate) fn cond(
         WindowLightOn => w.window_light_on(content),
         TrainNear(n) => {
             w.phase == Phase::Night
-                && train_minutes(content)
+                && train_minutes(w, content)
                     .iter()
                     .any(|t| (*t as i64 - w.minute() as i64).unsigned_abs() <= *n as u64)
         }

@@ -109,6 +109,7 @@ pub mod exterior;
 pub mod facade;
 pub mod faces;
 mod festive;
+pub mod fireworks;
 mod floor_fx;
 mod furniture;
 mod handson;

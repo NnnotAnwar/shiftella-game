@@ -593,13 +593,15 @@ pub(crate) fn on_night_start(w: &mut World, content: &Content) {
     let d = &data().regulars;
     if night >= d.from_night && endless(w) {
         let mut r = roll(w, night, "regulars_due");
+        // a special night may bring the lonely ones (Silvestr; 0.0 otherwise)
+        let more = super::special_night::regulars_more(w, content);
         let due: Vec<usize> = w
             .town_life
             .regulars
             .iter()
             .enumerate()
             .filter(|(_, x)| {
-                let p = d.visit_chance + d.trust_chance * x.trust / 100.0;
+                let p = d.visit_chance + d.trust_chance * x.trust / 100.0 + more;
                 r.chance(p.clamp(0.0, 1.0))
             })
             .map(|(i, _)| i)
