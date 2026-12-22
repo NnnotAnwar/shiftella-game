@@ -399,7 +399,8 @@ fn card(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let pr = Rect::new((s.w - w) / 2.0, ((s.h - h) / 2.0).max(84.0), w, h);
     g.anchors.push(("signature", pr));
     ui.region(pr);
-    ui.glass(pr, &Glass::panel());
+    // solid: by day it lies over the planner, whose lines showed through the glass
+    ui.glass(pr, &Glass::panel().solid());
     let (body, close) = ui.panel_header(pr, loc.tr("signature.title"), None, None);
     if close {
         g.close_signature();
