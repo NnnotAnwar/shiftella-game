@@ -760,7 +760,12 @@ morning's candidates (replacing the weakest if the list is full). `Highlight.bef
 `BotConfig.build` (default true): an attentive bot builds for the regulars, opens the back room
 once it has the price + 8 000 to spare, and buys the cheapest attic piece with 6 000 to spare
 (not when `thrifty`). `build: false` = a player who never builds (tested: the story still ends
-in the light). The bot never starts a restoration (§11.7), so the balance numbers don't move.
+in the light). The bot never starts a café restoration (§11.7), so the balance numbers don't
+move. «A gift to the town» (§11.7) it builds stage by stage (`bot::build_town_gift`) only
+with every debt payment still due put aside — to the story's end, the final 30 000 too —
+plus a cushion (Classic 10 000, else 5 000): on Classic that doesn't happen before the final
+payment is safe, so the light endings stay where they were; a Cozy story buys the bench in
+some runs (night 26+), a sandbox all three once it has the money.
 
 ### 11.7 «Lida's café, restored» (`restore.ron`, `sim::restore`)
 A late-game money sink: six projects (3 000–14 000 Kč, 47 500 together), each from a night
@@ -780,6 +785,20 @@ don't come, Karolina says her own (`restore.<id>.own`) from `fallback_at` (02:30
 the log, the planner row glows that day until the panel is opened. Works in Story, Sandbox and
 Challenge.
 The platform clock, once restored, runs with the game clock and stands still in minute 03:33.
+
+**«A gift to the town»** (0.4.3; `RestoreDef.town`, `after`): three more projects of the same
+kind for the final act, a chain outside the café — `bench` (6 000, a night) → `awning`
+(12 000, two nights) → `book_box` (8 000, a night), from night 20 in every mode; each needs
+the one before finished (`RestoreStatus::After { id }`, `Command::Restore` → `Locked`).
+Coziness 0.5 / 1.0 / 0.5 under the shared cap (`max_bonus` 8 → 10: a player who never builds
+it plays exactly as before). `RestoreView.{done, total}` count the café's six,
+`town_done` / `town_total` / `town()` / `town_current()` the gift; `available` both.
+Its first day (night 20) `SimEvent::TownGiftHint` fires once per save
+(`RestoreState.town_hint_night`, serde-defaulted). `World::town_gift_next(&c)` = the stage
+that can start today (the bot's). Render: `render::restore::TownSpots::new(door)` (left of
+the door in the back wall the bench, right of it the book box, the awning over the bench and
+the door), drawn with the people out on the sidewalk; `town_lights` / `draw_town_pools` for
+the warm light. A café with its door in the front wall (an old 0.3 save) doesn't draw it.
 ### 11.8 Decor that does a little something (0.3.11, `sim::decor`)
 
 Eleven decor pieces (`furniture.ron` → `perks`) each do one small, readable thing, shown as a

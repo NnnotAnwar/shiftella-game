@@ -5,10 +5,14 @@
 // one-time line on the first night after (`who`, a regular — or Karolina herself when they
 // don't come in by `fallback_at`) and `coziness` points on the meter (together capped by
 // `max_bonus`, like the corners). `needs` = a piece that must stand in the café to start.
+// `after` = a project that must be finished first. `town: true` = a stage of «A gift to the
+// town» (the sidewalk by the door, its own section of the panel; one chain, each stage after
+// the one before).
 // `look` = what the render changes. Keys restore.<id>.name / .desc / .line / .own.
 #![enable(implicit_some)]
 (
-    max_bonus: 8.0,
+    // the café's six give 8.0, the town's gift 2.0
+    max_bonus: 10.0,
     // the regular's line waits for them from the doors opening; Karolina says hers from here
     fallback_at: "02:30",
     projects: [
@@ -26,5 +30,14 @@
         // still for that one minute (the canon's wall clock, design/story/characters.md §3.3)
         (id: "clock", look: Clock, price: 14000, from_night: 24, days: 2, coziness: 1.5,
          who: "radek"),
+        // «A gift to the town» (the final act's goal; sandbox: from night 20 too): the
+        // sidewalk by the door becomes a dry, lit place to wait for the night trains. The
+        // player-bot buys a stage only with every payment still due put aside (sim::bot).
+        (id: "bench", look: Bench, price: 6000, from_night: 20, days: 1, coziness: 0.5,
+         who: "mirek", town: true),
+        (id: "awning", look: Awning, price: 12000, from_night: 20, days: 2, coziness: 1.0,
+         who: "hana", after: "bench", town: true),
+        (id: "book_box", look: BookBox, price: 8000, from_night: 20, days: 1, coziness: 0.5,
+         who: "vera", after: "awning", town: true),
     ],
 )

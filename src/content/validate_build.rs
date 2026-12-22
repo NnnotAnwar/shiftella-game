@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::{Index, check_placeholders, duplicates};
-use crate::content::build::{ATTIC_FLAG, WishWho};
+use crate::content::build::{ATTIC_FLAG, RestoreDef, WishWho};
 use crate::content::handson::logic::{XRef, visit_conds, visit_fx};
 use crate::content::handson::{Cond, Fx};
 use crate::content::{BuildCategory, Content};
@@ -243,7 +243,7 @@ fn validate_restore(c: &Content, ix: &Index<'_>, out: &mut Vec<String>) {
         out.push("restore.ron: fallback_at must be within the night".into());
     }
     let mut looks = Vec::new();
-    for p in &r.projects {
+    for (own, p) in r.projects.iter().enumerate() {
         let ctx = format!("restore.ron `{}`", p.id);
         if p.price == 0 {
             out.push(format!("{ctx}: price must be > 0"));
@@ -266,6 +266,33 @@ fn validate_restore(c: &Content, ix: &Index<'_>, out: &mut Vec<String>) {
             out.push(format!("{ctx}: look {:?} used twice", p.look));
         }
         looks.push(p.look);
+        // a stage comes after an earlier project of its own kind (the café's or the town's)
+        if let Some(a) = &p.after {
+            match r.projects.iter().position(|q| &q.id == a) {
+                None => out.push(format!("{ctx}: after unknown project `{a}`")),
+                Some(i) if i >= own => {
+                    out.push(format!("{ctx}: after `{a}` must be listed before it"))
+                }
+                Some(i) if r.projects[i].town != p.town => {
+                    out.push(format!("{ctx}: after `{a}`, a project of the other list"))
+                }
+                Some(i) if r.projects[i].from_night > p.from_night => {
+                    out.push(format!("{ctx}: offered before `{a}` is"))
+                }
+                _ => {}
+            }
+        }
+    }
+    // the town's gift is one chain: every stage but the first follows the one before it
+    let town: Vec<&RestoreDef> = r.projects.iter().filter(|p| p.town).collect();
+    for (i, p) in town.iter().enumerate() {
+        let want = i.checked_sub(1).map(|j| town[j].id.as_str());
+        if p.after.as_deref() != want {
+            out.push(format!(
+                "restore.ron `{}`: a town stage must follow the previous one ({want:?})",
+                p.id
+            ));
+        }
     }
 }
 

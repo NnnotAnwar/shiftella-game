@@ -535,14 +535,12 @@ fn mood_chip(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
 
 /// What the top ticker shows: the latest log line, or the day / empty-log line when there is
 /// none. On the first day a restoration can start, Karolina's hint stays there until the
-/// Restore panel is opened (QA 2026-12-17: the day's new wishes pushed it out at once).
+/// Restore panel is opened (QA 2026-12-17: the day's new wishes pushed it out at once); on
+/// the town gift's first day, its own line.
 pub(crate) fn ticker_line(g: &GameScreen, loc: &Locale) -> (Icon, String, String) {
     if super::restore_ui::row_glows(g) {
-        return (
-            Icon::Sparkle,
-            String::new(),
-            super::restore_ui::hint_line(loc),
-        );
+        let (icon, line) = super::restore_ui::glow_hint(g, loc);
+        return (icon, String::new(), line);
     }
     match g.ticker.last() {
         Some(tk) => (tk.icon, tk.time.clone(), tk.text.clone()),

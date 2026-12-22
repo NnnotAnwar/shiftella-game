@@ -51,6 +51,8 @@ pub struct RestoreState {
     pub line_night: u32,
     /// The night whose day brought the first-unlock hint (0 = not yet; once per save).
     pub hint_night: u32,
+    /// The same for «A gift to the town» (its first stage's day; once per save).
+    pub town_hint_night: u32,
 }
 
 /// Where a project stands, for the planner's card.
@@ -60,6 +62,8 @@ pub enum RestoreStatus {
     Locked { night: u32 },
     /// The piece it restores isn't in the café (`furniture.<def>.name`).
     Needs { def: String },
+    /// A stage waiting for the stage before it (`restore.<id>.name`) to be finished.
+    After { id: String },
     /// Can start today (with the money).
     Available,
     /// The craftsman is at work; done at the morning of `ready`. `undo` = bought today.
@@ -76,16 +80,40 @@ pub struct RestoreCard {
     pub days: u32,
     pub coziness: f32,
     pub status: RestoreStatus,
+    /// A stage of «A gift to the town» (its own section of the panel).
+    pub town: bool,
 }
 
 /// The planner's «Lida's café, restored» list.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RestoreView {
+    /// Every project, the café's and the town's stages (`RestoreCard::town`), in data order.
     pub cards: Vec<RestoreCard>,
+    /// The café's projects finished / in all («2 of 6 restored»).
     pub done: usize,
     pub total: usize,
-    /// Projects that can start today (for the planner button's count).
+    /// The town's gift: stages finished / in all.
+    pub town_done: usize,
+    pub town_total: usize,
+    /// Projects that can start today, both lists (for the planner button's count).
     pub available: usize,
+}
+
+impl RestoreView {
+    /// The café's projects.
+    pub fn cafe(&self) -> impl Iterator<Item = &RestoreCard> {
+        self.cards.iter().filter(|c| !c.town)
+    }
+    /// «A gift to the town»'s stages, in order.
+    pub fn town(&self) -> impl Iterator<Item = &RestoreCard> {
+        self.cards.iter().filter(|c| c.town)
+    }
+    /// The town's stage to show: the first one not finished (the last when all are).
+    pub fn town_current(&self) -> Option<&RestoreCard> {
+        self.town()
+            .find(|c| !matches!(c.status, RestoreStatus::Done { .. }))
+            .or_else(|| self.town().last())
+    }
 }
 
 /// What the café's art shows: the project's look and whether it's finished (else in progress).
@@ -110,6 +138,15 @@ fn status(w: &World, content: &Content, def: &RestoreDef) -> RestoreStatus {
             night: def.from_night,
         };
     }
+    if let Some(a) = &def.after
+        && w.build
+            .restore
+            .projects
+            .get(a)
+            .is_none_or(|p| p.done.is_none())
+    {
+        return RestoreStatus::After { id: a.clone() };
+    }
     if let Some(n) = &def.needs
         && !w.furniture.iter().any(|p| &p.def == n)
         && content.furniture_def(n).is_some()
@@ -131,7 +168,9 @@ pub(crate) fn start(w: &mut World, content: &Content, id: &str) -> Result<(), Co
     match status(w, content, def) {
         RestoreStatus::Available => {}
         RestoreStatus::Locked { .. } => return Err(CommandError::NotUnlocked),
-        RestoreStatus::Needs { .. } => return Err(CommandError::Locked),
+        RestoreStatus::Needs { .. } | RestoreStatus::After { .. } => {
+            return Err(CommandError::Locked);
+        }
         RestoreStatus::InProgress { .. } | RestoreStatus::Done { .. } => {
             return Err(CommandError::AlreadyPlaced);
         }
@@ -200,6 +239,18 @@ pub(crate) fn on_day_start(w: &mut World, content: &Content) {
     {
         w.build.restore.hint_night = night;
         w.emit(SimEvent::RestoreHint);
+    }
+    // the town's gift has its own first day (the final act's)
+    if w.build.restore.town_hint_night == 0
+        && content
+            .build
+            .restore
+            .projects
+            .iter()
+            .any(|d| d.town && d.after.is_none() && d.from_night <= night)
+    {
+        w.build.restore.town_hint_night = night;
+        w.emit(SimEvent::TownGiftHint);
     }
     let mut finished = Vec::new();
     for def in &content.build.restore.projects {
@@ -307,18 +358,24 @@ impl World {
                 days: d.days.max(1),
                 coziness: d.coziness,
                 status: status(self, content, d),
+                town: d.town,
             })
             .collect();
-        RestoreView {
-            done: cards
+        let done = |town: bool| {
+            cards
                 .iter()
-                .filter(|c| matches!(c.status, RestoreStatus::Done { .. }))
-                .count(),
+                .filter(|c| c.town == town && matches!(c.status, RestoreStatus::Done { .. }))
+                .count()
+        };
+        RestoreView {
+            done: done(false),
+            total: cards.iter().filter(|c| !c.town).count(),
+            town_done: done(true),
+            town_total: cards.iter().filter(|c| c.town).count(),
             available: cards
                 .iter()
                 .filter(|c| c.status == RestoreStatus::Available)
                 .count(),
-            total: cards.len(),
             cards,
         }
     }
@@ -361,10 +418,28 @@ impl World {
         coziness_bonus(self, content)
     }
 
+    /// The next stage of «A gift to the town» that can start today, if any (the bot's).
+    pub fn town_gift_next(&self, content: &Content) -> Option<(String, u32)> {
+        content
+            .build
+            .restore
+            .projects
+            .iter()
+            .filter(|d| d.town)
+            .find(|d| status(self, content, d) == RestoreStatus::Available)
+            .map(|d| (d.id.clone(), d.price))
+    }
+
     /// Debug helper (screenshots): today is the first-unlock day — the hint is (re)sent.
     pub fn debug_restore_hint(&mut self) {
         self.build.restore.hint_night = self.night;
         self.emit(SimEvent::RestoreHint);
+    }
+
+    /// Debug helper (screenshots): today is the town gift's first day — its hint is (re)sent.
+    pub fn debug_town_hint(&mut self) {
+        self.build.restore.town_hint_night = self.night;
+        self.emit(SimEvent::TownGiftHint);
     }
 
     /// Debug helper (screenshots): a project as if bought `days` ago — in progress, or done

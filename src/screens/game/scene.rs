@@ -1002,6 +1002,26 @@ impl WorldScene {
                     push_actor(&mut oq, a, pose, t);
                 }
             }
+            // «A gift to the town» on the sidewalk by the door: the bench, the book box and,
+            // over everything out there, the awning
+            if let Some(d) = self.door_x.filter(|_| self.door_above)
+                && vis.restore.town()
+            {
+                let art = vis.restore;
+                let sp = restore::TownSpots::new(d);
+                let lit = if blackout { 0.0 } else { level.clamp(0.3, 1.0) };
+                oq.push_custom(-1.0e6, move || restore::draw_town_pools(sp, art, lit));
+                let b = sp.bench;
+                oq.push_custom(b.y, move || restore::draw_town_bench(b, art.bench));
+                let bb = sp.book_box;
+                oq.push_custom(bb.y, move || {
+                    restore::draw_town_book_box(bb, art.book_box, lit, t)
+                });
+                let (x0, x1, y) = sp.awning;
+                oq.push_custom(y + 0.5, move || {
+                    restore::draw_town_awning(x0, x1, y, art.awning, lit, t)
+                });
+            }
             oq.flush();
         }
         crate::profile::mark("world.outside_people");
@@ -1590,6 +1610,12 @@ impl WorldScene {
             if let Some(l) = door_light(d, -1.9 * TILE, cafe) {
                 lighting.add_light(l);
             }
+            // the town's gift: the awning's bulbs and the book box's lamp
+            if !blackout {
+                for l in restore::town_lights(restore::TownSpots::new(d), vis.restore) {
+                    lighting.add_light(l);
+                }
+            }
         }
         let spill = if sold {
             promo_window.filter(|_| sold_lit).map(|w| (w, 1.0))
@@ -1709,6 +1735,18 @@ impl WorldScene {
             && let Some(f) = &self.fairy
         {
             f.draw_glow(1.0, t);
+        }
+        // the town's gift: its bulbs and the book box's lamp
+        if vis.restore.town()
+            && !blackout
+            && let Some(d) = self.door_x.filter(|_| self.door_above)
+        {
+            restore::draw_town_glow(
+                restore::TownSpots::new(d),
+                vis.restore,
+                level.clamp(0.3, 1.0),
+                t,
+            );
         }
         // breath puffs for people out on the cold pavement
         if look.breath > 0.01 {

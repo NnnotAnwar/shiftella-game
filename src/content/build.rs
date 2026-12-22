@@ -202,6 +202,12 @@ pub enum RestoreLook {
     Parquet,
     /// The old platform clock on the back wall (stands still at 3:33 for a minute).
     Clock,
+    /// «A gift to the town»: Lida's platform bench by the café's door, out on the sidewalk.
+    Bench,
+    /// «A gift to the town»: a glass awning with warm bulbs over the door and the bench.
+    Awning,
+    /// «A gift to the town»: an old phone booth turned into a book box (a knihobudka).
+    BookBox,
 }
 
 /// One restoration project (`restore.ron`). Keys `restore.<id>.name` (the card title),
@@ -225,6 +231,13 @@ pub struct RestoreDef {
     /// A furniture id that must stand in the café to start it.
     #[serde(default)]
     pub needs: Option<String>,
+    /// A project that must be finished first (a stage of a longer project).
+    #[serde(default)]
+    pub after: Option<String>,
+    /// A stage of «A gift to the town» (the sidewalk outside the door), shown in its own
+    /// section of the panel and not counted in the café's «N of 6 restored».
+    #[serde(default)]
+    pub town: bool,
 }
 
 impl RestoreDef {
@@ -429,5 +442,11 @@ pub const UI_KEYS: &[(&str, &[&str])] = &[
     ("ui.restore.cancelled", &["money"]),
     ("ui.restore.hint", &[]),
     ("ui.restore.attic_short", &[]),
+    ("ui.restore.town.title", &[]),
+    ("ui.restore.town.stage", &["n", "total"]),
+    ("ui.restore.town.after", &["name"]),
+    ("ui.restore.town.finished", &[]),
+    ("ui.restore.town.built", &["name"]),
+    ("ui.restore.town.hint", &[]),
     ("bux.tip.perk.near_door", &["n"]),
 ];

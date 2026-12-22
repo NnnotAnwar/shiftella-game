@@ -1631,3 +1631,29 @@ fn a_waiting_guests_face_turns_impatient_then_smiles_once_served() {
     p.served_at = None;
     assert_eq!(super::scene::guest_expression(&p), Expression::Neutral);
 }
+
+/// «A gift to the town»: its first day holds the ticker with its own line (not the café
+/// restorations' hint), until the Restore panel is opened.
+#[test]
+fn the_town_gift_hint_holds_the_ticker_with_its_own_line() {
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", true);
+    g.fast_forward(&c, &loc, 20, None, true);
+    g.summary = None;
+    g.world.debug_town_hint();
+    for e in g.world.drain_events() {
+        g.handle_event(&c, e, Some(&loc));
+    }
+    let hint = super::restore_ui::town_hint_line(&loc);
+    assert_ne!(hint, super::restore_ui::hint_line(&loc));
+    assert!(g.ticker.iter().any(|t| t.text == hint));
+    g.push_ticker(Icon::Build, "New wish: a departures board".into());
+    assert_eq!(super::hud::ticker_line(&g, &loc).2, hint);
+    super::restore_ui::toggle(&mut g);
+    assert_eq!(
+        super::hud::ticker_line(&g, &loc).2,
+        "New wish: a departures board"
+    );
+}

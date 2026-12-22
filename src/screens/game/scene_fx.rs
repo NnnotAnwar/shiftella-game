@@ -157,6 +157,9 @@ pub fn restore_art(world: &World, content: &Content) -> RestoreArt {
             RestoreLook::Parquet => art.parquet = stage,
             RestoreLook::Brass => art.brass = stage,
             RestoreLook::Jukebox => art.jukebox = stage,
+            RestoreLook::Bench => art.bench = stage,
+            RestoreLook::Awning => art.awning = stage,
+            RestoreLook::BookBox => art.book_box = stage,
         }
     }
     art

@@ -742,6 +742,14 @@ Times are UTC; `+12.3s` is the time since the start of that run.
   cosier, and the regular who remembers it says a word the first night after. The journal's
   header shows how many are restored. The first day one can start, Karolina mentions it in
   the log and the Restore button glows softly until you open it. Optional — a late-game place for the money.
+* **A gift to the town** (the same panel, on top; from night 20 in every mode). The final
+  act's goal: the sidewalk by the café's door becomes a dry, lit place to wait for the
+  night trains, in three stages, each after the one before — Lida's old platform bench
+  (6 000 Kč, a night), a glass awning with warm bulbs over the door and the bench
+  (12 000 Kč, two nights), and the station's last phone booth turned into a book box
+  (8 000 Kč, a night). Each shows on the sidewalk while it's being made (a tarp, the posts
+  and a ladder) and once done; each gives a little coziness and a regular's word (Mirek,
+  Hana, Vera). On Classic every koruna spent here is one not saved for the final payment.
 * **Before / after.** When the hall changed noticeably during the day (a new corner, the
   back room, clearly cosier), the next morning's polaroids include a *before / after* print:
   the same spot last night and tonight, side by side.
@@ -770,6 +778,9 @@ the before / after polaroid picked); `SHIFTELLA_NIGHT` overrides the night.
 Restoration scenes: `SHIFTELLA_SCENE=restore` (day 24, the panel: two done, one started
 today; `SHIFTELLA_RESTORE=planner` = the same day, panel closed) with `SHIFTELLA_RESTORE=work` (every project in progress), `done` (all restored), `hint` (with `SHIFTELLA_NIGHT=10`: the first-unlock day's log line and glowing row) or
 `vignette` (all restored, Mirek's line on screen) — night 24 at `SHIFTELLA_TIME` (01:30).
+The town's gift: `SHIFTELLA_RESTORE=town` (its three stages done, the night), `town_work`
+(the bench done, the awning in progress), `town_panel` (the day: the bench done, the awning
+on offer, the panel open), `town_hint` (its first day's log line; `SHIFTELLA_NIGHT=20`).
 Character card scenes: `SHIFTELLA_SCENE=crew_karolina|crew_helper|crew_classic|crew_day|crew_hire`
 (story night 8 at 00:30 unless `SHIFTELLA_NIGHT` / `SHIFTELLA_TIME` say otherwise;
 `crew_classic` plays the story on Classic, `crew_day` opens the card in the day phase).

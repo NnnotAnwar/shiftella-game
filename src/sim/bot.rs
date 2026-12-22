@@ -219,6 +219,7 @@ impl PlayerBot {
             if !self.cfg.thrifty {
                 build_extras(w, content);
                 build_for_guests(w, content);
+                build_town_gift(w, content);
             }
         }
         let _ = w.apply(content, Command::PublishSchedule);
@@ -1602,6 +1603,33 @@ pub fn build_extras(w: &mut World, content: &Content) {
         && free >= o.price as i64 + 20_000
     {
         let _ = w.apply(content, Command::BuyAtticPiece { id: o.id.clone() });
+    }
+}
+
+/// «A gift to the town» (`restore.ron`, `town: true`): the next stage, but only with every
+/// debt payment still due put aside — to the story's end, the final one too — and a cushion
+/// (Classic 10 000, else 5 000): a careful player never risks the café for a bench. On
+/// Classic that is rarely before the final payment is safe, so the balance doesn't move.
+pub fn build_town_gift(w: &mut World, content: &Content) {
+    let Some((id, price)) = w.town_gift_next(content) else {
+        return;
+    };
+    let due: i64 = if w.mode() == Mode::Story {
+        (w.night()..=content.story.nights_total)
+            .filter_map(|n| content.story.payment_on(n))
+            .map(|p| p.amount)
+            .sum::<i64>()
+            .min(w.debt().max(0))
+    } else {
+        0
+    };
+    let cushion = if w.difficulty() == Difficulty::Classic {
+        10_000
+    } else {
+        5_000
+    };
+    if w.money() - due >= price as i64 + cushion {
+        let _ = w.apply(content, Command::Restore { id });
     }
 }
 

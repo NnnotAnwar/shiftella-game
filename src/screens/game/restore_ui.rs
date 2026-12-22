@@ -15,7 +15,7 @@ use crate::i18n::{format_decimal, format_money};
 use crate::settings::Locale;
 use crate::ui::draw::{fill_rrect, with_a};
 use crate::ui::{Align, Button, Glass, Icon, RectExt, ToastKind, Ui, draw_icon};
-use sim::{AgentRef, RestoreCard, RestoreStatus, SimEvent};
+use sim::{AgentRef, RestoreCard, RestoreStatus, RestoreView, SimEvent};
 
 /// The panel width (the café stays visible around it).
 const W: f32 = 640.0;
@@ -24,6 +24,10 @@ const W: f32 = 640.0;
 const CARD_H: f32 = 120.0;
 /// The most lines a project's story gets on its card.
 const DESC_LINES: usize = 3;
+/// «A gift to the town»'s row when it is a single line (not yet offered, or finished).
+const TOWN_SLIM_H: f32 = 30.0;
+/// Its header over the current stage's card.
+const TOWN_HEAD_H: f32 = 24.0;
 
 /// The icon of a project.
 pub fn look_icon(look: RestoreLook) -> Icon {
@@ -34,6 +38,9 @@ pub fn look_icon(look: RestoreLook) -> Icon {
         RestoreLook::Jukebox => Icon::Vinyl,
         RestoreLook::Parquet => Icon::Sparkle,
         RestoreLook::Clock => Icon::Clock,
+        RestoreLook::Bench => Icon::Train,
+        RestoreLook::Awning => Icon::Rain,
+        RestoreLook::BookBox => Icon::Book,
     }
 }
 
@@ -48,9 +55,22 @@ pub fn panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let s = ui.screen();
     let w = (s.w - 24.0).min(W);
     let view = g.world.restorations(content);
-    let rows = view.cards.len().div_ceil(2).max(1) as f32;
+    let cafe: Vec<RestoreCard> = view.cafe().cloned().collect();
+    let rows = cafe.len().div_ceil(2).max(1) as f32;
     let ch = card_h();
-    let h = 44.0 + 10.0 + rows * (ch + 8.0) + 4.0;
+    let gap = 8.0;
+    // «A gift to the town» on top: the current stage's card while it runs, one line before
+    // it is offered and once it is finished
+    let town = view.town_current().cloned();
+    let town_full = town.as_ref().is_some_and(|c| {
+        view.town_done < view.town_total && !matches!(c.status, RestoreStatus::Locked { .. })
+    });
+    let town_h = match &town {
+        None => 0.0,
+        Some(_) if town_full => TOWN_HEAD_H + ch + gap,
+        Some(_) => TOWN_SLIM_H + gap,
+    };
+    let h = 44.0 + 10.0 + town_h + rows * (ch + gap) + 4.0;
     let pr = Rect::new((s.w - w) / 2.0, 88.0, w, h.min(s.h - 160.0));
     g.anchors.push(("panel", pr));
     ui.region(pr);
@@ -69,22 +89,138 @@ pub fn panel(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
     let day = g.world.phase() == sim::Phase::Day;
     let c = body.inset_xy(12.0, 10.0);
-    let gap = 8.0;
     // a large UI scale and text size on a small screen: the cards scroll (the last row used
     // to be left out, so two projects could not be started at all)
-    let content_h = rows * (ch + gap) - gap;
+    let content_h = town_h + rows * (ch + gap) - gap;
     let scrolls = content_h > c.h + 0.5;
-    let cw = (c.w - gap - if scrolls { 10.0 } else { 0.0 }) / 2.0;
+    let full_w = c.w - if scrolls { 10.0 } else { 0.0 };
+    let cw = (full_w - gap) / 2.0;
     let sa = ui.begin_scroll("restore_cards", c, content_h);
-    for (i, card) in view.cards.iter().enumerate() {
+    if let Some(card) = &town {
+        let r = Rect::new(c.x, sa.top(), full_w, town_h - gap);
+        if sa.visible(r.y, r.h) {
+            town_section(g, ui, cx, r, &view, card, town_full, day);
+        }
+    }
+    let top = sa.top() + town_h;
+    for (i, card) in cafe.iter().enumerate() {
         let (col, row) = ((i % 2) as f32, (i / 2) as f32);
-        let r = Rect::new(c.x + col * (cw + gap), sa.top() + row * (ch + gap), cw, ch);
+        let r = Rect::new(c.x + col * (cw + gap), top + row * (ch + gap), cw, ch);
         if !sa.visible(r.y, r.h) {
             continue;
         }
         project_card(g, ui, cx, r, card, day);
     }
     ui.end_scroll(sa);
+}
+
+/// «A gift to the town»: a header (its name, the stage, a pip per stage) over the current
+/// stage's card — or one line while it isn't offered yet / once it is finished.
+#[allow(clippy::too_many_arguments)]
+fn town_section(
+    g: &mut GameScreen,
+    ui: &mut Ui,
+    cx: &mut Ctx,
+    r: Rect,
+    view: &RestoreView,
+    card: &RestoreCard,
+    full: bool,
+    day: bool,
+) {
+    let t = ui.theme.clone();
+    let loc = cx.loc;
+    let finished = view.town_done >= view.town_total;
+    let head = Rect::new(r.x, r.y, r.w, if full { TOWN_HEAD_H } else { r.h });
+    if !full {
+        ui.glass(head, &Glass::card());
+        if finished {
+            fill_rrect(head, 10.0, with_a(t.amber, 0.07));
+        }
+    }
+    let pad = if full { 4.0 } else { 12.0 };
+    let icol = if finished { t.amber } else { t.violet_400 };
+    draw_icon(
+        Icon::Heart,
+        vec2(head.x + pad + 6.0, head.center_y()),
+        12.0,
+        icol,
+    );
+    // the right side: the state (one line) or the stage and its pips (the card)
+    let right = if full {
+        let stage = view.town().position(|c| c.id == card.id).unwrap_or(0) + 1;
+        let txt = loc.trf(
+            "ui.restore.town.stage",
+            &[
+                ("n", &stage.to_string()),
+                ("total", &view.town_total.to_string()),
+            ],
+        );
+        let st = t.micro().color(t.indigo_300);
+        let pips = view.town_total as f32 * 12.0;
+        let tw = ui.fonts.measure(&txt, &st).min(head.w * 0.4);
+        let x = head.right() - pad - pips - 6.0 - tw;
+        ui.fonts.draw_fit(
+            &txt,
+            Rect::new(x, head.y, tw + 1.0, head.h),
+            &st,
+            Align::Left,
+            0.8,
+        );
+        for (i, c) in view.town().enumerate() {
+            let p = vec2(
+                head.right() - pad - pips + 6.0 + i as f32 * 12.0,
+                head.center_y(),
+            );
+            let col = match c.status {
+                RestoreStatus::Done { .. } => t.amber,
+                RestoreStatus::InProgress { .. } => t.violet_400,
+                _ => with_a(t.text_dim, 0.5),
+            };
+            draw_circle(p.x, p.y, 3.5, col);
+        }
+        tw + pips + 6.0
+    } else {
+        let (txt, icon, col) = match &card.status {
+            _ if finished => (
+                loc.tr_owned("ui.restore.town.finished"),
+                Icon::Check,
+                t.emerald_400,
+            ),
+            RestoreStatus::Locked { night } => (
+                loc.trf("ui.restore.locked", &[("night", &night.to_string())]),
+                Icon::Lock,
+                t.text_disabled,
+            ),
+            _ => (String::new(), Icon::Lock, t.text_dim),
+        };
+        let st = t.micro().color(col);
+        let tw = ui.fonts.measure(&txt, &st).min(head.w * 0.45);
+        let x = head.right() - pad - tw;
+        draw_icon(icon, vec2(x - 9.0, head.center_y()), 11.0, col);
+        ui.fonts.draw_fit(
+            &txt,
+            Rect::new(x, head.y, tw + 1.0, head.h),
+            &st,
+            Align::Left,
+            0.8,
+        );
+        tw + 18.0
+    };
+    let title = loc.tr_owned("ui.restore.town.title");
+    let tr = Rect::new(
+        head.x + pad + 18.0,
+        head.y,
+        (head.w - pad * 2.0 - 18.0 - right - 8.0).max(0.0),
+        head.h,
+    );
+    let st = ui
+        .fonts
+        .fit_width(&title, tr.w, &t.small_medium().color(t.text));
+    ui.fonts.draw_in(&title, tr, &st, Align::Left);
+    if full {
+        let cr = Rect::new(r.x, r.y + TOWN_HEAD_H, r.w, r.h - TOWN_HEAD_H);
+        project_card(g, ui, cx, cr, card, day);
+    }
 }
 
 fn project_card(
@@ -104,7 +240,7 @@ fn project_card(
     let done = matches!(p.status, RestoreStatus::Done { .. });
     let locked = matches!(
         p.status,
-        RestoreStatus::Locked { .. } | RestoreStatus::Needs { .. }
+        RestoreStatus::Locked { .. } | RestoreStatus::Needs { .. } | RestoreStatus::After { .. }
     );
     ui.glass(r, &Glass::card());
     let resp = ui.interact(ui.id(("restore_card", p.id.as_str())), r);
@@ -177,6 +313,15 @@ fn project_card(
             Icon::Lock,
             t.text_disabled,
         ),
+        RestoreStatus::After { id } => {
+            let name = loc.tr_owned(&format!("restore.{id}.name"));
+            state_text(
+                ui,
+                &loc.trf("ui.restore.town.after", &[("name", &name)]),
+                Icon::Lock,
+                t.text_disabled,
+            )
+        }
         RestoreStatus::Needs { def } => {
             let item = loc.tr_owned(&format!("furniture.{def}.name"));
             state_text(
@@ -343,11 +488,28 @@ pub fn hint_line(loc: &Locale) -> String {
     format!("{who}: {}", loc.tr("ui.restore.hint"))
 }
 
+/// Karolina's line on the first day «A gift to the town» can start.
+pub fn town_hint_line(loc: &Locale) -> String {
+    let who = loc.tr_owned("cast.player.name");
+    format!("{who}: {}", loc.tr("ui.restore.town.hint"))
+}
+
+/// The hint that holds the ticker while the Restore row glows: the town's on its first day,
+/// else the restorations' (`row_glows`).
+pub fn glow_hint(g: &GameScreen, loc: &Locale) -> (Icon, String) {
+    if g.world.build_state().restore.town_hint_night == g.world.night() {
+        (Icon::Heart, town_hint_line(loc))
+    } else {
+        (Icon::Sparkle, hint_line(loc))
+    }
+}
+
 /// The planner's Restore row glows: the first-unlock day, until the panel is opened.
 pub fn row_glows(g: &GameScreen) -> bool {
     let n = g.world.night();
     g.world.phase() == sim::Phase::Day
-        && g.world.build_state().restore.hint_night == n
+        && (g.world.build_state().restore.hint_night == n
+            || g.world.build_state().restore.town_hint_night == n)
         && g.restore_seen != n
 }
 
@@ -366,16 +528,29 @@ impl GameScreen {
                     return;
                 };
                 let name = loc.tr_owned(&def.name_key());
-                let title = loc.trf("ui.restore.finished", &[("name", &name)]);
-                let cozy = loc.trf(
+                let key = if def.town {
+                    "ui.restore.town.built"
+                } else {
+                    "ui.restore.finished"
+                };
+                let title = loc.trf(key, &[("name", &name)]);
+                let mut cozy = loc.trf(
                     "ui.restore.cozy",
                     &[("n", &format_decimal(loc.lang, def.coziness, 1))],
                 );
+                // the town's last stage: the whole gift is done
+                let view = self.world.restorations(content);
+                if def.town && view.town_done >= view.town_total {
+                    cozy = format!("{} · {cozy}", loc.tr("ui.restore.town.finished"));
+                }
                 self.push_ticker(look_icon(def.look), title.clone());
                 self.toast(ToastKind::Success, look_icon(def.look), title, Some(cozy));
             }
             SimEvent::RestoreHint => {
                 self.push_ticker(Icon::Sparkle, hint_line(loc));
+            }
+            SimEvent::TownGiftHint => {
+                self.push_ticker(Icon::Heart, town_hint_line(loc));
             }
             SimEvent::RestoreVignette { id, speaker, agent } => {
                 let Some(def) = content.build.restore_project(id) else {
@@ -434,6 +609,36 @@ pub fn scene_setup(
         // the first-unlock day: Karolina's hint in the log, the planner row glowing
         "hint" => {
             g.world.debug_restore_hint();
+            g.automation = false;
+            for e in g.world.drain_events() {
+                g.handle_event(content, e, Some(loc));
+            }
+            g.automation = true;
+        }
+        // «A gift to the town»: `town` (all three stages done, the night at `minute`),
+        // `town_work` (the bench done, the awning and… in progress: the night), `town_panel`
+        // (the day: the bench done, the awning on offer, the panel open), `town_hint` (its
+        // first day: the log line, the glowing row)
+        "town" | "town_work" => {
+            for id in ["bench", "awning", "book_box"] {
+                let done = variant == "town" || id == "bench";
+                if done || id == "awning" {
+                    g.world.debug_restore(content, id, done, true);
+                }
+            }
+            g.fast_forward(content, loc, night, Some(minute.unwrap_or(210)), true);
+            let _ = g.world.drain_events();
+        }
+        "town_panel" => {
+            g.world.debug_set_money(42_000);
+            for id in ["photos", "brass", "windows", "jukebox", "bench"] {
+                g.world.debug_restore(content, id, true, true);
+            }
+            let _ = g.world.drain_events();
+            g.panel = Some(Panel::Restore);
+        }
+        "town_hint" => {
+            g.world.debug_town_hint();
             g.automation = false;
             for e in g.world.drain_events() {
                 g.handle_event(content, e, Some(loc));

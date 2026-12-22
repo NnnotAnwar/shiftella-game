@@ -272,3 +272,113 @@ cs Půda
 en Attic
 uk Горище
 ru Чердак
+
+# --- «A gift to the town» (restore.ron, town: true): three stages outside the door --------
+
+ui.restore.town.title
+cs Dárek pro město
+en A gift to the town
+uk Подарунок місту
+ru Подарок городу
+
+ui.restore.town.stage
+cs Krok {n} z {total}
+en Stage {n} of {total}
+uk Етап {n} з {total}
+ru Этап {n} из {total}
+
+ui.restore.town.after
+cs Až po: {name}
+en After: {name}
+uk Після: {name}
+ru После: {name}
+
+ui.restore.town.finished
+cs Hotovo — teď patří všem
+en Finished — it's everyone's now
+uk Готово — тепер це для всіх
+ru Готово — теперь это для всех
+
+ui.restore.town.built
+cs Pro město: {name}
+en For the town: {name}
+uk Для міста: {name}
+ru Для города: {name}
+
+ui.restore.town.hint
+cs Lidi čekají na noční vlaky venku v dešti. Babička tam prý dávala lavičku… Plánovač má nápad.
+en People wait for the night trains out in the rain. Grandma used to put a bench out there… The planner has an idea.
+uk Люди чекають нічних потягів просто під дощем. Бабуся колись ставила там лавку… У планувальнику є ідея.
+ru Люди ждут ночных поездов прямо под дождём. Бабушка когда-то ставила там скамейку… В планировщике есть идея.
+
+restore.bench.name
+cs Lidina lavička
+en Lida's bench
+uk Лідина лавка
+ru Скамейка Лиды
+
+restore.bench.desc
+cs Babiččina stará lavička z nástupiště čeká na dvoře pod plachtou. Obrousit, natřít a postavit ke dveřím — ať mají cestující z nočních vlaků kde sedět.
+en Grandma's old platform bench waits in the yard under a tarp. Sanded, painted and set by the door, it gives the night trains' passengers a place to sit.
+uk Стара бабусина лавка з перону чекає у дворі під брезентом. Відшліфувати, пофарбувати й поставити біля дверей — щоб пасажирам нічних потягів було де сісти.
+ru Старая бабушкина скамейка с перрона ждёт во дворе под брезентом. Зашкурить, покрасить и поставить у двери — пусть пассажирам ночных поездов будет где присесть.
+
+restore.bench.line
+cs Lidina lavička! Čekával jsem na ní na lidi z posledního vlaku. Od té doby čtyřicet let stojím.
+en Lida's bench! I used to wait on it for fares off the last train. I've been standing for forty years since.
+uk Лідина лавка! Я колись чекав на ній пасажирів з останнього потяга. Відтоді сорок років стою.
+ru Скамейка Лиды! Я на ней ждал пассажиров с последнего поезда. С тех пор сорок лет стою.
+
+restore.bench.own
+cs Na lavičce už někdo sedí a čeká na vlak ve 2:10. Babička by mu donesla čaj.
+en Someone's already on the bench, waiting for the 2:10. Grandma would have taken them tea.
+uk На лавці вже хтось сидить, чекає потяга о 2:10. Бабуся винесла б йому чаю.
+ru На скамейке уже кто-то сидит, ждёт поезда в 2:10. Бабушка вынесла бы ему чаю.
+
+restore.awning.name
+cs Stříška nad dveřmi
+en The awning
+uk Навіс над дверима
+ru Навес над дверью
+
+restore.awning.desc
+cs Skleněná stříška nad dveřmi a lavičkou se šňůrou teplých žárovek. Kdo venku čeká, zůstane v suchu, a ulice dostane trochu světla.
+en A glass awning over the door and the bench, with a string of warm bulbs. Whoever waits out there stays dry, and the street gets a little light.
+uk Скляний навіс над дверима й лавкою з гірляндою теплих лампочок. Хто чекає надворі, лишиться сухим, а вулиці дістанеться трохи світла.
+ru Стеклянный навес над дверью и скамейкой с гирляндой тёплых лампочек. Кто ждёт снаружи, останется сухим, а улице достанется немного света.
+
+restore.awning.line
+cs Než jsem vešla, stála jsem pět minut pod tvou stříškou. Jen jsem poslouchala déšť. Nesměj se.
+en I stood under your awning for five minutes before coming in. Just listening to the rain. Don't laugh.
+uk Я п'ять хвилин стояла під твоїм навісом, перш ніж зайти. Просто слухала дощ. Не смійся.
+ru Я пять минут стояла под твоим навесом, прежде чем войти. Просто слушала дождь. Не смейся.
+
+restore.awning.own
+cs Žárovky nad dveřmi se zrcadlí v každé louži. Z nástupiště musí kavárna vypadat jako lucerna.
+en The bulbs over the door shine in every puddle. From the platform the café must look like a lantern.
+uk Лампочки над дверима відбиваються в кожній калюжі. З перону кав'ярня, мабуть, схожа на ліхтар.
+ru Лампочки над дверью отражаются в каждой луже. С перрона кафе, наверное, похоже на фонарь.
+
+restore.book_box.name
+cs Knihobudka
+en The book box
+uk Книжкова будка
+ru Книжная будка
+
+restore.book_box.desc
+cs Poslední telefonní budka z nádraží, co měla jít do šrotu. Dovnitř poličky a lampičku: vezmi si knihu do nočního vlaku, nech jednu dalšímu.
+en The station's last phone booth, about to be scrapped. Shelves and a lamp inside: take a book for the night train, leave one for the next person.
+uk Остання телефонна будка з вокзалу, яку мали здати на брухт. Усередину — полички й лампочку: візьми книжку в нічний потяг, залиш одну наступному.
+ru Последняя телефонная будка с вокзала, которую собирались сдать в металлолом. Внутрь — полки и лампочку: возьми книгу в ночной поезд, оставь одну следующему.
+
+restore.book_box.line
+cs Přinesla jsem do tvé knihobudky svého Čapka. Ať ho má ve tři ráno někdo, kdo nemůže spát.
+en I brought my Čapek for your book box. Someone who can't sleep should have him at three in the morning.
+uk Я принесла до твоєї книжкової будки свого Чапека. Хай о третій ночі він буде в того, хто не може заснути.
+ru Я принесла в твою книжную будку своего Чапека. Пусть в три часа ночи он будет у того, кто не может уснуть.
+
+restore.book_box.own
+cs Z budky už zmizely dvě knihy a přibyla jedna: jízdní řád z roku 1979. Někdo tu má smysl pro humor.
+en Two books gone from the box already, and one new one: a train timetable from 1979. Someone has a sense of humour.
+uk З будки вже зникли дві книжки, а з'явилася одна: розклад потягів 1979 року. Хтось тут має почуття гумору.
+ru Из будки уже пропали две книги, а появилась одна: расписание поездов 1979 года. У кого-то есть чувство юмора.

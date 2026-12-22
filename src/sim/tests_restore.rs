@@ -72,8 +72,9 @@ fn cozy_gain(w: &mut World, c: &Content) -> f32 {
 fn restore_content_is_sane() {
     let c = content();
     let r = &c.build.restore;
-    assert!((6..=8).contains(&r.projects.len()));
-    let total: u32 = r.projects.iter().map(|p| p.price).sum();
+    let cafe: Vec<_> = r.projects.iter().filter(|p| !p.town).collect();
+    assert!((6..=8).contains(&cafe.len()));
+    let total: u32 = cafe.iter().map(|p| p.price).sum();
     // a late-game sink: most of the ≈55,000 CZK a Cozy story has by night 27, not all
     assert!((30_000..=60_000).contains(&total), "{total}");
     for p in &r.projects {
@@ -82,6 +83,34 @@ fn restore_content_is_sane() {
     }
     let cozy: f32 = r.projects.iter().map(|p| p.coziness).sum();
     assert!(cozy <= r.max_bonus + 0.01 && r.max_bonus <= 10.0);
+    // «A gift to the town»: a short chain for the final act, about what a Cozy story has
+    // left at its end (≈ 15–30 k)
+    let town: Vec<_> = r.projects.iter().filter(|p| p.town).collect();
+    assert!((2..=4).contains(&town.len()));
+    let total: u32 = town.iter().map(|p| p.price).sum();
+    assert!((15_000..=35_000).contains(&total), "{total}");
+    assert!(town.iter().all(|p| p.from_night >= 18));
+}
+
+#[test]
+fn a_broken_town_chain_fails_validation() {
+    let mut c = content();
+    let i18n =
+        crate::i18n::I18n::load(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/i18n")).unwrap();
+    assert!(c.validate(&i18n).is_ok());
+    let i = c
+        .build
+        .restore
+        .projects
+        .iter()
+        .position(|p| p.id == "awning")
+        .unwrap();
+    c.build.restore.projects[i].after = Some("book_box".into());
+    let problems = c.validate(&i18n).unwrap_err();
+    assert!(
+        problems.iter().any(|p| p.contains("`awning`")),
+        "{problems:?}"
+    );
 }
 
 #[test]
@@ -407,7 +436,8 @@ fn the_first_unlock_day_hints_once() {
     assert_eq!(w.build.restore.hint_night, first);
 }
 
-/// The headless balance bot never restores (Classic stays exactly as hard).
+/// The headless balance bot never restores the café, and on Classic it never reaches the
+/// town's gift while payments are due (Classic stays exactly as hard).
 #[test]
 fn the_balance_bot_never_restores() {
     let c = content();
@@ -420,4 +450,227 @@ fn the_balance_bot_never_restores() {
         let _ = bot.run_night(&mut w, &c);
     }
     assert!(w.build.restore.projects.is_empty());
+}
+
+// ───────────────────────── «A gift to the town» ─────────────────────────
+
+const TOWN: [&str; 3] = ["bench", "awning", "book_box"];
+
+#[test]
+fn the_town_gift_waits_for_its_night() {
+    let c = content();
+    let mut w = day(&c, 19);
+    for id in TOWN {
+        assert_eq!(status(&w, &c, id), RestoreStatus::Locked { night: 20 });
+    }
+    assert_eq!(
+        w.apply(&c, Command::Restore { id: "bench".into() }),
+        Err(CommandError::NotUnlocked)
+    );
+    // its first day: Karolina's hint, once per save
+    let ev = play_night(&mut w, &c);
+    let hints = |ev: &[SimEvent]| {
+        ev.iter()
+            .filter(|e| matches!(e, SimEvent::TownGiftHint))
+            .count()
+    };
+    assert_eq!(hints(&ev), 1);
+    assert_eq!(w.build.restore.town_hint_night, 20);
+    assert_eq!(status(&w, &c, "bench"), RestoreStatus::Available);
+    let ev = play_night(&mut w, &c);
+    assert_eq!(hints(&ev), 0);
+}
+
+#[test]
+fn the_town_gift_is_built_stage_by_stage() {
+    let c = content();
+    let mut w = day(&c, 20);
+    assert_eq!(status(&w, &c, "bench"), RestoreStatus::Available);
+    assert_eq!(
+        status(&w, &c, "awning"),
+        RestoreStatus::After { id: "bench".into() }
+    );
+    assert_eq!(
+        status(&w, &c, "book_box"),
+        RestoreStatus::After {
+            id: "awning".into()
+        }
+    );
+    // a later stage can't jump the queue
+    assert_eq!(
+        w.apply(
+            &c,
+            Command::Restore {
+                id: "awning".into()
+            }
+        ),
+        Err(CommandError::Locked)
+    );
+    let v = w.restorations(&c);
+    assert_eq!((v.done, v.total, v.town_done, v.town_total), (0, 6, 0, 3));
+    assert_eq!(
+        v.available, 6,
+        "five café projects (the clock from 24) + the bench"
+    );
+    assert_eq!(v.town_current().unwrap().id, "bench");
+    let money = w.money();
+    w.apply(&c, Command::Restore { id: "bench".into() })
+        .unwrap();
+    assert_eq!(w.money(), money - 6_000);
+    // the next stage still waits while the bench is being worked on
+    assert_eq!(
+        status(&w, &c, "awning"),
+        RestoreStatus::After { id: "bench".into() }
+    );
+    assert_eq!(w.town_gift_next(&c), None);
+    play_night(&mut w, &c);
+    assert_eq!(status(&w, &c, "bench"), RestoreStatus::Done { night: 21 });
+    assert_eq!(w.town_gift_next(&c), Some(("awning".into(), 12_000)));
+    w.apply(
+        &c,
+        Command::Restore {
+            id: "awning".into(),
+        },
+    )
+    .unwrap();
+    play_night(&mut w, &c);
+    assert!(matches!(
+        status(&w, &c, "awning"),
+        RestoreStatus::InProgress { ready: 23, .. }
+    ));
+    play_night(&mut w, &c);
+    w.apply(
+        &c,
+        Command::Restore {
+            id: "book_box".into(),
+        },
+    )
+    .unwrap();
+    let ev = play_night(&mut w, &c);
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, SimEvent::RestoreFinished { id } if id == "book_box"))
+    );
+    let v = w.restorations(&c);
+    assert_eq!((v.done, v.town_done), (0, 3));
+    assert_eq!(v.town_current().unwrap().id, "book_box");
+    assert_eq!(w.town_gift_next(&c), None);
+    // the café's art shows all three, the meter has their two points
+    let looks: Vec<_> = w
+        .restore_visuals(&c)
+        .iter()
+        .map(|v| (v.look, v.done))
+        .collect();
+    assert_eq!(looks.len(), 3);
+    assert!(looks.iter().all(|l| l.1));
+    assert!((w.restore_bonus(&c) - 2.0).abs() < 0.01);
+    assert!((cozy_gain(&mut w, &c) - 2.0).abs() < 0.3);
+}
+
+#[test]
+fn the_town_gift_counts_under_the_shared_cap() {
+    let c = content();
+    let mut w = day(&c, 26);
+    for d in &c.build.restore.projects {
+        w.debug_restore(&c, &d.id, true, true);
+    }
+    assert!((w.restore_bonus(&c) - c.build.restore.max_bonus).abs() < 0.01);
+}
+
+#[test]
+fn a_save_mid_town_gift_loads_and_goes_on() {
+    let c = content();
+    let mut w = day(&c, 20);
+    w.apply(&c, Command::Restore { id: "bench".into() })
+        .unwrap();
+    play_night(&mut w, &c);
+    w.apply(
+        &c,
+        Command::Restore {
+            id: "awning".into(),
+        },
+    )
+    .unwrap();
+    play_night(&mut w, &c);
+    let text = w.save_to_string().unwrap();
+    let mut back = World::load_from_str(&text).unwrap();
+    back.rebuild_caches(&c);
+    assert_eq!(back.build.restore, w.build.restore);
+    assert_eq!(back.build.restore.town_hint_night, 20);
+    assert!(matches!(
+        status(&back, &c, "awning"),
+        RestoreStatus::InProgress {
+            ready: 23,
+            undo: false
+        }
+    ));
+    play_night(&mut back, &c);
+    assert_eq!(
+        status(&back, &c, "awning"),
+        RestoreStatus::Done { night: 23 }
+    );
+    assert_eq!(status(&back, &c, "book_box"), RestoreStatus::Available);
+}
+
+#[test]
+fn a_town_stage_says_its_line_once() {
+    let c = content();
+    let mut w = day(&c, 20);
+    w.apply(&c, Command::Restore { id: "bench".into() })
+        .unwrap();
+    play_night(&mut w, &c);
+    let mut said = Vec::new();
+    for _ in 0..3 {
+        for e in play_night(&mut w, &c) {
+            if let SimEvent::RestoreVignette { id, .. } = e {
+                said.push(id);
+            }
+        }
+    }
+    assert_eq!(said, vec!["bench".to_string()]);
+}
+
+/// The player-bot's rule: a stage only with every debt payment still due put aside.
+#[test]
+fn the_bot_builds_the_town_gift_only_with_the_payments_safe() {
+    let c = content();
+    for (diff, money, buys) in [
+        // night 26: 15 000 (n28) + 30 000 (n30) still due
+        (Difficulty::Classic, 55_000, false),
+        (Difficulty::Classic, 62_000, true),
+        (Difficulty::Cozy, 52_000, false),
+        (Difficulty::Cozy, 57_000, true),
+    ] {
+        let mut w = World::new_story(&c, diff);
+        w.sys.tutorial_off = true;
+        w.night = 26;
+        w.begin_day(&c);
+        bot::finish_cutscenes(&mut w, &c);
+        w.econ.money = money;
+        bot::build_town_gift(&mut w, &c);
+        assert_eq!(
+            w.build.restore.projects.contains_key("bench"),
+            buys,
+            "{diff:?} {money}"
+        );
+    }
+    // a sandbox has no debt: with money to spare the bot builds stage after stage
+    let mut w = World::new_sandbox(
+        &c,
+        SandboxSetup {
+            seed: 3,
+            difficulty: Difficulty::Cozy,
+            ..Default::default()
+        },
+    );
+    w.sys.tutorial_off = true;
+    w.night = 20;
+    w.begin_day(&c);
+    bot::finish_cutscenes(&mut w, &c);
+    w.econ.money = 90_000;
+    for _ in 0..5 {
+        bot::build_town_gift(&mut w, &c);
+        play_night(&mut w, &c);
+    }
+    assert_eq!(w.restorations(&c).town_done, 3);
 }

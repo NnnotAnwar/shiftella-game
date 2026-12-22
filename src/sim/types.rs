@@ -833,6 +833,9 @@ pub enum SimEvent {
     /// The first day a project can start (once per save): Karolina's gentle hint in the log
     /// (`ui.restore.hint`), the planner's Restore row glows that day until opened.
     RestoreHint,
+    /// The first day «A gift to the town» can start (once per save): Karolina's line in the
+    /// log (`ui.restore.town.hint`); the planner's Restore row glows that day until opened.
+    TownGiftHint,
     // --- v0.2 equipment (`sim::equipment`) ------------------------------------------------------
     /// An appliance chore is done (`by` = Karolina's id by hand, a helper's id, or `None`).
     EquipmentUsed {

@@ -34,11 +34,19 @@ pub struct RestoreArt {
     pub parquet: Stage,
     pub brass: Stage,
     pub jukebox: Stage,
+    /// «A gift to the town», out on the sidewalk by the door.
+    pub bench: Stage,
+    pub awning: Stage,
+    pub book_box: Stage,
 }
 
 impl RestoreArt {
     pub fn any(&self) -> bool {
         *self != RestoreArt::default()
+    }
+    /// Any stage of the town's gift started.
+    pub fn town(&self) -> bool {
+        self.bench != Stage::Off || self.awning != Stage::Off || self.book_box != Stage::Off
     }
 }
 
@@ -655,4 +663,425 @@ pub fn draw_jukebox_restored(o: Vec2, w: f32, d: f32, t: f32, on: bool) {
         let s = (t * 1.1).sin() * 0.5 + 0.5;
         glow(cx, fy - h + 20.0, 16.0, alpha(c::AMBER, 0.25 + 0.1 * s));
     }
+}
+
+// ───────────────────────── «A gift to the town» ─────────────────────────
+
+/// Where the town's gift stands, from the door in the back wall (`door` = its x range, world
+/// px): the bench left of the doorway against the wall, the book box right of it, the
+/// awning over the bench and the door. `y` = the wall's street-side edge (the sidewalk's
+/// bottom), feet stand a little above it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TownSpots {
+    /// The bench's feet (its middle).
+    pub bench: Vec2,
+    /// The book box's feet (its middle).
+    pub book_box: Vec2,
+    /// The awning's span (x) and the wall line it hangs from (y).
+    pub awning: (f32, f32, f32),
+}
+
+impl TownSpots {
+    pub fn new(door: (f32, f32)) -> TownSpots {
+        let y = -TILE;
+        TownSpots {
+            bench: vec2(door.0 - 1.25 * TILE, y - 22.0),
+            book_box: vec2(door.1 + 0.72 * TILE, y - 20.0),
+            awning: (door.0 - 2.35 * TILE, door.1 + 0.2 * TILE, y),
+        }
+    }
+}
+
+const BENCH_GREEN: Color = Color::new(0.26, 0.50, 0.42, 1.0);
+const IRON: Color = Color::new(0.16, 0.14, 0.20, 1.0);
+const BULB: Color = Color::new(1.0, 0.82, 0.50, 1.0);
+
+/// Lida's platform bench (seen from behind: its back to the café, facing the platform).
+/// `Work`: still under the tarp, a paint tin beside it.
+pub fn draw_town_bench(feet: Vec2, stage: Stage) {
+    let w = 1.7 * TILE;
+    let x0 = feet.x - w / 2.0;
+    match stage {
+        Stage::Off => {}
+        Stage::Work => {
+            soft_shadow(feet.x, feet.y, w * 0.5, 6.0, 0.4);
+            let top = Color::from_hex(0x8f97a6);
+            let bot = Color::from_hex(0x5d6474);
+            poly_v(
+                &[
+                    vec2(x0 + 4.0, feet.y - 30.0),
+                    vec2(feet.x - 10.0, feet.y - 36.0),
+                    vec2(x0 + w - 6.0, feet.y - 31.0),
+                    vec2(x0 + w + 2.0, feet.y),
+                    vec2(x0 - 2.0, feet.y),
+                ],
+                top,
+                bot,
+            );
+            for k in [0.25f32, 0.55, 0.8] {
+                line(
+                    x0 + w * k,
+                    feet.y - 33.0,
+                    x0 + w * k + 4.0,
+                    feet.y,
+                    1.2,
+                    alpha(shade(bot, 0.75), 0.6),
+                );
+            }
+            // the paint tin with a brush in it
+            let tx = x0 + w + 10.0;
+            rrect_v(
+                tx - 5.0,
+                feet.y - 11.0,
+                10.0,
+                11.0,
+                2.0,
+                BENCH_GREEN,
+                shade(BENCH_GREEN, 0.6),
+            );
+            ellipse(tx, feet.y - 11.0, 5.0, 1.6, shade(BENCH_GREEN, 1.3));
+            line(
+                tx + 1.0,
+                feet.y - 11.0,
+                tx + 5.0,
+                feet.y - 22.0,
+                2.0,
+                c::WOOD_LIGHT,
+            );
+        }
+        Stage::Done => {
+            soft_shadow(feet.x, feet.y, w * 0.55, 6.0, 0.45);
+            // the cast-iron ends (legs and armrests)
+            for ex in [x0 + 6.0, x0 + w - 6.0] {
+                line(ex, feet.y, ex - 1.0, feet.y - 30.0, 3.0, IRON);
+                line(ex - 4.0, feet.y - 17.0, ex + 4.0, feet.y - 17.0, 2.5, IRON);
+                ellipse(ex - 1.0, feet.y - 31.0, 2.6, 2.6, IRON);
+            }
+            // the seat's edge behind the back
+            rrect_v(
+                x0 + 2.0,
+                feet.y - 21.0,
+                w - 4.0,
+                5.0,
+                1.5,
+                shade(BENCH_GREEN, 1.25),
+                shade(BENCH_GREEN, 0.8),
+            );
+            // the back: three green slats
+            for i in 0..3 {
+                let y = feet.y - 40.0 + i as f32 * 6.5;
+                rrect_v(
+                    x0,
+                    y,
+                    w,
+                    5.0,
+                    1.5,
+                    shade(BENCH_GREEN, 1.2),
+                    shade(BENCH_GREEN, 0.75),
+                );
+            }
+            // a small brass plate in the middle (Lida's name, too small to read)
+            rrect_v(
+                feet.x - 6.0,
+                feet.y - 34.0,
+                12.0,
+                4.0,
+                1.0,
+                BRASS_HI,
+                BRASS_LO,
+            );
+        }
+    }
+}
+
+/// The glass awning over the bench and the door: two slim posts out at the sidewalk, a
+/// brass-framed glass roof sloping from the wall, warm bulbs along its edge (`lit` 0..1).
+/// `Work`: the posts stand, a ladder and a plank wait. `ground` = the wall line (world y).
+pub fn draw_town_awning(x0: f32, x1: f32, ground: f32, stage: Stage, lit: f32, t: f32) {
+    // the posts' feet out on the sidewalk, the roof's edges (heights in screen px)
+    let reach = 0.62 * TILE;
+    let post_y = ground - reach;
+    let (wall_h, edge_h) = (1.75 * TILE, 1.5 * TILE);
+    let back = ground - wall_h;
+    let front = post_y - edge_h;
+    match stage {
+        Stage::Off => {}
+        Stage::Work => {
+            for x in [x0 + 6.0, x1 - 6.0] {
+                soft_shadow(x, post_y, 6.0, 2.5, 0.4);
+                line(x, post_y, x, front + 6.0, 3.0, IRON);
+            }
+            // a plank across the post tops and the ladder up to it
+            rrect_v(
+                x0,
+                front + 2.0,
+                x1 - x0,
+                5.0,
+                1.0,
+                c::WOOD_LIGHT,
+                shade(c::WOOD_LIGHT, 0.7),
+            );
+            draw_ladder(vec2(x1 - 16.0, post_y + 4.0));
+        }
+        Stage::Done => {
+            for x in [x0 + 6.0, x1 - 6.0] {
+                soft_shadow(x, post_y, 6.0, 2.5, 0.4);
+                line(x, post_y, x, front + 4.0, 3.0, IRON);
+                ellipse(x, post_y - 1.0, 3.0, 1.4, shade(IRON, 1.4));
+            }
+            // the glass: the wall side darker, the edge catching the bulbs' light
+            let glass_back = Color::new(0.55, 0.52, 0.72, 0.30);
+            let glass_front = Color::new(0.80, 0.74, 0.86, 0.42);
+            quad(
+                [
+                    vec2(x0 - 4.0, back),
+                    vec2(x1 + 4.0, back),
+                    vec2(x1 + 4.0, front),
+                    vec2(x0 - 4.0, front),
+                ],
+                [glass_back, glass_back, glass_front, glass_front],
+            );
+            // the frame: ribs from the wall out to the edge, the brass edge
+            let ribs = 5;
+            for i in 0..=ribs {
+                let x = x0 - 4.0 + (x1 - x0 + 8.0) * i as f32 / ribs as f32;
+                line(x, back, x, front, 1.4, alpha(IRON, 0.85));
+            }
+            line(x0 - 4.0, back, x1 + 4.0, back, 2.0, IRON);
+            rrect_v(
+                x0 - 6.0,
+                front - 2.0,
+                x1 - x0 + 12.0,
+                4.0,
+                1.5,
+                BRASS_HI,
+                BRASS_LO,
+            );
+            // rain on the glass: a few drops running to the edge
+            for i in 0..7u32 {
+                let x = x0 + (x1 - x0) * hash01(i * 13 + 5);
+                let k = (t * 0.35 + hash01(i * 7 + 1)).fract();
+                let y = back + (front - back) * k;
+                ellipse(x, y, 1.0, 1.6, alpha(WHITE, 0.35 * (1.0 - k)));
+            }
+            // the bulbs hang from the brass edge on a gentle sag (their light: `draw_town_glow`)
+            let bulbs = awning_bulbs(x0, x1, ground);
+            for w in bulbs.windows(2) {
+                line(w[0].x, w[0].y, w[1].x, w[1].y, 0.8, alpha(IRON, 0.9));
+            }
+            for (i, p) in bulbs.iter().enumerate() {
+                let a = lit * twinkle(i, t);
+                ellipse(p.x, p.y + 3.0, 2.4, 2.8, mix(shade(BULB, 0.45), BULB, a));
+            }
+        }
+    }
+}
+
+/// Where the awning's bulbs hang (world px): along its brass edge on a gentle sag.
+fn awning_bulbs(x0: f32, x1: f32, ground: f32) -> Vec<Vec2> {
+    let front = ground - 0.62 * TILE - 1.5 * TILE;
+    let n = ((x1 - x0) / 15.0).round().max(4.0) as usize;
+    (0..=n)
+        .map(|i| {
+            let k = i as f32 / n as f32;
+            let sag = (k * PI * (n as f32 / 3.0)).sin().abs() * 4.0;
+            vec2(x0 + (x1 - x0) * k, front + 3.0 + sag)
+        })
+        .collect()
+}
+
+fn twinkle(i: usize, t: f32) -> f32 {
+    0.85 + 0.15 * (t * 1.7 + i as f32 * 2.1).sin()
+}
+
+/// After the light: the awning's bulbs and the book box's lamp shine through the night
+/// (like the garlands' glow), so they read as lit from the far side of the café.
+pub fn draw_town_glow(sp: TownSpots, art: RestoreArt, lit: f32, t: f32) {
+    if lit <= 0.01 {
+        return;
+    }
+    if art.awning == Stage::Done {
+        let (x0, x1, y) = sp.awning;
+        for (i, p) in awning_bulbs(x0, x1, y).iter().enumerate() {
+            let a = lit * twinkle(i, t);
+            let b = *p + vec2(0.0, 3.0);
+            glow(b.x, b.y, 9.0, alpha(BULB, 0.42 * a));
+            ellipse(b.x, b.y, 1.7, 2.1, alpha(tint_light(BULB, 0.5), a));
+        }
+    }
+    if art.book_box == Stage::Done {
+        let (w, h) = (0.78 * TILE, 1.45 * TILE);
+        let g = Rect::new(
+            sp.book_box.x - w / 2.0 + 5.0,
+            sp.book_box.y - h + 13.0,
+            w - 10.0,
+            h - 22.0,
+        );
+        let flick = 0.92 + 0.08 * (t * 3.1).sin();
+        rrect(g.x, g.y, g.w, g.h, 1.5, alpha(BULB, 0.16 * lit * flick));
+        glow(
+            g.center().x,
+            g.y + 6.0,
+            14.0,
+            alpha(BULB, 0.3 * lit * flick),
+        );
+    }
+}
+
+/// The book box: the station's last phone booth, painted, with shelves of books and a small
+/// lamp inside (`lit` 0..1). `Work`: a booth-shaped bundle under a tarp, tied with string.
+pub fn draw_town_book_box(feet: Vec2, stage: Stage, lit: f32, t: f32) {
+    let (w, h) = (0.78 * TILE, 1.45 * TILE);
+    let x = feet.x - w / 2.0;
+    let top = feet.y - h;
+    match stage {
+        Stage::Off => {}
+        Stage::Work => {
+            draw_dust_sheet(vec2(x - 2.0, feet.y - TILE + 8.0), w + 4.0, TILE, h);
+            line(
+                x + 2.0,
+                feet.y - h * 0.55,
+                x + w - 2.0,
+                feet.y - h * 0.5,
+                1.2,
+                c::WOOD_LIGHT,
+            );
+        }
+        Stage::Done => {
+            soft_shadow(feet.x, feet.y, w * 0.6, 5.0, 0.5);
+            let body = Color::from_hex(0x2f6f6a);
+            // the booth: body, a little roof with its sign
+            rrect_v(
+                x,
+                top + 8.0,
+                w,
+                h - 8.0,
+                3.0,
+                shade(body, 1.15),
+                shade(body, 0.7),
+            );
+            rrect_v(
+                x - 3.0,
+                top,
+                w + 6.0,
+                10.0,
+                3.0,
+                shade(body, 1.3),
+                shade(body, 0.85),
+            );
+            rrect(
+                x + 5.0,
+                top + 2.5,
+                w - 10.0,
+                5.0,
+                1.5,
+                Color::from_hex(0xf3ead8),
+            );
+            super::outside::world_text(
+                "KNIHY",
+                vec2(feet.x, top + 6.6),
+                4.6,
+                Color::from_hex(0x2a3f3c),
+                true,
+            );
+            // the glass door: warm light, shelves and books
+            let g = Rect::new(x + 5.0, top + 13.0, w - 10.0, h - 22.0);
+            let warm = mix(
+                Color::from_hex(0x3a3550),
+                Color::from_hex(0xf6c77c),
+                0.25 + 0.6 * lit,
+            );
+            rect_v(g.x, g.y, g.w, g.h, warm, shade(warm, 0.75));
+            for row in 0..4 {
+                let sy = g.y + 6.0 + row as f32 * (g.h - 8.0) / 4.0;
+                line(
+                    g.x,
+                    sy + 9.0,
+                    g.x + g.w,
+                    sy + 9.0,
+                    1.4,
+                    shade(c::WOOD_LIGHT, 0.7),
+                );
+                let mut bx = g.x + 2.0;
+                let mut i = row * 11;
+                while bx < g.x + g.w - 4.0 {
+                    let bw = 2.5 + hash01(i as u32 * 7 + 3) * 2.5;
+                    let bh = 6.0 + hash01(i as u32 * 5 + 1) * 3.0;
+                    let col = [
+                        Color::from_hex(0xb5523f),
+                        Color::from_hex(0x3f5d8a),
+                        Color::from_hex(0xe0c27a),
+                        Color::from_hex(0x5b7f4e),
+                        Color::from_hex(0x7a4f7f),
+                    ][i % 5];
+                    if hash01(i as u32 * 31 + 9) > 0.12 {
+                        rect_v(bx, sy + 9.0 - bh, bw, bh, col, shade(col, 0.75));
+                    }
+                    bx += bw + 0.6;
+                    i += 1;
+                }
+            }
+            // the middle frame bar and the lamp's glow
+            let mid = g.x + g.w * 0.5;
+            line(mid, g.y, mid, g.bottom(), 1.2, alpha(shade(body, 0.6), 0.8));
+            let flick = 0.92 + 0.08 * (t * 3.1).sin();
+            glow(feet.x, g.y + 4.0, 10.0, alpha(BULB, 0.4 * lit * flick));
+            // the glass's sheen
+            line(
+                g.x + 2.0,
+                g.y + 3.0,
+                g.x + 6.0,
+                g.y + 20.0,
+                1.2,
+                alpha(WHITE, 0.25),
+            );
+        }
+    }
+}
+
+/// The warm pools on the wet cobbles under the awning's bulbs and before the book box
+/// (drawn under everything out there; `lit` 0..1).
+pub fn draw_town_pools(sp: TownSpots, art: RestoreArt, lit: f32) {
+    if lit <= 0.01 {
+        return;
+    }
+    if art.awning == Stage::Done {
+        let (x0, x1, y) = sp.awning;
+        radial(
+            (x0 + x1) / 2.0,
+            y - 0.42 * TILE,
+            (x1 - x0) * 0.62,
+            0.55 * TILE,
+            alpha(BULB, 0.30 * lit),
+            alpha(BULB, 0.0),
+        );
+    }
+    if art.book_box == Stage::Done {
+        radial(
+            sp.book_box.x,
+            sp.book_box.y - 4.0,
+            0.7 * TILE,
+            0.32 * TILE,
+            alpha(BULB, 0.26 * lit),
+            alpha(BULB, 0.0),
+        );
+    }
+}
+
+/// The town's gift's warm light on the sidewalk: under the awning, in the book box.
+pub fn town_lights(sp: TownSpots, art: RestoreArt) -> Vec<super::light::Light> {
+    use super::light::Light;
+    let mut v = Vec::new();
+    if art.awning == Stage::Done {
+        let (x0, x1, y) = sp.awning;
+        v.push(
+            Light::new(vec2((x0 + x1) / 2.0, y - 0.6 * TILE), 2.8 * TILE, BULB, 0.9).flicker(0.03),
+        );
+    }
+    if art.book_box == Stage::Done {
+        v.push(
+            Light::new(sp.book_box - vec2(0.0, 0.6 * TILE), 1.4 * TILE, BULB, 0.7).flicker(0.04),
+        );
+    }
+    v
 }
