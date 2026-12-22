@@ -111,6 +111,31 @@ pub(crate) fn head_scale(help: f32) -> f32 {
     1.0 + HEAD_BOOST * help
 }
 
+/// A tiny face in profile (the overview at 1280×720, a head ~11 px across): the live moods'
+/// mouths as whole pixels, (dx, dy, w, h) from the mouth's pixel corner, x towards the nose.
+/// Half a front-facing mouth (2 px) read as a dot, so each keeps a front-facing shape, a pixel
+/// narrower: a smile's corners up, a frown's down, impatience a pressed line, calm a dash.
+pub(crate) fn profile_mouth_px(expr: Expression) -> &'static [(f32, f32, f32, f32)] {
+    match expr {
+        Expression::Smile => &[(-2.0, -1.0, 1.0, 1.0), (-1.0, 0.0, 2.0, 1.0), (1.0, -1.0, 1.0, 1.0)],
+        Expression::Sad => &[(-2.0, 0.0, 1.0, 1.0), (-1.0, -1.0, 2.0, 1.0), (1.0, 0.0, 1.0, 1.0)],
+        Expression::Impatient => &[(-2.0, 0.0, 3.0, 1.0)],
+        _ => &[(-1.0, 0.0, 2.0, 1.0)],
+    }
+}
+
+/// The brow of a tiny face in profile, from the eye dot's pixel corner (the dot covers rows
+/// −1 and 0; a row of air over it): level when calm or smiling, its front end drawn down over
+/// the eye when impatient, raised when sad. `None`: the other moods keep their stroke.
+pub(crate) fn profile_brow_px(expr: Expression) -> Option<&'static [(f32, f32, f32, f32)]> {
+    match expr {
+        Expression::Neutral | Expression::Smile => Some(&[(-1.0, -3.0, 2.0, 1.0)]),
+        Expression::Impatient => Some(&[(-1.0, -3.0, 1.0, 1.0), (0.0, -2.0, 2.0, 1.0)]),
+        Expression::Sad => Some(&[(-1.0, -3.0, 1.0, 1.0), (0.0, -4.0, 2.0, 1.0)]),
+        _ => None,
+    }
+}
+
 // ───────────────────────── tone ─────────────────────────
 
 fn tone_color(tone: Tone, col: Color) -> Color {
@@ -487,6 +512,12 @@ impl Head<'_> {
                 self.arc(ex, ey + 1.2, rx, 2.0, PI * 1.1, PI * 1.9, w, eye_col);
                 continue;
             }
+            if closed && side && self.tiny() {
+                // a tiny profile: the lid as a 2 px line (a curve this small smears into a dot
+                // and the dozer seems to stare)
+                self.pixels(ex, ey, &[(-1.0, 0.0, 2.0, 1.0)], mix(eye_col, l.skin, 0.2));
+                continue;
+            }
             if closed {
                 // lids down: a soft curve (a dozing guest's eyes stay like this)
                 let rx = self.at_least(2.1, EYE_MIN_R * 1.3);
@@ -577,7 +608,12 @@ impl Head<'_> {
 
         // eyebrows (on a small face a little higher: a gap between them and the eyes)
         let brow_w = stroke(0.85, BROW_MIN);
-        for &ex in eyes {
+        // a tiny face in profile: the live moods' brow as whole pixels over the eye's dot
+        let pixel_brow = side && self.tiny() && profile_brow_px(expr).is_some();
+        if let Some(cells) = profile_brow_px(expr).filter(|_| pixel_brow) {
+            self.pixels(eyes[0], eye_ys, cells, mix(brow_col, EYE_SMALL, 0.35));
+        }
+        for &ex in eyes.iter().filter(|_| !pixel_brow) {
             let sx = ex.signum();
             let (inner, outer) = match expr {
                 Expression::Sad => (-4.2, -2.6),
@@ -633,15 +669,13 @@ impl Head<'_> {
                     (1.0, -1.0, 1.0, 1.0),
                     (-1.0, 0.0, 2.0, 1.0),
                 ],
-                (Expression::Smile, true) => &[(-1.0, 0.0, 2.0, 1.0), (1.0, -1.0, 1.0, 1.0)],
                 (Expression::Sad, false) => &[
                     (-1.0, -1.0, 2.0, 1.0),
                     (-2.0, 0.0, 1.0, 1.0),
                     (1.0, 0.0, 1.0, 1.0),
                 ],
-                (Expression::Sad, true) => &[(-1.0, -1.0, 2.0, 1.0), (1.0, 0.0, 1.0, 1.0)],
                 (Expression::Impatient, false) => &[(-2.0, 0.0, 4.0, 1.0)],
-                (Expression::Impatient, true) => &[(-1.0, 0.0, 3.0, 1.0)],
+                (_, true) => profile_mouth_px(expr),
                 _ => &[(-1.0, 0.0, 2.0, 1.0)],
             };
             let col = if self.dark_skin() && !lipstick {
@@ -649,7 +683,9 @@ impl Head<'_> {
             } else {
                 mix(mouth_col, EYE_SMALL, 0.4)
             };
-            self.pixels(mx, 6.8 + my, cells, col);
+            // (in profile a step back from the nose: the whole shape stays on the cheek)
+            let px = if side { mx - 1.2 } else { mx };
+            self.pixels(px, 6.8 + my, cells, col);
         } else {
             match expr {
                 Expression::Neutral => {
@@ -3376,6 +3412,47 @@ mod tests {
         assert!(!head_at(&look, Some(view_at(0.63, 1920.0, 1080.0))).tiny());
         // a render target: never
         assert!(!head_at(&look, None).tiny());
+    }
+
+    #[test]
+    fn tiny_profile_faces_keep_their_moods_shapes() {
+        // (x, top row) of a shape's leftmost / rightmost cell, and its lowest row
+        let ends = |cells: &[(f32, f32, f32, f32)]| {
+            let l = cells.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            let r = cells
+                .iter()
+                .max_by(|a, b| (a.0 + a.2).total_cmp(&(b.0 + b.2)))
+                .unwrap();
+            let low = cells.iter().map(|c| c.1).fold(f32::MIN, f32::max);
+            (l.1, r.1, low)
+        };
+        // a smile's corners rise over its middle, a frown's fall under it
+        let (l, r, low) = ends(profile_mouth_px(Expression::Smile));
+        assert!(l < low && r < low, "smile");
+        let sad = profile_mouth_px(Expression::Sad);
+        let (l, r, _) = ends(sad);
+        let top = sad.iter().map(|c| c.1).fold(f32::MAX, f32::min);
+        assert!(l > top && r > top, "frown");
+        // impatience: a pressed line wider than calm's dash, both flat
+        let width = |c: &[(f32, f32, f32, f32)]| c.iter().map(|c| c.2).sum::<f32>();
+        assert!(
+            width(profile_mouth_px(Expression::Impatient))
+                > width(profile_mouth_px(Expression::Neutral))
+        );
+        // every mouth at least 2 px wide (half a front-facing mouth read as a dot)
+        for e in [Expression::Neutral, Expression::Smile, Expression::Sad, Expression::Impatient] {
+            assert!(width(profile_mouth_px(e)) >= 2.0, "{e:?}");
+            // the brow sits over the eye's 2 px dot (rows −1 and 0), never on it
+            let brow = profile_brow_px(e).expect("a pixel brow");
+            assert!(brow.iter().all(|c| c.1 + c.3 <= -1.0), "{e:?} brow on the eye");
+        }
+        // the brow's front end (towards the nose): down when impatient, up when sad
+        let (back, front, _) = ends(profile_brow_px(Expression::Impatient).unwrap());
+        assert!(front > back, "impatient brow");
+        let (back, front, _) = ends(profile_brow_px(Expression::Sad).unwrap());
+        assert!(front < back, "sad brow");
+        // the other moods keep their smooth strokes
+        assert!(profile_brow_px(Expression::Laugh).is_none());
     }
 
     #[test]
