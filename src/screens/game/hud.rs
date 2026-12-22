@@ -1266,6 +1266,14 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // (a head itself under the HUD — zoomed in, a guest at the top of the view: the
         // bubble still clears the cards and chips instead of lying over the money card)
         r.y = (anchor.y + 70.0).max(top + 6.0);
+        // hung below the head it may meet the open panel it was clear of above it (the
+        // record picker under the rail: a regular's line ran under its edge)
+        if let Some(panel) = g.panel_rect {
+            match bubble_beside_panel(r, panel, sw) {
+                Some(moved) => r = moved,
+                None => return,
+            }
+        }
         if let Some(n) = napkin {
             r = bubble_clear_of(r, n);
         }

@@ -1087,6 +1087,11 @@ fn records(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         .map(|a| a.1.bottom())
         .fold(0.0, f32::max);
     anchor.y = anchor.y.max(hud_bottom + 8.0 + size.y + 18.0);
+    // the speech bubble (drawn before it) steps aside from it as from a side panel
+    g.anchors.push((
+        "records",
+        crate::ui::handson::record_picker_rect(ui.screen(), anchor, view.records.len()),
+    ));
     let action = record_picker(ui, "records", anchor, &view, &labels, &mut g.hands.records);
     match action {
         Some(RecordAction::Play(i)) => {

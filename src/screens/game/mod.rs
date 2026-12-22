@@ -2034,6 +2034,16 @@ impl GameScreen {
             }
             profile::mark("ui.panel");
             hands_ui::overlays(self, ui, cx, dt);
+            // the record picker hangs over the café like a panel: a regular's line (drawn
+            // before it) ran under it, cut at its edge
+            if self.panel_rect.is_none() {
+                self.panel_rect = self
+                    .anchors
+                    .iter()
+                    .rev()
+                    .find(|a| a.0 == "records")
+                    .map(|a| a.1);
+            }
             stories_ui::card(self, ui, cx);
             signature_ui::overlays(self, ui, cx);
             // the lull's "×2?" beside Karolina, clear of everything drawn above

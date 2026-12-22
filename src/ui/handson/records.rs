@@ -84,6 +84,15 @@ pub fn record_picker_size(n: usize) -> Vec2 {
     vec2(n.max(1) as f32 * CELL_W + 20.0, 40.0 + SLEEVE + 64.0 + 12.0)
 }
 
+/// Where [`record_picker`] puts itself for `n` records on screen `s` (at rest, without its
+/// 8 pt slide-in).
+pub fn record_picker_rect(s: Rect, anchor: Vec2, n: usize) -> Rect {
+    let size = record_picker_size(n);
+    let x = (anchor.x - size.x / 2.0).clamp(10.0, (s.w - size.x - 10.0).max(10.0));
+    let y = (anchor.y - size.y - 18.0).clamp(10.0, (s.h - size.y - 10.0).max(10.0));
+    Rect::new(x, y, size.x, size.y)
+}
+
 /// The picker centred above `anchor` (the jukebox, UI units), kept on screen.
 pub fn record_picker(
     ui: &mut Ui,
@@ -95,12 +104,9 @@ pub fn record_picker(
 ) -> Option<RecordAction> {
     let t = ui.theme.clone();
     let id = ui.id(key);
-    let size = record_picker_size(v.records.len());
-    let s = ui.screen();
-    let x = (anchor.x - size.x / 2.0).clamp(10.0, (s.w - size.x - 10.0).max(10.0));
-    let y = (anchor.y - size.y - 18.0).clamp(10.0, (s.h - size.y - 10.0).max(10.0));
+    let rest = record_picker_rect(ui.screen(), anchor, v.records.len());
     let k = ui.ease_value(id.with("appear"), 1.0, 0.07);
-    let r = Rect::new(x, y + (1.0 - ease_out(k)) * 8.0, size.x, size.y);
+    let r = rest.translate(vec2(0.0, (1.0 - ease_out(k)) * 8.0));
     draw::push_alpha(k);
     ui.glass(r, &Glass::panel().solid().radius(14.0));
     let mut action = None;

@@ -81,7 +81,7 @@ pub use payroll::{
 };
 pub use records::{
     RecordAction, RecordLabels, RecordState, RecordView, RecordsView, SleeveMotif, draw_sleeve,
-    record_picker, record_picker_size,
+    record_picker, record_picker_rect, record_picker_size,
 };
 pub use rozpis::{
     CoverageNight, FairnessView, PrefChip, PrefStatus, RozpisAction, RozpisLabels, RozpisRow,
