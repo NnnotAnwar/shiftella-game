@@ -232,6 +232,21 @@ impl Default for Settings {
 
 pub const UI_SCALE_MIN: f32 = 0.9;
 pub const UI_SCALE_MAX: f32 = 1.3;
+/// The UI scale a first launch on a handheld starts with ([`Settings::first_launch`]).
+///
+/// A Steam Deck's 7" 1280×800 screen has ~2.3× the pixel density of a 24" 1080p monitor
+/// and is held ~2× closer, so the same pixels look ~⅔ as large. At 1.2 every type style
+/// clears Valve's legibility guide for the Deck (no character under 9 px tall: the 11 pt
+/// section headers' capitals are 9.6 px), the UI keeps 1067×667 units (more room than 1.3 on
+/// a 720p screen, which every screen was checked at), and 1.25 / 1.3 and the text size stay
+/// free for players who want it larger still.
+pub const HANDHELD_UI_SCALE: f32 = 1.2;
+
+/// Running on a Steam Deck–class handheld: Steam sets `SteamDeck=1` for the games it starts
+/// there (Game Mode and Desktop Mode alike).
+pub fn handheld() -> bool {
+    std::env::var("SteamDeck").is_ok_and(|v| v.trim() == "1")
+}
 
 impl Settings {
     /// The chosen language, or English before the picker was answered.
@@ -266,14 +281,25 @@ impl Settings {
             .unwrap_or_else(|| PathBuf::from("settings.ron"))
     }
 
-    /// Loads from [`Settings::path`], then `./settings.ron`; defaults when both are missing
-    /// or broken. Never fails.
+    /// Loads from [`Settings::path`], then `./settings.ron`; the first launch's defaults
+    /// ([`Settings::first_launch`]) when both are missing or broken. Never fails.
     pub fn load() -> Settings {
         let primary = Self::path();
         if let Some(s) = Self::load_from(&primary) {
             return s;
         }
-        Self::load_from(Path::new("settings.ron")).unwrap_or_default()
+        Self::load_from(Path::new("settings.ron")).unwrap_or_else(|| Self::first_launch(handheld()))
+    }
+
+    /// The settings of a first launch: the defaults, with a larger UI on a handheld's small
+    /// screen ([`HANDHELD_UI_SCALE`]). Only ever the starting point — a saved choice (any
+    /// UI scale, also 100 %) is kept, and a desktop starts at 100 % as before.
+    pub fn first_launch(handheld: bool) -> Settings {
+        let mut s = Settings::default();
+        if handheld {
+            s.ui_scale = HANDHELD_UI_SCALE;
+        }
+        s
     }
 
     /// Reads one file. `None` if it is missing or unreadable.
@@ -377,6 +403,26 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_handheld_first_launch_starts_with_a_larger_ui_and_a_desktop_as_before() {
+        assert_eq!(Settings::first_launch(false), Settings::default());
+        let deck = Settings::first_launch(true);
+        assert_eq!(deck.ui_scale, HANDHELD_UI_SCALE);
+        assert!((UI_SCALE_MIN..=UI_SCALE_MAX).contains(&HANDHELD_UI_SCALE));
+        // nothing else changes, and it survives a save / load
+        assert_eq!(
+            Settings {
+                ui_scale: 1.0,
+                ..deck.clone()
+            },
+            Settings::default()
+        );
+        assert_eq!(Settings::from_ron(&deck.to_ron()).unwrap(), deck);
+        // a player's own choice is never overridden: only a missing file gets the default
+        let mine = Settings::from_ron("(language: Some(En), ui_scale: 1.0)").unwrap();
+        assert_eq!(mine.ui_scale, 1.0);
+    }
 
     #[test]
     fn round_trip_through_ron() {

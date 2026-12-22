@@ -525,6 +525,9 @@ If you paused yourself, nothing changes.
 * **Text size** — 100 / 115 / 130 %. Only the text grows (titles, labels, captions), not the UI as
   a whole — that's the **UI scale** on the General tab; the two combine. Panels that are sized by
   their text grow with it; fixed widgets shrink a long word a little before it would be cut.
+  The UI scale starts at 100 %, or at **120 % on a Steam Deck** (its 7" 1280×800 screen; only
+  on the first launch — a choice you saved is kept). Every screen fits at 1280×800 with the
+  UI scale at 120 % and the text at 130 %.
 * **Colour-blind friendly markers** (on by default) — everything over the café that used to differ
   only by its colour gets a shape as well: a regular's ticket on the rail gets a small **star**
   (not only the amber ring), an open opening/closing ritual over the furniture is an **empty box**
