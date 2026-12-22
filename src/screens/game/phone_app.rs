@@ -1207,7 +1207,8 @@ fn payroll(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
         Align::Left,
     );
     let mut y = c.y + h1.line_h() + 4.0;
-    let cols = [0.0, 0.12, 0.5, 0.64, 0.8];
+    // (the night-hours column a little wider: «НОЧНЫЕ Ч» / «NOČNÍ H» were cut to «НОЧНЫЕ…»)
+    let cols = [0.0, 0.12, 0.47, 0.6, 0.8];
     // each column gets the room up to the next one (the last: the rest of the row)
     let col_w = |i: usize| (cols.get(i + 1).copied().unwrap_or(1.0) - cols[i]) * c.w - 4.0;
     let lh = t.small().line_h().max(18.0);
@@ -1220,11 +1221,12 @@ fn payroll(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx, r: Rect) {
     ];
     let micro_h = t.micro().line_h().max(14.0);
     for (i, (h, x)) in heads.iter().zip(cols).enumerate() {
-        ui.fonts.draw_in(
+        ui.fonts.draw_fit(
             h,
             Rect::new(c.x + c.w * x, y, col_w(i), micro_h),
             &t.micro(),
             Align::Left,
+            0.85,
         );
     }
     y += micro_h + 4.0;
