@@ -63,7 +63,8 @@ pub fn log(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         360.0,
         (s.h - 88.0 - 60.0).max(200.0),
     );
-    ui.glass(pr, &Glass::panel());
+    // solid: it opens over the tip jar's chip (a large UI scale), which showed through
+    ui.glass(pr, &Glass::panel().solid());
     let (body, close) = ui.panel_header(
         pr,
         loc.tr("ui.log.title"),
