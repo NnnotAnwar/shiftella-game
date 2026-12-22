@@ -73,7 +73,11 @@
         // 1.43 → 45/50/58, 1.433 → 49/59/58, 1.434 → 56/58/58, 1.435 → 61/58/61, 1.44 → 63/70.
         // The light share is steep in this knob (the final payment is a cliff): judge it on
         // more than one sample.
-        income_mul: 1.434,
+        // 0.4.3: a minute no longer runs twice around cutscenes and the weekly payroll books the
+        // whole week; that made 1.434 too easy (70/64). Light endings (offset 0 / 108 / 216):
+        // 1.420 → 52/49, 1.422 → 53/52/55, 1.423 → 57/51, 1.424 → 55/54/49, 1.425 → 62/55/51,
+        // 1.428 → 62/57, 1.430 → 68/57. 1.424 dipped to 49 on 216; 1.422 is in range on all three.
+        income_mul: 1.422,
         rent_growth_percent: 5.0,
         rent_growth_every: 10,
         rent_growth_max: 1.6,
