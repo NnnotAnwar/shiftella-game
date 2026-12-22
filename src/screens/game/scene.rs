@@ -832,8 +832,7 @@ impl WorldScene {
             looks.push(self.look(&v.look));
         }
         let life_t = self.life_t;
-        // how late it is for the seated guests' pastimes (more of them doze off after 02:30)
-        let late = ((world.minute() as f32 - 270.0) / 150.0).clamp(0.0, 1.0);
+        let late = late_share(world.minute());
         let poses: Vec<PersonPose> = people
             .iter()
             .map(|v| PersonPose {
@@ -2100,7 +2099,7 @@ fn live_expression(world: &World, v: &AgentView) -> Expression {
     }
 }
 
-fn guest_expression(p: &sim::Party) -> Expression {
+pub(super) fn guest_expression(p: &sim::Party) -> Expression {
     let waiting = matches!(
         p.state,
         sim::PartyState::Queue | sim::PartyState::WaitOrder | sim::PartyState::WaitFood
@@ -2114,10 +2113,54 @@ fn guest_expression(p: &sim::Party) -> Expression {
         Expression::Impatient
     } else if p.satisfaction < 35.0 {
         Expression::Sad
-    } else if p.satisfaction >= 72.0 {
+    } else if p.satisfaction >= 72.0 && !left_unserved(p) {
         Expression::Smile
     } else {
         Expression::Neutral
+    }
+}
+
+/// Walking out without having been served (a Cozy guest whose wait ran out leaves content,
+/// `GuestForgiven`): calm at best, never a smile (0.4.2 playtest: a party that waited 36 min for
+/// food got up beaming).
+fn left_unserved(p: &sim::Party) -> bool {
+    p.state == sim::PartyState::Leaving && p.served_at.is_none()
+}
+
+/// How late it is for the seated guests' pastimes, 0..1 (more of them doze off after 02:30).
+fn late_share(minute: u32) -> f32 {
+    ((minute as f32 - 270.0) / 150.0).clamp(0.0, 1.0)
+}
+
+impl super::GameScreen {
+    /// QA (`SHIFTELLA_MOOD_LOG`): each guest's face as the café draws it — the guest, their
+    /// head on screen (UI units), the face, whether they doze in their seat, and their
+    /// party's state and satisfaction.
+    #[allow(clippy::type_complexity)]
+    pub fn guest_faces(
+        &self,
+        ui: &crate::ui::Ui,
+    ) -> Vec<(u32, Vec2, Expression, bool, Option<(sim::PartyState, f32)>)> {
+        let late = late_share(self.world.minute());
+        self.scene
+            .people
+            .iter()
+            .filter_map(|v| {
+                let AgentRef::Guest(id) = v.agent else {
+                    return None;
+                };
+                let head = self.scene.head_of(v.agent, self.scene.life_t)?;
+                Some((
+                    id,
+                    super::hud::world_to_ui(self, ui, head),
+                    live_expression(&self.world, v),
+                    seat_pastime(v, late) == SeatPastime::Doze,
+                    self.world
+                        .party_of_guest(id)
+                        .map(|p| (p.state, p.satisfaction)),
+                ))
+            })
+            .collect()
     }
 }
 

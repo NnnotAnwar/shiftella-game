@@ -1544,3 +1544,90 @@ fn the_restore_hint_holds_the_ticker_until_the_panel_is_opened() {
         "New wish: a departures board"
     );
 }
+
+/// The café's faces follow a visit (`scene::guest_expression`, 0.4.2 playtest): a guest
+/// nobody looks after goes from calm to impatient while the wait runs out, and smiles once
+/// served well.
+#[test]
+fn a_waiting_guests_face_turns_impatient_then_smiles_once_served() {
+    use crate::render::Expression;
+    let c = content();
+    let i = i18n();
+    let loc = Locale::new(&i, crate::i18n::Lang::En);
+    let mut g = GameScreen::new_story(&c, "cozy", false);
+    g.finish_cutscene_now(&c, &loc);
+    // story night 2 at 22:20, no helpers: nobody but Karolina takes an order
+    g.fast_forward(&c, &loc, 2, Some(20), false);
+    let face = |g: &GameScreen, pid: u32| {
+        g.world
+            .parties()
+            .iter()
+            .find(|p| p.id == pid)
+            .map(super::scene::guest_expression)
+    };
+    // the next stranger to sit down: watched from their first calm minute
+    let mut watched = None;
+    for _ in 0..4000 {
+        g.world.tick(&c);
+        sim::bot::finish_cutscenes(&mut g.world, &c);
+        g.world.drain_events();
+        watched = g
+            .world
+            .parties()
+            .iter()
+            .find(|p| p.regular.is_none() && p.state == sim::PartyState::WaitOrder)
+            .map(|p| p.id);
+        if watched.is_some() {
+            break;
+        }
+    }
+    let pid = watched.expect("a stranger sits down");
+    let mut seen = vec![face(&g, pid).expect("there")];
+    // nobody serves them: the wait runs out
+    for _ in 0..4000 {
+        g.world.tick(&c);
+        sim::bot::finish_cutscenes(&mut g.world, &c);
+        g.world.drain_events();
+        let Some(f) = face(&g, pid) else { break };
+        if seen.last() != Some(&f) {
+            seen.push(f);
+        }
+        if f == Expression::Impatient {
+            break;
+        }
+    }
+    // then Karolina (the player-bot) looks after the hall
+    let mut bot = sim::bot::PlayerBot::new(sim::bot::BotConfig {
+        seed: 7,
+        ..Default::default()
+    });
+    let mut served_face = None;
+    for _ in 0..6000 {
+        bot.step(&mut g.world, &c);
+        g.world.tick(&c);
+        sim::bot::finish_cutscenes(&mut g.world, &c);
+        g.world.drain_events();
+        let Some(p) = g.world.parties().iter().find(|p| p.id == pid) else {
+            break;
+        };
+        let f = super::scene::guest_expression(p);
+        if seen.last() != Some(&f) {
+            seen.push(f);
+        }
+        if p.state == sim::PartyState::Eating {
+            served_face = Some(f);
+        }
+    }
+    assert_eq!(seen[0], Expression::Neutral, "{seen:?}");
+    assert!(seen.contains(&Expression::Impatient), "{seen:?}");
+    assert_eq!(served_face, Some(Expression::Smile), "{seen:?}");
+    // a happy guest walking out after being served smiles; one whose food never came doesn't
+    let mut p = g.world.parties()[0].clone();
+    p.angry = false;
+    p.satisfaction = 80.0;
+    p.state = sim::PartyState::Leaving;
+    p.served_at = Some(100);
+    assert_eq!(super::scene::guest_expression(&p), Expression::Smile);
+    p.served_at = None;
+    assert_eq!(super::scene::guest_expression(&p), Expression::Neutral);
+}

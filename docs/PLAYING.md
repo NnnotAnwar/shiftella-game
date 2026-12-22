@@ -786,6 +786,12 @@ chatter, a tip, a good and a perfect serve).
 `SHIFTELLA_LULL=1` on `night` (and the panel scenes, `SHIFTELLA_COMBO`) holds the lull's
 "It's quiet — ×2?" chip on screen, beside Karolina (or under the tip jar when no place beside
 her is free).
+Live faces: `SHIFTELLA_MOOD_LOG=1` prints every guest's face change (frame, clock, where on
+screen, dozing, the party's state and satisfaction); `SHIFTELLA_AUTOPLAY_AT=<frame>` lets the
+autoplayer take over at that frame, so a guest can be left waiting first and looked after
+later (e.g. `SHIFTELLA_SCENE=night SHIFTELLA_NIGHT=6 SHIFTELLA_TIME=00:30 SHIFTELLA_SPEED=3
+SHIFTELLA_FRAMES=2600 SHIFTELLA_SHOT_EVERY=50 SHIFTELLA_AUTOPLAY_AT=950`: a guest goes calm →
+impatient → calm when the order is taken → smiling once served).
 
 `SHIFTELLA_TIME=HH:MM` also takes the two quiet halves: `21:30`–`21:59` start the night
 before the doors open (e.g. `SHIFTELLA_SCENE=night SHIFTELLA_NIGHT=1 SHIFTELLA_TIME=21:40`),

@@ -47,6 +47,8 @@
 //!   mini-game skipped);
 //!   `SHIFTELLA_SPEED=1|2|3` — the starting speed;
 //!   `SHIFTELLA_SHOT_EVERY=n` — also save `<shot>_<frame>.png` every n frames;
+//!   `SHIFTELLA_AUTOPLAY_AT=n` — the autoplayer takes over at frame n; `SHIFTELLA_MOOD_LOG=1`
+//!   — every guest's face change printed (frame, clock, where on screen, dozing);
 //!   `SHIFTELLA_SKIP_SCENES=1` — story scenes finish at once
 //! * `SHIFTELLA_BYHAND=all|opening|closing|<id>[:p],…` on `night` / `summary` / `hands_ux`:
 //!   those checklist items done by hand tonight (`:p` perfect), `SHIFTELLA_HABITS=<n>` each
@@ -1655,6 +1657,9 @@ pub async fn run() {
     crate::crashlog::test_panic_if_asked();
 
     let mut frame = 0u32;
+    // SHIFTELLA_MOOD_LOG: the faces seen last (guest → face, dozing)
+    let mut moods: std::collections::HashMap<u32, (crate::render::Expression, bool)> =
+        std::collections::HashMap::new();
     let mut route_now = Route::Menu;
     #[cfg(feature = "dev")]
     let mut dev = dev::DevLayer::new();
@@ -1792,6 +1797,33 @@ pub async fn run() {
         }
         drop(p_frame);
         frame += 1;
+        // SHIFTELLA_AUTOPLAY_AT=n: the autoplayer takes over at frame n (QA: a guest left
+        // waiting first, then looked after); SHIFTELLA_MOOD_LOG=1: each guest's face change
+        if let Screen::Game(g) = &mut app.screen {
+            if env("SHIFTELLA_AUTOPLAY_AT").and_then(|n| n.parse::<u32>().ok()) == Some(frame) {
+                g.hands.autoplay = Some(game::hands::Autoplay {
+                    cooldown: 0.5,
+                    keyboard: false,
+                    skip_minigames: false,
+                });
+            }
+            if env("SHIFTELLA_MOOD_LOG").is_some() {
+                let k = app.ui.scale();
+                for (id, at, face, doze, party) in g.guest_faces(&app.ui) {
+                    let now = (face, doze);
+                    if moods.insert(id, now) != Some(now) {
+                        println!(
+                            "mood: frame {frame} {} guest {id} at {:.0},{:.0} (ui x{k:.2}) {face:?}{} {}",
+                            g.world.clock_label(),
+                            at.x,
+                            at.y,
+                            if doze { " dozing" } else { "" },
+                            party.map_or(String::new(), |(st, sat)| format!("({st:?}, {sat:.0})"))
+                        );
+                    }
+                }
+            }
+        }
         // SHIFTELLA_SHOT_EVERY=n: a numbered screenshot every n frames on the way (smoke runs)
         if let Some(path) = &shot
             && let Some(every) = env("SHIFTELLA_SHOT_EVERY").and_then(|n| n.parse::<u32>().ok())
