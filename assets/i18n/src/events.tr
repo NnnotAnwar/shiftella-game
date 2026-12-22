@@ -151,7 +151,7 @@ uk Перезмінка в депо
 ru Пересменка в депо
 
 event.depot_shift.text
-cs Reflexní vesty a telefony s Shiftellou: „Kdo mi vzal středu?" Hlad mají všichni.
+cs Reflexní vesty a telefony s Shiftellou: „Kdo mi vzal středu?“ Hlad mají všichni.
 en Hi-vis vests and phones open on Shiftella: "Who took my Wednesday?" Everyone's hungry.
 uk Світловідбивні жилети й телефони з Shiftella: «Хто забрав мою середу?» Голодні всі.
 ru Светоотражающие жилеты и телефоны с Shiftella: «Кто забрал мою среду?» Голодные все.
@@ -199,7 +199,7 @@ uk Хтось захворів
 ru Кто-то заболел
 
 event.staff_sick.text
-cs Telefon ve 21:40: „Promiňte, dneska to nezvládnu."
+cs Telefon ve 21:40: „Promiňte, dneska to nezvládnu.“
 en A call at 21:40: "Sorry, I can't make it tonight."
 uk Дзвінок о 21:40: «Вибачте, сьогодні я не зможу».
 ru Звонок в 21:40: «Простите, сегодня я не смогу».
@@ -235,7 +235,7 @@ uk Сварка на кухні
 ru Ссора на кухне
 
 event.staff_quarrel.text
-cs „To je můj nůž!" — „A tohle je moje směna!"
+cs „To je můj nůž!“ — „A tohle je moje směna!“
 en "That's my knife!" — "And this is my shift!"
 uk «Це мій ніж!» — «А це моя зміна!»
 ru «Это мой нож!» — «А это моя смена!»
@@ -283,7 +283,7 @@ uk Натхнення
 ru Вдохновение
 
 event.staff_inspired.text
-cs „Hele, co kdybychom do topinky dali…"
+cs „Hele, co kdybychom do topinky dali…“
 en "Hey, what if we put some… on the toast?"
 uk «Слухай, а якщо в грінку додати…»
 ru «Слушай, а если в тост добавить…»
@@ -343,7 +343,7 @@ uk Запалити свічки (−150 Kč)
 ru Зажечь свечи (−150 Kč)
 
 event.power_outage.result.candles
-cs Svíčky hoří. Hostům se to líbí — „útulné".
+cs Svíčky hoří. Hostům se to líbí — „útulné“.
 en Candles lit. The guests like it — "cosy".
 uk Свічки горять. Гостям подобається — «затишно».
 ru Свечи горят. Гостям нравится — «уютно».
@@ -427,7 +427,7 @@ uk Санінспекція
 ru Санинспекция
 
 event.health_inspection.text
-cs Přísné brýle, tablet. „Nevšímejte si mě."
+cs Přísné brýle, tablet. „Nevšímejte si mě.“
 en Stern glasses, a tablet. "Don't mind me."
 uk Суворі окуляри, планшет. «Не зважайте на мене».
 ru Строгие очки, планшет. «Не обращайте на меня внимания».
@@ -439,7 +439,7 @@ uk Інспекторка йде задоволена. Репутація +5.
 ru Инспектор уходит довольная. Репутация +5.
 
 event.health_inspection.warning
-cs Napomenutí: „Příště bych to viděla čistší."
+cs Napomenutí: „Příště bych to viděla čistší.“
 en A warning: "Next time I'd like to see it cleaner."
 uk Попередження: «Наступного разу хотілося б бачити чистіше».
 ru Предупреждение: «В следующий раз хотелось бы видеть чище».
@@ -481,7 +481,7 @@ uk Щедрий незнайомець
 ru Щедрый незнакомец
 
 event.big_tip.text
-cs Pod šálkem bankovka a ubrousek: „Díky, že máte otevřeno."
+cs Pod šálkem bankovka a ubrousek: „Díky, že máte otevřeno.“
 en Under the cup, a banknote and a napkin: "Thank you for being open."
 uk Під чашкою — банкнота й серветка: «Дякую, що ви відчинені».
 ru Под чашкой — купюра и салфетка: «Спасибо, что вы открыты».
@@ -493,7 +493,7 @@ uk Нічний патруль
 ru Ночной патруль
 
 event.police_patrol.text
-cs Dva policisté, dvě kávy, jedno „všechno v pořádku?". Pár nocí bude klid.
+cs Dva policisté, dvě kávy, jedno „všechno v pořádku?“. Pár nocí bude klid.
 en Two officers, two coffees, one "everything all right?". A few quiet nights ahead.
 uk Двоє поліцейських, дві кави, одне «усе гаразд?». Кілька ночей буде спокійно.
 ru Двое полицейских, два кофе, одно «всё в порядке?». Несколько ночей будет спокойно.
@@ -661,7 +661,7 @@ uk Дивне замовлення
 ru Странный заказ
 
 event.strange_order.text
-cs „Dejte mi to, co pila Lida."
+cs „Dejte mi to, co pila Lida.“
 en "Give me what Lida used to drink."
 uk «Дайте мені те, що пила Ліда».
 ru «Дайте мне то, что пила Лида».
@@ -673,7 +673,7 @@ uk Чай із лимоном, два цукри
 ru Чай с лимоном, два сахара
 
 event.strange_order.result.tea_two_sugars
-cs „Přesně tak." Host se usměje, jako by si na něco vzpomněl.
+cs „Přesně tak.“ Host se usměje, jako by si na něco vzpomněl.
 en "Exactly." The guest smiles, as if remembering something.
 uk «Саме так». Гість усміхається, ніби щось пригадав.
 ru «Именно». Гость улыбается, будто что-то вспомнил.
@@ -685,13 +685,13 @@ uk Чорну каву
 ru Чёрный кофе
 
 event.strange_order.result.black_coffee
-cs „Ne, ne. Tu pil Mirek."
+cs „Ne, ne. Tu pil Mirek.“
 en "No, no. That was Mirek's."
 uk «Ні-ні. Це пив Мірек».
 ru «Нет-нет. Это пил Мирек».
 
 event.strange_order.choice.dont_know
-cs „Nevím. Povíte mi?"
+cs „Nevím. Povíte mi?“
 en "I don't know. Will you tell me?"
 uk «Не знаю. Розкажете?»
 ru «Не знаю. Расскажете?»

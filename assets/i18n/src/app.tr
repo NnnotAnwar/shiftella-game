@@ -283,7 +283,7 @@ uk {name} сьогодні на лікарняному. На зміні на о�
 ru {name} сегодня на больничном. На смене на одного человека меньше.
 
 app.bot.sick_call.action.get_well
-cs Poslat „brzy se uzdrav"
+cs Poslat „brzy se uzdrav“
 en Send "get well soon"
 uk Надіслати «одужуй швидше»
 ru Отправить «выздоравливай»
@@ -331,7 +331,7 @@ uk Платіж пропущено. Ще один — і оренда закін
 ru Платёж пропущен. Ещё один — и аренда закончится.
 
 app.bot.announcement_posted
-cs Nové oznámení: „{title}"
+cs Nové oznámení: „{title}“
 en New announcement: "{title}"
 uk Нове оголошення: «{title}»
 ru Новое объявление: «{title}»
