@@ -460,7 +460,7 @@ arrivals in 10 min (story from night 3) → `RushStarted` for 20 min. Rhythm: se
 build steps (+4 % tips each, ≤ +20 %), a gap resets silently. Quiet hour 03:00–04:00:
 `QuietHour` + toast, guest rate × 0.5, house music → piano trio. Lull director: Karolina idle
 (empty queue, `karolina_todo() == 0`, no tip coins) for `lull_minutes` (quiet hour 15) →
-`KarolinaIdle` + `LullSuggestion`: a regular's Talk → (T5: moments, margin notes) → a walk-in
+`KarolinaIdle` + `LullSuggestion`: a regular's Talk → a night moment → a walk-in
 with a wish in 1–3 min (+ `lull_walk_in` guest rate from story night 3) → rain mud by the door →
 the ×2 chip; then not again for the same time. **Early lull** (`early_lull`, story nights 1–2,
 the new player's first hour when few guests come): it steps in after 4 idle minutes (quiet hour

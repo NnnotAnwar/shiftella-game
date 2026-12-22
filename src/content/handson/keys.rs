@@ -35,9 +35,6 @@ pub const UI_KEYS: &[(&str, &[&str])] = &[
     ("ui.tipjar.pick", &[]),
     // lull chips
     ("ui.lull.speed", &[]),
-    ("ui.lull.margin_note", &[]),
-    ("ui.lull.mug", &[]),
-    ("ui.lull.talk", &["name"]),
     // duties board & hiring
     ("ui.duties.title", &[]),
     ("ui.duties.suggest", &[]),

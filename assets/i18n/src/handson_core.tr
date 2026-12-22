@@ -252,24 +252,6 @@ en It's quiet — ×2?
 uk Тихо — ×2?
 ru Тихо — ×2?
 
-ui.lull.margin_note
-cs Babiččina poznámka na okraji
-en Grandma's margin note
-uk Бабусина нотатка на полях
-ru Бабушкина пометка на полях
-
-ui.lull.mug
-cs Uvař si kafe
-en Make yourself a coffee
-uk Звари собі каву
-ru Свари себе кофе
-
-ui.lull.talk
-cs {name} má chuť si popovídat
-en {name} looks like talking
-uk {name}, здається, хоче поговорити
-ru {name}, кажется, хочет поговорить
-
 ui.quiet_hour.toast
 cs Tichá hodinka.
 en The quiet hour.

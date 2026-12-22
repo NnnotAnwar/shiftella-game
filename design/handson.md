@@ -28,7 +28,7 @@ The café never runs on autopilot.
    the window light, experiments. Helpers can never take these over, except one wish at a time through
    an explicit **Hand off** button, at reduced quality.
 4. **No idle stretches.** At ×1 there should almost always be 1–3 meaningful things to do. A **lull
-   director** (§1.6) fills quiet gaps with a moment, a regular, a walk-in or a recipe to try.
+   director** (§1.6) fills quiet gaps with a regular's talk, a moment, a walk-in, a little mud or the ×2 chip.
 5. **Rushes are exciting, not stressful.** On Cozy, waiting guests are patient and forgiving, nobody
    leaves angry, and quick serves build a small, purely positive "rhythm" glow.
 6. **×2/×3 and Day planning stay** for pacing. The heart of the game is hands-on play with the mouse.
@@ -205,15 +205,30 @@ derived from duties: on → 1, off → 0.
 
 ### 1.6 The lull director (MUST)
 
-Karolina is **idle** when her queue is empty, no party waits unclaimed, no moment is open and nothing
-dirty is unowned. If she has been idle ≥ `lull_minutes` (6 game min ≈ 9 s at ×1; 15 in the quiet hour),
-the director picks the first that applies:
+Karolina is **idle** when her hands are empty (no queued or current act), nothing waits on her
+(`karolina_todo() == 0`: no waiting order, open wish, unowned round, tray, dishes or dirt nobody on the
+floor holds) and no tip coin lies on a table. Once she has been idle ≥ `lull_minutes` (6 game min ≈ 9 s
+at ×1; `quiet_hour_lull_minutes` 15 in the quiet hour), until last call (05:15), the director
+(`sim::pacing::lull_director`) picks the first that applies, then waits as long again before the next one:
 
-1. A present regular with `talk_available` → their Talk chip pulses.
-2. An eligible night moment → spawn it (ignores the moment gap, still ≤ 5 a night).
-3. Recipe-book nudge: an undiscovered recipe has a pending hint → a "Grandma's margin note" chip (opens K).
-4. A walk-in: `GuestRate ×2` for 10 game min (sandbox and story nights ≥ 3).
-5. The ×2 chip.
+1. **Talk:** a present regular has something to talk about (`talk_available`) → their speech bubble opens
+   over them with its Talk button (no chip).
+2. **A night moment:** an eligible one spawns (ignores the moment gap, still within the night's maximum);
+   its marker is the suggestion.
+3. **A walk-in:** a guest with a wish comes in 1–3 min later (only with ≥ 2 free seats, the hall under 60 %
+   full and ≥ 20 min before last call); in the sandbox and from story night 3 (`lull_walk_in`) the guest
+   rate also runs ×2 for 10 min.
+4. **Mud:** on a rainy or stormy night a little mud by the door (a mop spot), when the floor is clean and
+   nobody holds the floor duty.
+5. **The ×2 chip:** "It's quiet — ×2?" (`ui.lull.speed`) floats beside Karolina for 20 s and follows her
+   (`lull_ui.rs`; back under the tip jar when there's no room by her). It never speeds the night up by itself.
+
+**Early lull (0.4.2, `early_lull`):** on story nights 1–2 (the new player's first hour, few guests) the
+director steps in after 4 idle minutes (quiet hour 6), its walk-in comes in 0–1 min and is possible until
+8 min before last call, and every second such guest is *borrowed* from the night's random walk-ins (the
+next random party comes one guest smaller), so the gaps fill without adding guests overall (docs/SIM.md §9.4).
+
+The recipe book's margin notes (§4.4) come from experiments, not from the lull: there is no margin-note chip.
 
 ### 1.7 Feedback and story (MUST)
 
@@ -969,7 +984,7 @@ It prints the idle share, max rail length, unserved/forgiven guests and money vs
 | **Regular incoming chip** | on the rail | portrait + "to go"/"usual" hint, 2 game min ahead | MUST |
 | **Reaction bubble + trust heart** | existing speech bubble | `GuestReaction` key, floating "+♥" | MUST |
 | **Coach marks** | tutorial | arrow + glass tip, "Got it" link, skippable in settings | MUST |
-| **Lull chips** | HUD right | "It's quiet — ×2?", "Grandma's margin note", "Make yourself a coffee" | MUST (first two) |
+| **Lull chip** | beside Karolina (else under the tip jar) | "It's quiet — ×2?" (the other lull hints are a Talk bubble, a moment's marker, a walk-in, mud; §1.6) | MUST |
 | Napkins tab, cat level chip, specials chalkboard, seat reserve card, trains tab | | | SHOULD/LATER |
 
 Hotkeys: **K** recipe book, **Q** toggle Quick/By hand on the open order card, **H** hand off, **U** the usual,
