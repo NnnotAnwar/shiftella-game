@@ -1011,14 +1011,20 @@ impl WorldScene {
                 let sp = restore::TownSpots::new(d);
                 let lit = if blackout { 0.0 } else { level.clamp(0.3, 1.0) };
                 oq.push_custom(-1.0e6, move || restore::draw_town_pools(sp, art, lit));
+                // (the bench and the book box stand against the wall, on the row people
+                // walk and wait on to the door: sorted a little behind their feet, so whoever
+                // passes or waits there is drawn in front of them, not wading through them;
+                // the awning sorts by its posts out on the sidewalk, not over everyone)
                 let b = sp.bench;
-                oq.push_custom(b.y, move || restore::draw_town_bench(b, art.bench));
+                oq.push_custom(b.y - restore::TOWN_SORT_BACK, move || {
+                    restore::draw_town_bench(b, art.bench)
+                });
                 let bb = sp.book_box;
-                oq.push_custom(bb.y, move || {
+                oq.push_custom(bb.y - restore::TOWN_SORT_BACK, move || {
                     restore::draw_town_book_box(bb, art.book_box, lit, t)
                 });
                 let (x0, x1, y) = sp.awning;
-                oq.push_custom(y + 0.5, move || {
+                oq.push_custom(restore::awning_post_y(y), move || {
                     restore::draw_town_awning(x0, x1, y, art.awning, lit, t)
                 });
             }

@@ -692,6 +692,16 @@ impl TownSpots {
     }
 }
 
+/// How far behind their feet the bench and the book box sort (world px): people on the
+/// walking row by the wall (feet level with theirs or a little behind) are drawn in front.
+pub const TOWN_SORT_BACK: f32 = 14.0;
+
+/// Where the awning's posts stand on the sidewalk (world y) from the wall line `ground`: the
+/// awning's sort key, so people between the posts and the wall are drawn over the posts.
+pub fn awning_post_y(ground: f32) -> f32 {
+    ground - 0.62 * TILE
+}
+
 const BENCH_GREEN: Color = Color::new(0.26, 0.50, 0.42, 1.0);
 const IRON: Color = Color::new(0.16, 0.14, 0.20, 1.0);
 const BULB: Color = Color::new(1.0, 0.82, 0.50, 1.0);
@@ -799,8 +809,7 @@ pub fn draw_town_bench(feet: Vec2, stage: Stage) {
 /// `Work`: the posts stand, a ladder and a plank wait. `ground` = the wall line (world y).
 pub fn draw_town_awning(x0: f32, x1: f32, ground: f32, stage: Stage, lit: f32, t: f32) {
     // the posts' feet out on the sidewalk, the roof's edges (heights in screen px)
-    let reach = 0.62 * TILE;
-    let post_y = ground - reach;
+    let post_y = awning_post_y(ground);
     let (wall_h, edge_h) = (1.75 * TILE, 1.5 * TILE);
     let back = ground - wall_h;
     let front = post_y - edge_h;
@@ -879,7 +888,7 @@ pub fn draw_town_awning(x0: f32, x1: f32, ground: f32, stage: Stage, lit: f32, t
 
 /// Where the awning's bulbs hang (world px): along its brass edge on a gentle sag.
 fn awning_bulbs(x0: f32, x1: f32, ground: f32) -> Vec<Vec2> {
-    let front = ground - 0.62 * TILE - 1.5 * TILE;
+    let front = awning_post_y(ground) - 1.5 * TILE;
     let n = ((x1 - x0) / 15.0).round().max(4.0) as usize;
     (0..=n)
         .map(|i| {
