@@ -479,9 +479,21 @@ fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // up to 260 pt); when even that is too narrow (a large UI scale / text size) the
         // rail goes one row lower
         let mut left = 12.0 + crate::ui::handson::ATMO_SIZE.x + 8.0;
-        let right = ui.screen().w - 12.0 - 200.0 - 8.0;
+        let mut right = ui.screen().w - 12.0 - 200.0 - 8.0;
         let rr = ticket_rail_rect(top, out.len());
         let w = rr.w;
+        // an open side panel at the rail's height (the crew card on the left, the log on the
+        // right; last frame's) covered its first or last tickets, out of reach of a click
+        if let Some(p) = g.panel_rect
+            && p.y < rr.bottom()
+            && p.bottom() > rr.y
+        {
+            if p.center().x < ui.screen().w / 2.0 {
+                left = left.max(p.right() + 8.0);
+            } else {
+                right = right.min(p.x - 8.0);
+            }
+        }
         // the column under the meter (camera, "step out", the storm card) when it reaches
         // the rail's height
         for a in g.anchors.iter().filter(|a| {
