@@ -1244,12 +1244,19 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             None => return,
         }
     }
+    // never under the thank-you napkin (drawn before it, a tall card at a large text size):
+    // it steps aside, as from the toasts (a platform guest's line lay over the card at 16:10);
+    // checked again after the HUD check below may have moved it down
+    let napkin = g.anchors.iter().find(|a| a.0 == "hud.napkin").map(|a| a.1);
+    if let Some(n) = napkin {
+        r = bubble_clear_of(r, n);
+    }
     let top = g
         .anchors
         .iter()
         .filter(|a| {
             matches!(a.0, "hud.clock" | "hud.ticker" | "hud.money" | "rail")
-                || (a.0.starts_with("hud.") && a.1.bottom() < sh * 0.3)
+                || (a.0.starts_with("hud.") && a.0 != "hud.napkin" && a.1.bottom() < sh * 0.3)
         })
         .filter(|a| a.1.x < r.right() && a.1.right() > r.x)
         .map(|a| a.1.bottom())
@@ -1259,6 +1266,9 @@ pub fn bubble(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         // (a head itself under the HUD — zoomed in, a guest at the top of the view: the
         // bubble still clears the cards and chips instead of lying over the money card)
         r.y = (anchor.y + 70.0).max(top + 6.0);
+        if let Some(n) = napkin {
+            r = bubble_clear_of(r, n);
+        }
     }
     // never under the toasts (drawn after it): it steps aside (QA 2026-12-17: a regular's
     // line on the street was covered by a thank-you toast)

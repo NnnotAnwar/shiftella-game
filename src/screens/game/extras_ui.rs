@@ -274,6 +274,12 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     // the HUD's stacking gap (6 pt, as under the tip jar) even while it slides in, a little
     // more at rest: a wide paper card right under a small chip reads as stuck to it
     let r = Rect::new(s.w - 12.0 - w, napkin_y(top, appear), w, h);
+    // an open panel (drawn after it) would cut the card in half — the Shiftella tablet at a
+    // large UI scale reaches the screen's edge: it waits, and comes in once the panel closes
+    if g.panel_rect.is_some_and(|p| p.overlaps(&r)) {
+        g.hands.napkin = Some((id, g.time));
+        return;
+    }
     g.anchors.push(("hud.napkin", r));
     crate::ui::draw::push_alpha(appear);
     crate::ui::draw::shadow_rrect(
