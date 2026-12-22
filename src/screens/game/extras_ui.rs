@@ -257,7 +257,7 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let w = 260.0_f32.min(s.w - 24.0);
     let st = t.small().size(13.0).color(Color::from_hex(0x3a3450));
     let lines = ui.fonts.wrap(&text, w - 28.0, &st);
-    let h = 34.0 + lines.len().min(4) as f32 * st.line_h() + 12.0;
+    let h = 34.0 + lines.len() as f32 * st.line_h() + 12.0;
     let appear = (age / 0.35).clamp(0.0, 1.0) * (1.0 - ((age - 6.4) / 0.6).clamp(0.0, 1.0));
     // under the tip jar's chips, and under the rail of tickets when it reaches this far
     // right (a large UI scale and text size: the card would cover the last guests)
@@ -308,7 +308,7 @@ pub fn napkin(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         &t.micro().color(Color::from_hex(0x8A8098)),
     );
     let mut y = r.y + 34.0 + st.line_h() * 0.75;
-    for l in lines.iter().take(4) {
+    for l in &lines {
         crate::ui::handson::draw_handwritten(ui, l, r.x + 14.0, y, &st);
         y += st.line_h();
     }
@@ -379,33 +379,47 @@ pub fn napkins_page(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     let st = t.small().size(12.0).color(Color::from_hex(0x3a3450));
     let cols = 2;
     let cw = (body.w - 8.0) / cols as f32;
-    let ch = 70.0;
-    let rows = napkins.len().div_ceil(cols);
-    let sa = ui.begin_scroll("napkins", body, rows as f32 * (ch + 8.0));
-    for (i, id) in napkins.iter().rev().enumerate() {
-        let (cx0, cy0) = ((i % cols) as f32, (i / cols) as f32);
-        let nr = Rect::new(
-            body.x + cx0 * (cw + 8.0),
-            sa.top() + cy0 * (ch + 8.0),
-            cw,
-            ch,
-        );
-        if !sa.visible(nr.y, nr.h) {
+    // every line of a napkin shows (a long one in ru / uk lost its punchline after three):
+    // a row is as tall as its longer napkin, never shorter than the usual card
+    let notes: Vec<Vec<String>> = napkins
+        .iter()
+        .rev()
+        .map(|id| {
+            let text = loc.tr_owned(&format!("thanks.{id}"));
+            ui.fonts.wrap(&text, cw - 16.0, &st)
+        })
+        .collect();
+    let row_h: Vec<f32> = notes
+        .chunks(cols)
+        .map(|row| {
+            let n = row.iter().map(Vec::len).max().unwrap_or(0) as f32;
+            (8.0 + n * st.line_h() + 10.0).max(70.0)
+        })
+        .collect();
+    let content_h: f32 = row_h.iter().map(|h| h + 8.0).sum();
+    let sa = ui.begin_scroll("napkins", body, content_h);
+    let mut row_y = 0.0;
+    for (ri, row) in notes.chunks(cols).enumerate() {
+        let ch = row_h[ri];
+        let y0 = sa.top() + row_y;
+        row_y += ch + 8.0;
+        if !sa.visible(y0, ch) {
             continue;
         }
-        fill_rrect(nr, 3.0, Color::from_hex(0xF7F1E6));
-        crate::ui::draw::hline(
-            nr.x + 6.0,
-            nr.right() - 6.0,
-            nr.center_y(),
-            Color::new(0.0, 0.0, 0.0, 0.05),
-        );
-        let text = loc.tr_owned(&format!("thanks.{id}"));
-        let lines = ui.fonts.wrap(&text, nr.w - 16.0, &st);
-        let mut y = nr.y + 8.0 + st.line_h() * 0.8;
-        for l in lines.iter().take(3) {
-            crate::ui::handson::draw_handwritten(ui, l, nr.x + 8.0, y, &st);
-            y += st.line_h();
+        for (ci, lines) in row.iter().enumerate() {
+            let nr = Rect::new(body.x + ci as f32 * (cw + 8.0), y0, cw, ch);
+            fill_rrect(nr, 3.0, Color::from_hex(0xF7F1E6));
+            crate::ui::draw::hline(
+                nr.x + 6.0,
+                nr.right() - 6.0,
+                nr.center_y(),
+                Color::new(0.0, 0.0, 0.0, 0.05),
+            );
+            let mut y = nr.y + 8.0 + st.line_h() * 0.8;
+            for l in lines {
+                crate::ui::handson::draw_handwritten(ui, l, nr.x + 8.0, y, &st);
+                y += st.line_h();
+            }
         }
     }
     ui.end_scroll(sa);
