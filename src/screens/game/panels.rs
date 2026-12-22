@@ -63,6 +63,9 @@ pub fn log(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
         360.0,
         (s.h - 88.0 - 60.0).max(200.0),
     );
+    // the open side panel's rect, like the others: the ticket rail and the speech bubbles
+    // keep clear of it (the rail ran under the log)
+    g.anchors.push(("panel", pr));
     // solid: it opens over the tip jar's chip (a large UI scale), which showed through
     ui.glass(pr, &Glass::panel().solid());
     let (body, close) = ui.panel_header(

@@ -73,7 +73,8 @@ pub use moment::{
 pub use order::{
     BrewMode, OrderAction, OrderKind, OrderLabels, OrderOut, OrderView, RailAction, RailState,
     RecipeChoice, Ticket, TicketItem, TicketOwner, order_card, order_card_size, ticket_rail,
-    ticket_rail_rect, ticket_rail_size,
+    ticket_rail_cap, ticket_rail_rect, ticket_rail_rect_cap, ticket_rail_size,
+    ticket_rail_size_cap,
 };
 pub use payroll::{
     Insight, PAYROLL_SIZE, PayRow, PayrollAction, PayrollLabels, PayrollView, SplitOption,

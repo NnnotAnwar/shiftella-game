@@ -44,7 +44,10 @@ impl Demo {
             lang,
             mode: BrewMode::ByHand,
             plain_mode: BrewMode::Quick,
-            rail: RailState { focused: Some(1) },
+            rail: RailState {
+                focused: Some(1),
+                ..Default::default()
+            },
             log: Vec::new(),
             duties: None,
             duties_st: DutiesState::default(),

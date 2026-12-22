@@ -21,7 +21,7 @@ use crate::ui::handson::{
     ExperimentResult, Ingredient, OrderAction, OrderKind, OrderLabels, OrderView, RailAction,
     RecipeChoice, RecordAction, RecordLabels, RecordView, RecordsView, Shelf, SleeveMotif,
     TasteNames, TasteTag, Ticket, TicketItem, TicketOwner, order_card, recipe_book, record_picker,
-    ticket_rail, ticket_rail_rect,
+    ticket_rail, ticket_rail_cap, ticket_rail_rect, ticket_rail_rect_cap,
 };
 use crate::ui::{Align, Glass, Icon, RectExt, Ui, draw_icon};
 use sim::{AgentRef, Command, Phase, TicketStage};
@@ -467,6 +467,8 @@ fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
     }
     // between the clock and the money cards when it fits; a long rail drops below them
     let mut top = vec2(ui.screen().w / 2.0, 52.0);
+    // tickets before the «+N» chip (eight unless a side panel leaves less room)
+    let mut cap = None;
     let rr = ticket_rail_rect(top, out.len());
     let clash = g
         .anchors
@@ -514,12 +516,34 @@ fn rail(g: &mut GameScreen, ui: &mut Ui, cx: &mut Ctx) {
             top.x = top.x.clamp(left + w / 2.0, right - w / 2.0);
         } else {
             top.y += 28.0 + 8.0;
-            // one row lower it may still reach the column under the meter: slide right
-            let far = ui.screen().w - 12.0 - w / 2.0;
-            top.x = top.x.max(left + w / 2.0).min(far.max(left + w / 2.0));
+            // one row lower it may still reach the column under the meter: slide right, but
+            // not under a side panel that reaches this row too (the log on the right is
+            // taller than the cards): there it shows what fits and «+N» for the rest
+            let mut far = ui.screen().w - 12.0;
+            let row = ticket_rail_rect(top, out.len());
+            if let Some(p) = g.panel_rect
+                && p.y < row.bottom()
+                && p.bottom() > row.y
+                && p.center().x >= ui.screen().w / 2.0
+            {
+                far = far.min(p.x - 8.0);
+            }
+            let mut w = w;
+            if w > far - left {
+                let c = ticket_rail_cap(out.len(), far - left);
+                w = ticket_rail_rect_cap(top, out.len(), c).w;
+                cap = Some(c);
+            }
+            top.x = top
+                .x
+                .max(left + w / 2.0)
+                .min((far - w / 2.0).max(left + w / 2.0));
         }
     }
-    g.anchors.push(("rail", ticket_rail_rect(top, out.len())));
+    g.hands.rail.cap = cap;
+    let cap = cap.unwrap_or(usize::MAX);
+    g.anchors
+        .push(("rail", ticket_rail_rect_cap(top, out.len(), cap)));
     let more = loc.tr_owned("ui.rail.title");
     if let Some(RailAction::Focus(id)) =
         ticket_rail(ui, "rail", top, &out, &mut g.hands.rail, &more)

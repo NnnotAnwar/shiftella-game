@@ -570,6 +570,9 @@ pub enum RailAction {
 #[derive(Clone, Debug, Default)]
 pub struct RailState {
     pub focused: Option<u64>,
+    /// Tickets shown before the «+N» chip when the rail has less room than eight
+    /// ([`ticket_rail_cap`]); `None` = eight.
+    pub cap: Option<usize>,
 }
 
 // 60: a stranger's short label ("В пальто", "Studentka") fits at 9 pt without "…"
@@ -594,14 +597,33 @@ fn fit_label(ui: &Ui, text: &str, w: f32, style: &TextStyle) -> TextStyle {
 
 /// Natural size of the rail for `n` tickets.
 pub fn ticket_rail_size(n: usize) -> Vec2 {
-    let shown = n.min(MAX_CHIPS) + usize::from(n > MAX_CHIPS);
+    ticket_rail_size_cap(n, MAX_CHIPS)
+}
+
+/// [`ticket_rail_size`] with at most `cap` tickets before the «+N» chip.
+pub fn ticket_rail_size_cap(n: usize, cap: usize) -> Vec2 {
+    let cap = cap.clamp(1, MAX_CHIPS);
+    let shown = n.min(cap) + usize::from(n > cap);
     let w = shown.max(1) as f32 * (CHIP_W + 4.0) - 4.0 + 12.0;
     vec2(w, CHIP_H + 12.0)
 }
 
+/// How many of `n` tickets fit in `max_w` with the «+N» chip for the rest (at least one).
+pub fn ticket_rail_cap(n: usize, max_w: f32) -> usize {
+    (1..=MAX_CHIPS)
+        .rev()
+        .find(|&cap| ticket_rail_size_cap(n, cap).x <= max_w)
+        .unwrap_or(1)
+}
+
 /// The rail's rect for `n` tickets under `top` (see [`ticket_rail`]).
 pub fn ticket_rail_rect(top: Vec2, n: usize) -> Rect {
-    let size = ticket_rail_size(n);
+    ticket_rail_rect_cap(top, n, MAX_CHIPS)
+}
+
+/// [`ticket_rail_rect`] with at most `cap` tickets before the «+N» chip.
+pub fn ticket_rail_rect_cap(top: Vec2, n: usize, cap: usize) -> Rect {
+    let size = ticket_rail_size_cap(n, cap);
     Rect::new((top.x - size.x / 2.0).round(), top.y, size.x, size.y)
 }
 
@@ -620,10 +642,11 @@ pub fn ticket_rail(
     }
     let t = ui.theme.clone();
     let id = ui.id(key);
-    let r = ticket_rail_rect(top, tickets.len());
+    let cap = state.cap.unwrap_or(MAX_CHIPS).clamp(1, MAX_CHIPS);
+    let r = ticket_rail_rect_cap(top, tickets.len(), cap);
     ui.glass(r, &Glass::hud().radius(14.0));
     let mut action = None;
-    let shown = tickets.len().min(MAX_CHIPS);
+    let shown = tickets.len().min(cap);
     for (i, tk) in tickets.iter().take(shown).enumerate() {
         let cell = Rect::new(
             r.x + 6.0 + i as f32 * (CHIP_W + 4.0),
@@ -735,7 +758,7 @@ pub fn ticket_rail(
             action = Some(RailAction::Focus(tk.id));
         }
     }
-    if tickets.len() > MAX_CHIPS {
+    if tickets.len() > cap {
         let cell = Rect::new(
             r.x + 6.0 + shown as f32 * (CHIP_W + 4.0),
             r.y + 6.0,
@@ -743,7 +766,7 @@ pub fn ticket_rail(
             CHIP_H,
         );
         let resp = ui.interact(id.with("more"), cell);
-        let label = format!("+{}", tickets.len() - MAX_CHIPS);
+        let label = format!("+{}", tickets.len() - cap);
         let c = vec2(cell.x + cell.w / 2.0, cell.y + 22.0);
         fill_circle(
             c,
@@ -795,5 +818,20 @@ mod tests {
         assert!(a.x < b.x);
         assert!((c.x - b.x - (CHIP_W + 4.0)).abs() < 1e-3);
         assert_eq!(ticket_rail_size(0).y, CHIP_H + 12.0);
+    }
+
+    #[test]
+    fn a_narrow_rail_shows_fewer_tickets_and_the_rest_as_more() {
+        // all eight fit in their own width
+        assert_eq!(ticket_rail_cap(8, ticket_rail_size(8).x), 8);
+        // a little less room: seven tickets and «+1» need the same width as eight
+        let w = ticket_rail_size(8).x - 1.0;
+        let cap = ticket_rail_cap(8, w);
+        assert_eq!(cap, 6);
+        assert!(ticket_rail_size_cap(8, cap).x <= w);
+        // never below one ticket
+        assert_eq!(ticket_rail_cap(5, 10.0), 1);
+        // fewer tickets than the cap: no «+N»
+        assert_eq!(ticket_rail_size_cap(3, 6), ticket_rail_size(3));
     }
 }
