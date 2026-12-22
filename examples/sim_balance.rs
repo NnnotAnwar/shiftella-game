@@ -8,6 +8,7 @@
 //! SIM_PLAN=3,5,9   # nights on which the bot hires one more helper (default 3,5,9; Classic 3,8,15)
 //! SIM_VISITS=1     # print each regular's last visits (night:served minutes) and trust
 //! SIM_CHARACTER=chaotic  # sandbox storyteller (calm | balanced | chaotic …, sandbox.ron)
+//! SIM_SEED_OFFSET=108    # seeds 109..=108+seeds instead of 1..=seeds (an independent sample)
 //! ```
 //! `--player-bot` is the default; `--no-bot` = nobody behind the counter (Karolina steps back).
 //! `--inattentive`: the bot leaves every story choice on its default and builds nothing for
@@ -119,7 +120,12 @@ fn main() {
     // the fridge (sim::fridge): Kč gone off, nights with spoilage, closing checks done
     let (mut spoiled, mut spoil_nights, mut fridge_checks) = (0i64, 0u32, 0u32);
 
-    for seed in 1..=seeds {
+    // SIM_SEED_OFFSET=n: play seeds n+1..=n+seeds instead (a second, independent sample)
+    let offset: u64 = std::env::var("SIM_SEED_OFFSET")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    for seed in offset + 1..=offset + seeds {
         let seed = seed * 7919 + 13;
         let mut missed_nights: Vec<u32> = Vec::new();
         let mut world = if mode == "sandbox" {

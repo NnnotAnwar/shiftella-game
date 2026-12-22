@@ -333,7 +333,9 @@ for a mid-night save). Fixtures: `src/sim/testdata/save_v1_*.ron` (made by the p
 
 `cargo run --release --example sim_headless -- [nights] [story|sandbox] [cozy|classic] [seed] [--player-bot [quality] [react_s]]`
 (`SIM_STRESS=1` adds 60 guests nightly). `sim_balance -- [nights] [mode] [diff] [seeds] [--player-bot q r | --no-bot]`
-averages seeds and prints the handson.md §9 targets (`SIM_PLAN=3,5,9` = hire nights).
+averages seeds and prints the handson.md §9 targets (`SIM_PLAN=3,5,9` = hire nights;
+`SIM_SEED_OFFSET=108` plays seeds 109.. instead of 1.., an independent sample — the Classic light
+share is steep in `income_mul`, so check it on more than one sample).
 `sim_trace` prints staff/party states for debugging. `sim_lull -- [nights] [seeds] [cozy|classic|both]`
 reports Karolina's idle stretches on the first story nights (real s at ×1, §9.4 early lull).
 `sim_balance … --no-build` plays the never-building player; it prints `seats: turned away N
