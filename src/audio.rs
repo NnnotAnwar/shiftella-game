@@ -165,7 +165,7 @@ impl Track {
 }
 
 /// Number of [`Sfx`] sounds.
-pub const SFX_COUNT: usize = 51;
+pub const SFX_COUNT: usize = 52;
 
 /// Short sounds. The number is the index into `Audio::sfx`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -204,6 +204,8 @@ pub enum Sfx {
     FridgeDoor,
     /// Bottles clinking (the milk comes out).
     BottleClink,
+    /// A firework far off over the tracks: a soft thump and the sparks' crackle (Silvestr).
+    Firework,
     /// Coins counted out of the till.
     TillCoins,
     /// A trash bag picked up.
@@ -292,6 +294,7 @@ impl Sfx {
         Sfx::OvenDoor,
         Sfx::FridgeDoor,
         Sfx::BottleClink,
+        Sfx::Firework,
         Sfx::TillCoins,
         Sfx::TrashBag,
         Sfx::DoorOutside,
@@ -348,6 +351,7 @@ impl Sfx {
             Sfx::OvenDoor => "sfx_oven_door",
             Sfx::FridgeDoor => "sfx_fridge_door",
             Sfx::BottleClink => "sfx_bottle_clink",
+            Sfx::Firework => "sfx_firework_far",
             Sfx::TillCoins => "sfx_till_coins",
             Sfx::TrashBag => "sfx_trash_bag",
             Sfx::DoorOutside => "sfx_door_outside",
@@ -419,6 +423,7 @@ impl Sfx {
             | Sfx::OvenDoor
             | Sfx::FridgeDoor
             | Sfx::BottleClink
+            | Sfx::Firework
             | Sfx::TillCoins
             | Sfx::TrashBag
             | Sfx::DoorOutside
@@ -470,6 +475,7 @@ impl Sfx {
             Sfx::OvenDing => 0.55,
             Sfx::OvenDoor | Sfx::FridgeDoor | Sfx::DoorOutside => 0.5,
             Sfx::BottleClink => 0.4,
+            Sfx::Firework => 0.5,
             Sfx::TillCoins => 0.55,
             Sfx::TrashBag => 0.45,
             Sfx::LampSwitch => 0.4,
@@ -520,6 +526,7 @@ impl Sfx {
             Sfx::OvenDoor => 1.37,
             Sfx::FridgeDoor => 1.77,
             Sfx::BottleClink => 0.6,
+            Sfx::Firework => 1.9,
             Sfx::TillCoins => 0.85,
             Sfx::TrashBag => 1.5,
             Sfx::DoorOutside => 1.31,

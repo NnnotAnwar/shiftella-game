@@ -7,8 +7,9 @@
 //! Calm motion (`ui::motion`): no bursts and no flashes — a still glow over the roofs with a
 //! few fixed sparkles, and a steady tint in the windows ([`window_tint`]).
 //!
-//! Cost: at full strength about five bursts at once, each a glow and ~22 sparks (two dots
-//! and a short line each).
+//! Cost: at full strength about five bursts at once, each a glow and ~30 sparks (two dots
+//! and a short line each; a big one, one in four, ~40). Each burst's flash comes with a soft,
+//! far-off bang ([`bangs`], `screens::game::sound`).
 
 use std::f32::consts::TAU;
 
@@ -51,13 +52,24 @@ pub fn show(rel: f32) -> f32 {
     }
 }
 
+fn slot_hash(k: i64, i: u32) -> f32 {
+    hash01((k as u32).wrapping_mul(2_654_435_761) ^ i.wrapping_mul(97))
+}
+
+/// When slot `k`'s rocket goes up, if it fires at this strength (seconds of `t`).
+fn launch(k: i64, strength: f32) -> Option<f32> {
+    (slot_hash(k, 1) <= strength * 0.92).then(|| k as f32 * SLOT + slot_hash(k, 2) * SLOT * 0.8)
+}
+
+/// How much bigger slot `k`'s burst is: most 1, about one in four a big one.
+fn scale(k: i64) -> f32 {
+    if slot_hash(k, 6) > 0.74 { 1.4 } else { 1.0 }
+}
+
 /// One burst of slot `k`, if it fires: (sky point, colour, seconds since it was launched).
 fn burst(k: i64, strength: f32, t: f32, sky: Rect) -> Option<(Vec2, Color, f32)> {
-    let h = |i: u32| hash01((k as u32).wrapping_mul(2_654_435_761) ^ i.wrapping_mul(97));
-    if h(1) > strength * 0.92 {
-        return None;
-    }
-    let age = t - (k as f32 * SLOT + h(2) * SLOT * 0.8);
+    let h = |i: u32| slot_hash(k, i);
+    let age = t - launch(k, strength)?;
     if !(0.0..CLIMB + SPARKS).contains(&age) {
         return None;
     }
@@ -78,6 +90,21 @@ fn bursts(strength: f32, t: f32, sky: Rect) -> Vec<(Vec2, Color, f32, i64)> {
     let back = ((CLIMB + SPARKS) / SLOT).ceil() as i64 + 1;
     (now - back..=now)
         .filter_map(|k| burst(k, strength, t, sky).map(|(p, c, a)| (p, c, a, k)))
+        .collect()
+}
+
+/// The bursts that go off (their flash) after `t0` up to `t1`, for their sound: how loud each
+/// is (a big one louder). Empty with no show or after a jump in time (a pause); calm motion's
+/// still show keeps the sound.
+pub fn bangs(strength: f32, t0: f32, t1: f32) -> Vec<f32> {
+    if strength <= 0.01 || !(t0.is_finite() && t1.is_finite()) || !(0.0..0.5).contains(&(t1 - t0)) {
+        return Vec::new();
+    }
+    let first = ((t0 - CLIMB) / SLOT).floor() as i64 - 1;
+    let last = ((t1 - CLIMB) / SLOT).ceil() as i64;
+    (first..=last)
+        .filter(|&k| launch(k, strength).is_some_and(|l| l + CLIMB > t0 && l + CLIMB <= t1))
+        .map(|k| if scale(k) > 1.0 { 1.0 } else { 0.7 })
         .collect()
 }
 
@@ -124,22 +151,23 @@ pub fn draw_fireworks(sky: Rect, strength: f32, t: f32) {
                 2.6,
                 alpha(col, 0.45),
             );
-            ellipse(x, y, 3.4, 3.4, alpha(mix(col, WHITE, 0.6), 0.95));
+            ellipse(x, y, 4.2, 4.2, alpha(mix(col, WHITE, 0.6), 0.95));
             continue;
         }
         let s = (age - CLIMB) / SPARKS;
         let fade = (1.0 - s).max(0.0);
+        let big = scale(k);
         // the flash, then the soft cloud of light
         let flash = (1.0 - s * 4.0).max(0.0);
         glow(
             at.x,
             at.y,
-            (1.2 + 1.6 * s.min(0.6)) * TILE,
+            (1.8 + 2.2 * s.min(0.6)) * big * TILE,
             alpha(col, 0.34 * fade + 0.5 * flash),
         );
         // the ring of sparks: fast out, slowing, sinking, fading
-        let n = 18 + (hash01(seed ^ 11) * 8.0) as u32;
-        let reach = (1.5 + 0.9 * hash01(seed ^ 13)) * TILE;
+        let n = ((24.0 + hash01(seed ^ 11) * 10.0) * big) as u32;
+        let reach = (2.3 + 1.3 * hash01(seed ^ 13)) * big * TILE;
         let out = 1.0 - (1.0 - s.min(1.0)).powi(3);
         let sink = 0.6 * TILE * s * s;
         for i in 0..n {
@@ -149,7 +177,7 @@ pub fn draw_fireworks(sky: Rect, strength: f32, t: f32) {
             // a short trail back towards the centre while they fly fast
             if s < 0.5 {
                 let back = at + vec2(a.cos() * r * 0.82, a.sin() * r * 0.74 + sink * 0.8);
-                line(back.x, back.y, p.x, p.y, 2.2, alpha(col, 0.4 * fade));
+                line(back.x, back.y, p.x, p.y, 2.6, alpha(col, 0.4 * fade));
             }
             // a few twinkle as they die
             let twinkle = if s > 0.55 && hash01(seed ^ (i * 5)) > 0.6 {
@@ -158,8 +186,8 @@ pub fn draw_fireworks(sky: Rect, strength: f32, t: f32) {
                 1.0
             };
             let a = fade * twinkle;
-            ellipse(p.x, p.y, 7.0, 7.0, alpha(col, 0.22 * a));
-            ellipse(p.x, p.y, 3.6, 3.6, alpha(mix(col, WHITE, 0.4), a));
+            ellipse(p.x, p.y, 9.0, 9.0, alpha(col, 0.22 * a));
+            ellipse(p.x, p.y, 4.4, 4.4, alpha(mix(col, WHITE, 0.4), a));
         }
     }
 }
@@ -283,5 +311,26 @@ mod tests {
             }
         }
         assert!(bursts(0.0, 3.0, sky).is_empty());
+    }
+
+    #[test]
+    fn every_burst_bangs_once_as_it_flashes() {
+        // frame by frame over a minute of the full show: one bang per burst that flashed
+        let dt = 1.0 / 60.0;
+        let mut heard = 0;
+        let mut t = 0.0f32;
+        while t < 60.0 {
+            heard += bangs(1.0, t, t + dt).len();
+            t += dt;
+        }
+        let flashed = (0..((60.0 / SLOT) as i64))
+            .filter_map(|k| launch(k, 1.0))
+            .filter(|l| (0.0..60.0 - CLIMB).contains(l) && *l + CLIMB > 0.0)
+            .count();
+        assert!(heard.abs_diff(flashed) <= 2, "{heard} vs {flashed}");
+        assert!(heard > 60, "a full show is busy: {heard}");
+        // a pause or a jump in time is silent, and so is no show
+        assert!(bangs(1.0, 3.0, 10.0).is_empty());
+        assert!(bangs(0.0, 3.0, 3.1).is_empty());
     }
 }

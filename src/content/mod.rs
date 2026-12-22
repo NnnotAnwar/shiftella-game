@@ -72,6 +72,7 @@ pub const SFX_IDS: &[&str] = &[
     "sfx_oven_door",
     "sfx_fridge_door",
     "sfx_bottle_clink",
+    "sfx_firework_far",
     "sfx_till_coins",
     "sfx_trash_bag",
     "sfx_door_outside",

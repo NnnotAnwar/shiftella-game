@@ -18,6 +18,8 @@ pub(super) struct CafeSound {
     through_door: Vec<(u32, bool)>,
     /// The game minute the train chime was last looked for.
     last_minute: Option<i32>,
+    /// The screen time the fireworks' bangs were last looked for.
+    fireworks_t: Option<f32>,
 }
 
 impl CafeSound {
@@ -26,6 +28,7 @@ impl CafeSound {
             room: RoomTone::new(seed),
             through_door: Vec::new(),
             last_minute: None,
+            fireworks_t: None,
         }
     }
 }
@@ -197,14 +200,30 @@ pub(super) fn cafe_life(g: &mut GameScreen, content: &Content, audio: &mut Audio
                 audio.play_sfx_vol(Sfx::TramBell, v * outside);
             }
         }
-        // a special night's fireworks (Silvestr: midnight): no bang (no sound of ours fits),
-        // but the glasses clink inside, soft, as the first rockets go up
+        // a special night's fireworks (Silvestr: midnight): the glasses clink inside, soft, as
+        // the first rockets go up (their bangs: below, burst by burst)
         if g.world
             .special_night(content)
             .and_then(|n| n.visuals.fireworks)
             .is_some_and(|at| m == at.minutes_since_open())
         {
             audio.play_sfx_vol(Sfx::BottleClink, 0.45);
+        }
+    }
+    // the fireworks over the tracks: each burst's soft, far-off bang as it flashes (at most
+    // two a frame; through the walls, as loud as the outside is heard)
+    let show = super::scene_fx::fireworks_show(&g.world, content);
+    let now = g.time;
+    let prev = g.sound.fireworks_t.replace(now);
+    if show > 0.01
+        && let Some(t0) = prev
+    {
+        let outside = ss::bed(g.world.weather()).outside;
+        for v in crate::render::fireworks::bangs(show, t0, now)
+            .into_iter()
+            .take(2)
+        {
+            audio.play_ambient(Sfx::Firework, 0.5 * v * outside);
         }
     }
     // the espresso machine working for a helper: its steam, low, from where it stands

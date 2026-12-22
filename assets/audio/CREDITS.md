@@ -98,6 +98,12 @@ Freesound sounds are listed as *title* by *author* (Freesound id).
 | `photo_shutter.wav` | *Polaroid Spirit 600 "Shutter" (WAV)* by JamesMontour (151800), https://freesound.org/people/JamesMontour/sounds/151800/ | CC0 1.0 | the click and the clack (0.7 s from 0.36 s), mono, normalised |
 | `photo_eject.wav` | *210506 Polaroid camera click whirr.wav* by TRP (616967), https://freesound.org/people/TRP/sounds/616967/ | CC0 1.0 | the motor starting (2.05–2.9 s) joined to the motor stopping (7.4–8.15 s), so the print comes out in 1.5 s; mono, normalised |
 
+### New Year's Eve
+
+| File | Source | Licence | What was changed |
+|---|---|---|---|
+| `sfx_firework_far.wav` | Made for this game in code, no recording: `tools/make_firework_sfx.py` (noise and a sine, a fixed seed) | CC0 1.0 (our own, dedicated to the public domain) | high- and low-passed, normalised like the rest |
+
 ## Kenney packs
 
 - *RPG Audio* by Kenney Vleugels (kenney.nl), https://kenney.nl/assets/rpg-audio — CC0 1.0.
