@@ -578,6 +578,20 @@ const CHIP_W: f32 = 60.0;
 const CHIP_H: f32 = 58.0;
 const MAX_CHIPS: usize = 8;
 
+/// The smallest a ticket's label goes before it is cut (pt).
+const LABEL_MIN_PT: f32 = 8.5;
+
+/// `style` shrunk like [`crate::ui::text::Fonts::fit_width`] (down to 9 pt), then on to
+/// [`LABEL_MIN_PT`], until `text` is at most `w` wide.
+fn fit_label(ui: &Ui, text: &str, w: f32, style: &TextStyle) -> TextStyle {
+    let mut st = ui.fonts.fit_width(text, w, style);
+    while ui.fonts.measure(text, &st) > w && st.pt() > LABEL_MIN_PT {
+        let pt = (st.pt() - 0.25).max(LABEL_MIN_PT);
+        st = st.size(pt / st.scale.max(0.01));
+    }
+    st
+}
+
 /// Natural size of the rail for `n` tickets.
 pub fn ticket_rail_size(n: usize) -> Vec2 {
     let shown = n.min(MAX_CHIPS) + usize::from(n > MAX_CHIPS);
@@ -706,12 +720,11 @@ pub fn ticket_rail(
             Weight::Medium,
             if tk.incoming { t.amber } else { t.text_dim },
         );
-        ui.fonts.draw_in(
-            &tk.label,
-            Rect::new(cell.x + 2.0, cell.bottom() - 15.0, cell.w - 4.0, 13.0),
-            &ls,
-            Align::Center,
-        );
+        // the tile's whole width, and a long role a little smaller still before "…" cuts it
+        // ("Полуночница" was "Полуночн…"): the strip never grows for it
+        let lr = Rect::new(cell.x, cell.bottom() - 15.0, cell.w, 13.0);
+        let ls = fit_label(ui, &tk.label, lr.w, &ls);
+        ui.fonts.draw_in(&tk.label, lr, &ls, Align::Center);
         if tk.incoming {
             draw::pop_alpha();
         }
